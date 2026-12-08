@@ -50,9 +50,9 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 | Secrets | `.env.local` never committed, `.env.example` in repo; only Supabase URL and publishable key in the app; service keys in Supabase and GitHub secrets; secret scanning with push protection | Public repo stays safe |
 | Dependency updates | Dependabot weekly, minor and patch grouped | Current packages, little noise |
 | Code standards | SOLID, DRY, YAGNI; reuse components and helpers; JSDoc on exported functions, hooks and components; essential values as named constants in `src/constants/`, styling values as CSS custom properties in `src/styles/tokens.css` | Readable, consistent code that is easy to maintain |
-| Folder structure | Feature folders (`src/features/expenses`) + `src/lib` for shared logic | Each issue touches one area |
+| Folder structure | Feature folders (`src/features/expenses`); shared code grouped by scope: `src/components/<scope>/` (e.g. `language/`) and `src/lib/<scope>/` (e.g. `i18n/`, `routing/`), never flat | Each issue touches one area; shared folders stay navigable as they grow |
 
 ## Change log
 
 - 2026-12-08: Initial version (#1).
-- 2026-12-08: English added next to Ukrainian with lazy-loaded locales; `Intl` for date display instead of date-fns locales; routing conventions and page map; ESLint pinned to 9; Prettier skips Markdown; locales are full tags `uk-UA` and `en-US` so Ukrainian is never read as "UK" (#2).
+- 2026-12-08: English added next to Ukrainian with lazy-loaded locales; `Intl` for date display instead of date-fns locales; routing conventions and page map; ESLint pinned to 9; Prettier skips Markdown; locales are full tags `uk-UA` and `en-US` so Ukrainian is never read as "UK"; shared components and lib grouped into scope folders (#2).

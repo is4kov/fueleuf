@@ -48,8 +48,8 @@ src/
   App.jsx             router provider
   app/                route table, router, root layout, update prompt
   features/<name>/    pages and components of one feature, with tests and CSS Modules
-  components/         shared components used by several features
-  lib/                shared logic and hooks (i18n, page title, route focus)
+  components/<scope>/ shared components, grouped by scope (e.g. language/); never flat
+  lib/<scope>/        shared logic and hooks, grouped by scope (i18n/, routing/); never flat
   constants/          app, routes, i18n, storage keys, limits
   locales/<lng>/      translations per language and namespace
   styles/             tokens.css (design tokens), global.css

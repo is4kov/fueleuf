@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useRouteError } from 'react-router';
 
 import { ROUTES } from '../../constants/routes.js';
-import { usePageTitle } from '../../lib/usePageTitle.js';
+import { usePageTitle } from '../../lib/routing/usePageTitle.js';
 import styles from './ErrorPage.module.css';
 
 /**

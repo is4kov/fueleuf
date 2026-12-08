@@ -43,7 +43,7 @@ Built so far: `RootLayout`, the home placeholder and the 404 page. The guards an
 
 ## Every page
 
-- Has one `<h1>`. After navigation, focus moves to it (`useRouteFocus` in `RootLayout`).
-- Calls `usePageTitle(t('...'))`, so the tab and screen readers announce "<page> · FueLeuf".
+- Has one `<h1>`. After navigation, focus moves to it (`lib/routing/useRouteFocus.js`, used in `RootLayout`).
+- Calls `usePageTitle(t('...'))` from `lib/routing/`, so the tab and screen readers announce "<page> · FueLeuf".
 - Errors in a page or a failed chunk load show `RouteErrorPage` (route `errorElement`), never a blank screen.
 - Unknown paths show `NotFoundPage` (catch-all `*`).

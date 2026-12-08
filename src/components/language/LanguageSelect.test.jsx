@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { STORAGE_KEYS } from '../constants/storage.js';
-import { getA11yViolations } from '../test/axe.js';
+import { STORAGE_KEYS } from '../../constants/storage.js';
+import { getA11yViolations } from '../../test/axe.js';
 import LanguageSelect from './LanguageSelect.jsx';
 
 describe('LanguageSelect', () => {

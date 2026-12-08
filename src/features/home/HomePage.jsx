@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
-import LanguageSelect from '../../components/LanguageSelect.jsx';
+import LanguageSelect from '../../components/language/LanguageSelect.jsx';
 import { APP_NAME } from '../../constants/app.js';
 import { NAMESPACES } from '../../constants/i18n.js';
-import { usePageTitle } from '../../lib/usePageTitle.js';
+import { usePageTitle } from '../../lib/routing/usePageTitle.js';
 import styles from './HomePage.module.css';
 
 /**

@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router';
 
-import { useRouteFocus } from '../lib/useRouteFocus.js';
+import { useRouteFocus } from '../lib/routing/useRouteFocus.js';
 import UpdatePrompt from './UpdatePrompt.jsx';
 
 /**

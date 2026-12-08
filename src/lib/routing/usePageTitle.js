@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { APP_NAME } from '../constants/app.js';
+import { APP_NAME } from '../../constants/app.js';
 
 /**
  * Sets the browser tab and screen reader page title as "<title> · FueLeuf".

@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useLanguage } from '../lib/i18n/useLanguage.js';
+import { useLanguage } from '../../lib/i18n/useLanguage.js';
 import styles from './LanguageSelect.module.css';
 
 /**
