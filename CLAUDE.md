@@ -16,8 +16,8 @@ FueLeuf is a PWA where a family logs car expenses (fuel, repairs, other) with da
 | [code-style.md](.claude/rules/code-style.md) | Role, SOLID/DRY/YAGNI, conventions, JSDoc comments, constants | `src/**` |
 | [styling.md](.claude/rules/styling.md) | Pure CSS, CSS Modules, design tokens | `src/**/*.css` |
 | [a11y.md](.claude/rules/a11y.md) | WCAG 2.1 AA: semantics, labels, keyboard, focus, contrast, touch targets | `src/**/*.jsx`, `src/**/*.css` |
-| [i18n.md](.claude/rules/i18n.md) | No hardcoded text, `uk.json` keys | `src/**` |
-| [testing.md](.claude/rules/testing.md) | Unit, component and integration tests | Tests, `supabase/**` |
+| [i18n.md](.claude/rules/i18n.md) | No hardcoded text, `uk.json` keys | `src/**/*.{js,jsx,json}` |
+| [testing.md](.claude/rules/testing.md) | Unit, component and integration tests | `src/**`, `tests/**`, `supabase/**` |
 | [migrations.md](.claude/rules/migrations.md) | SQL migrations, RLS, DB conventions | `supabase/**` |
 
 ## Commands
@@ -52,7 +52,7 @@ Run lint and tests before pushing.
 
 ## Secrets and the public repo
 
-- Never commit `.env.local`, service keys, tokens or real data. Only the Supabase URL and public (anon) key may reach the app.
+- Never commit `.env.local`, service keys, tokens or real data. Only the Supabase URL and publishable key (formerly "anon key") may reach the app.
 - Service keys live in Supabase and GitHub secrets.
 - Tests, issues, PRs and screenshots use made-up data only (no real plates, names, receipts).
 

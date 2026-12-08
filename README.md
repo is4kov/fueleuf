@@ -26,7 +26,7 @@ Requirements: Node 22 LTS (see `.nvmrc`), npm, Docker (for local Supabase), [Sup
 git clone https://github.com/is4kov/fueleuf.git
 cd fueleuf
 npm install
-cp .env.example .env.local   # fill in the Supabase URL and public key
+cp .env.example .env.local   # fill in the Supabase URL and publishable key
 npm run dev
 ```
 
@@ -66,6 +66,7 @@ Data is kept while the project is paused.
 - [.claude/rules/](.claude/rules/): detailed rules (git workflow, code style, styling, a11y, i18n, testing, migrations)
 - [CHANGELOG.md](CHANGELOG.md): what changed
 - [.env.example](.env.example): environment variables
+- `.editorconfig` and `.gitattributes`: UTF-8, 2 spaces, LF line endings on every OS
 - [Pull request template](.github/pull_request_template.md) and [issue templates](.github/ISSUE_TEMPLATE/)
 
 ## License

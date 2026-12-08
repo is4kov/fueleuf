@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/**/*.test.*"
+  - "src/**"
   - "tests/**"
   - "supabase/**"
 ---
