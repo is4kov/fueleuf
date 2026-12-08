@@ -11,11 +11,17 @@ describe('LanguageSelect', () => {
     const user = userEvent.setup();
     render(<LanguageSelect />);
 
-    await user.selectOptions(screen.getByLabelText('Мова'), 'en');
+    await user.selectOptions(screen.getByLabelText('Мова'), 'en-US');
 
-    expect(await screen.findByLabelText('Language')).toHaveValue('en');
-    expect(localStorage.getItem(STORAGE_KEYS.LANGUAGE)).toBe('en');
-    expect(document.documentElement.lang).toBe('en');
+    expect(await screen.findByLabelText('Language')).toHaveValue('en-US');
+    expect(localStorage.getItem(STORAGE_KEYS.LANGUAGE)).toBe('en-US');
+    expect(document.documentElement.lang).toBe('en-US');
+  });
+
+  it('labels Ukrainian as UA, never UK', () => {
+    render(<LanguageSelect />);
+    expect(screen.getByRole('option', { name: 'UA · українська' })).toHaveValue('uk-UA');
+    expect(screen.getByRole('option', { name: 'US · English' })).toHaveValue('en-US');
   });
 
   it('has no accessibility violations', async () => {

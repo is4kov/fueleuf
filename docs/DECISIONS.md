@@ -13,7 +13,7 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 | Sign-in | 6-digit email code, sent through a free Gmail SMTP account; no magic links | An installed iOS PWA has storage separate from Safari, so links from Mail sign in the wrong place |
 | Keep-alive | Scheduled GitHub Action pings Supabase every 3 days | Free projects pause after about 7 days idle |
 | Photo recognition | On the phone only: fiscal receipt QR → tax service check lookup, Tesseract.js OCR as fallback; odometer via Tesseract or typed; no cloud AI | Privacy: photos never leave the device and are never stored |
-| Language | Ukrainian (default) and English; every string in the locale files; switchable in the app | The architecture supports any number of languages |
+| Language | Ukrainian `uk-UA` (default) and English `en-US`, always full language-REGION tags; every string in the locale files; switchable in the app | The architecture supports any number of languages |
 | Currency and units | UAH and km only; amounts stored as integer kopiyky + currency code | More currencies need no data migration |
 | Backups | CSV export in the app for now; DB backups added to the pipeline later, never into this repo | Free plan has no automatic backups; repo is public |
 | No Cloudflare | Not used | Fewest accounts |
@@ -31,7 +31,7 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 | Server data and state | supabase-js + TanStack Query; React context for small app state; no Redux | Caching and retries for free |
 | Forms and validation | React Hook Form + Zod | One schema drives form checks and quick validation |
 | Dates and money | Display through `Intl` (`NumberFormat`, `DateTimeFormat`) in the current language; date maths with date-fns; `DATE` for dates, UTC for timestamps; money as integer kopiyky + currency code | No rounding errors, no locale bundles, ready for more currencies and languages |
-| Translations | i18next + react-i18next; `src/locales/<lng>/<namespace>.json`, lazy-loaded per language and namespace; detection: saved choice, phone language, then `uk`; ESLint flags hardcoded text in JSX; a test checks every language has the same keys | Quick language switching, small downloads, no missing translations |
+| Translations | i18next + react-i18next; `src/locales/<lng>/<namespace>.json`, lazy-loaded per language and namespace; detection: saved choice, phone language (mapped to a supported locale), then `uk-UA`; ESLint flags hardcoded text in JSX; a test checks every language has the same keys | Quick language switching, small downloads, no missing translations |
 | Unit and component tests ★ | Vitest + React Testing Library | Same config as Vite |
 | Integration tests ★ | Vitest against local Supabase (Docker, Supabase CLI) for DB, RLS, auth; also in CI | Tests the real database rules |
 | End-to-end tests | Playwright for 2-3 key flows, after the MVP | Optional at first |
@@ -55,4 +55,4 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 ## Change log
 
 - 2026-12-08: Initial version (#1).
-- 2026-12-08: English added next to Ukrainian with lazy-loaded locales; `Intl` for date display instead of date-fns locales; routing conventions and page map; ESLint pinned to 9; Prettier skips Markdown (#2).
+- 2026-12-08: English added next to Ukrainian with lazy-loaded locales; `Intl` for date display instead of date-fns locales; routing conventions and page map; ESLint pinned to 9; Prettier skips Markdown; locales are full tags `uk-UA` and `en-US` so Ukrainian is never read as "UK" (#2).

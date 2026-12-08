@@ -5,12 +5,17 @@ import { useLanguage } from '../lib/i18n/useLanguage.js';
 import styles from './LanguageSelect.module.css';
 
 /**
- * Name of a language in that language itself ("українська", "English"),
- * so people can find theirs whatever language is active.
- * @param {string} code - language code
- * @returns {string} the native name
+ * Option text for a locale: its region code, then the language's name in that language itself,
+ * e.g. "UA · українська", "US · English". The region makes Ukrainian unmistakable (never "UK"),
+ * and the native name lets people find their language whatever language is active.
+ * @param {string} locale - supported locale, e.g. `uk-UA`
+ * @returns {string} the option text
  */
-const nativeName = (code) => new Intl.DisplayNames([code], { type: 'language' }).of(code);
+const optionLabel = (locale) => {
+  const { language, region } = new Intl.Locale(locale);
+  const name = new Intl.DisplayNames([locale], { type: 'language' }).of(language);
+  return `${region} · ${name}`;
+};
 
 /**
  * Labelled drop-down that switches the UI language.
@@ -34,7 +39,7 @@ export default function LanguageSelect() {
       >
         {languages.map((code) => (
           <option key={code} value={code} lang={code}>
-            {nativeName(code)}
+            {optionLabel(code)}
           </option>
         ))}
       </select>

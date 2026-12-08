@@ -22,7 +22,7 @@ export default defineConfig({
         name: 'FueLeuf',
         short_name: 'FueLeuf',
         description: 'Сімейний журнал витрат на авто',
-        lang: 'uk',
+        lang: 'uk-UA',
         start_url: BASE_PATH,
         scope: BASE_PATH,
         display: 'standalone',
