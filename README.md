@@ -61,9 +61,9 @@ Data is kept while the project is paused.
 
 ## Docs
 
-- [CLAUDE.md](CLAUDE.md): workflow rules and coding conventions (for humans and Claude)
+- [CLAUDE.md](CLAUDE.md): overview and index of the rules (for humans and Claude)
 - [docs/DECISIONS.md](docs/DECISIONS.md): engineering decisions
-- [docs/MIGRATIONS.md](docs/MIGRATIONS.md): how database changes are made
+- [.claude/rules/](.claude/rules/): detailed rules (git workflow, code style, styling, a11y, i18n, testing, migrations)
 - [CHANGELOG.md](CHANGELOG.md): what changed
 - [.env.example](.env.example): environment variables
 - [Pull request template](.github/pull_request_template.md) and [issue templates](.github/ISSUE_TEMPLATE/)

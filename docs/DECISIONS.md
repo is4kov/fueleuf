@@ -1,6 +1,6 @@
 # Engineering decisions
 
-Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner made are marked ★. When a decision changes, update this file and [CLAUDE.md](../CLAUDE.md) in the same PR and add a dated note under **Change log** below.
+Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner made are marked ★. When a decision changes, update this file and the matching rule in [.claude/rules/](../.claude/rules/) in the same PR and add a dated note under **Change log** below.
 
 ## Product and platform
 
@@ -39,7 +39,7 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 | Lint and format | ESLint (react, hooks, jsx-a11y, i18n) + Prettier; Husky + lint-staged before each commit | Problems caught before a PR |
 | CI ★ | GitHub Actions on every push and PR: lint, format check, unit tests, integration tests, build; required check on `main` | Mandatory gate, free for public repos |
 | CD | Merge to `main` deploys to GitHub Pages; migrations applied to Supabase by a workflow with a secret token | No manual deploys |
-| Database changes | SQL migrations in `supabase/migrations/`, RLS on every table; see [MIGRATIONS.md](MIGRATIONS.md) | Reviewable, repeatable schema |
+| Database changes | SQL migrations in `supabase/migrations/`, RLS on every table; see [migrations.md](../.claude/rules/migrations.md) | Reviewable, repeatable schema |
 | Branches and commits | `feature/`, `bugfix/`, `docs/`, `chore/`, `refactor/`, `test/` + issue key, e.g. `feature/FUE-12-manual-expenses`; squash merge; commit title = PR title | One clean commit per issue on `main` |
 | Issues and PRs | Every PR has an issue; PR title `[FUE-XXX] <issue title>`; short description starting with `Closes #XXX` | Traceable work |
 | Errors and logging | Error boundary + friendly Ukrainian messages; console logs in development only; no paid monitoring | Sentry free tier can come later |

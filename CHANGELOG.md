@@ -6,4 +6,4 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ### Added
 
-- Repo ground rules and docs: README, CLAUDE.md, docs/DECISIONS.md, docs/MIGRATIONS.md, CHANGELOG, .env.example, PR and issue templates (#1).
+- Repo ground rules and docs: README, CLAUDE.md, rules in .claude/rules/, docs/DECISIONS.md, CHANGELOG, .env.example, PR and issue templates (#1).
