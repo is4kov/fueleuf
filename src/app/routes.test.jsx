@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -18,7 +18,7 @@ describe('routes', () => {
   it('shows the home page at /', async () => {
     renderAt('/');
     expect(await screen.findByRole('heading', { level: 1, name: 'FueLeuf' })).toBeInTheDocument();
-    expect(document.title).toBe('FueLeuf');
+    await waitFor(() => expect(document.title).toBe('FueLeuf'));
   });
 
   it('shows the 404 page for an unknown path, with a working link home', async () => {
@@ -28,7 +28,7 @@ describe('routes', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Сторінку не знайдено' }),
     ).toBeInTheDocument();
-    expect(document.title).toBe('Сторінку не знайдено · FueLeuf');
+    await waitFor(() => expect(document.title).toBe('Сторінку не знайдено · FueLeuf'));
 
     await user.click(screen.getByRole('link', { name: 'На головну' }));
 
