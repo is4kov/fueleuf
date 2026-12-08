@@ -122,7 +122,6 @@ Run lint and tests before pushing.
 - Never commit `.env.local`, service keys, tokens or real data. Only the Supabase URL and public (anon) key may reach the app.
 - Service keys live in Supabase and GitHub secrets.
 - Tests, issues, PRs and screenshots use made-up data only (no real plates, names, receipts).
-- Never put personal names of real people in the codebase (code, comments, docs, commit messages, test data). Refer to roles instead: "the owner", "the developer", "a family member".
 
 ## Testing
 
