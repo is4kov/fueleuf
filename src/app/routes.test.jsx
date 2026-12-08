@@ -59,8 +59,12 @@ describe('routes', () => {
     ];
     render(<RouterProvider router={createMemoryRouter(failing)} />);
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Щось пішло не так' }),
-    ).toBeInTheDocument();
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Щось пішло не так' });
+    expect(heading).toHaveFocus();
+    // A plain link to the app root, without the hash, so the browser loads the app afresh.
+    expect(screen.getByRole('link', { name: 'На головну' })).toHaveAttribute(
+      'href',
+      import.meta.env.BASE_URL,
+    );
   });
 });

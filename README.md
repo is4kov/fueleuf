@@ -20,7 +20,7 @@ React + Vite (plain JavaScript), pure CSS (CSS Modules + custom properties), Sup
 
 > Local Supabase arrives in #5; until then the app runs without a backend and `.env.local` is not needed.
 
-Requirements: Node 22 LTS (see `.nvmrc`), npm, Docker (for local Supabase), [Supabase CLI](https://supabase.com/docs/guides/cli).
+Requirements: Node 22 LTS, 22.22.2 or newer (see `.nvmrc`; some test tools need it), npm, Docker (for local Supabase), [Supabase CLI](https://supabase.com/docs/guides/cli).
 
 ```bash
 git clone https://github.com/is4kov/fueleuf.git
