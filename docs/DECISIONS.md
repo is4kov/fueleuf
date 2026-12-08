@@ -1,0 +1,57 @@
+# Engineering decisions
+
+Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner made are marked ★. When a decision changes, update this file and the matching rule in [.claude/rules/](../.claude/rules/) in the same PR and add a dated note under **Change log** below.
+
+## Product and platform
+
+| Topic | Decision | Why |
+| --- | --- | --- |
+| Platform | PWA for iPhone and Android, shared as a link, installed via "Add to Home Screen"; no app stores | iOS cannot sideload an app from a link |
+| Budget | Free tiers only (hosting, database, auth, recognition) | Family project, zero spend |
+| Hosting | GitHub Pages from this repo, deployed by a GitHub Action; `/fueleuf/` base path | No extra account; free because the repo is public |
+| Database and auth | Supabase free plan, dedicated account; no Storage | Postgres + auth + RLS in one free service |
+| Sign-in | 6-digit email code, sent through a free Gmail SMTP account; no magic links | An installed iOS PWA has storage separate from Safari, so links from Mail sign in the wrong place |
+| Keep-alive | Scheduled GitHub Action pings Supabase every 3 days | Free projects pause after about 7 days idle |
+| Photo recognition | On the phone only: fiscal receipt QR → tax service check lookup, Tesseract.js OCR as fallback; odometer via Tesseract or typed; no cloud AI | Privacy: photos never leave the device and are never stored |
+| Language | Ukrainian only; every string in `uk.json` | Ready for more languages later |
+| Currency and units | UAH and km only; amounts stored as integer kopiyky + currency code | More currencies need no data migration |
+| Backups | CSV export in the app for now; DB backups added to the pipeline later, never into this repo | Free plan has no automatic backups; repo is public |
+| No Cloudflare | Not used | Fewest accounts |
+
+## Tooling
+
+| Area | Decision | Why |
+| --- | --- | --- |
+| Language and runtime | JavaScript (ES2022), Node 22 LTS pinned in `.nvmrc`, npm | TypeScript can come later, file by file |
+| Build | Vite | Fast, simple, first-class React and PWA support |
+| UI | React (function components, hooks) | Owner's pick |
+| Styling ★ | Pure CSS: CSS Modules + design tokens as CSS custom properties; no frameworks | Scoped classes without a library; one place for colours, spacing, dark mode |
+| Accessibility ★ | WCAG 2.1 AA: semantic HTML, labelled inputs, keyboard use, 4.5:1 contrast, 44 px touch targets; eslint-plugin-jsx-a11y and axe in tests; manual VoiceOver/TalkBack pass on key flows | Most issues caught automatically, the manual pass covers the rest |
+| Routing | React Router with hash routing | GitHub Pages cannot serve client-side routes otherwise |
+| Server data and state | supabase-js + TanStack Query; React context for small app state; no Redux | Caching and retries for free |
+| Forms and validation | React Hook Form + Zod | One schema drives form checks and quick validation |
+| Dates and money | date-fns with `uk` locale; `DATE` for dates, UTC for timestamps; money as integer kopiyky + currency code, shown with `Intl.NumberFormat('uk-UA')` | No rounding errors, ready for more currencies |
+| Translations | i18next with `uk.json`; ESLint rule flags hardcoded text in JSX | Enforces "no hardcoded labels" |
+| Unit and component tests ★ | Vitest + React Testing Library | Same config as Vite |
+| Integration tests ★ | Vitest against local Supabase (Docker, Supabase CLI) for DB, RLS, auth; also in CI | Tests the real database rules |
+| End-to-end tests | Playwright for 2-3 key flows, after the MVP | Optional at first |
+| Coverage | 80% on business logic (consumption, validation); no global gate at first | Protects the maths without slowing UI work |
+| Lint and format | ESLint (react, hooks, jsx-a11y, i18n) + Prettier; Husky + lint-staged before each commit | Problems caught before a PR |
+| CI ★ | GitHub Actions on every push and PR: lint, format check, unit tests, integration tests, build; required check on `main` | Mandatory gate, free for public repos |
+| CD | Merge to `main` deploys to GitHub Pages; migrations applied to Supabase by a workflow with a secret token | No manual deploys |
+| Database changes | SQL migrations in `supabase/migrations/`, RLS on every table; see [migrations.md](../.claude/rules/migrations.md) | Reviewable, repeatable schema |
+| Branches and commits | `feature/`, `bugfix/`, `docs/`, `chore/`, `refactor/`, `test/` + issue key, e.g. `feature/FUE-12-manual-expenses`; squash merge; commit title = PR title | One clean commit per issue on `main` |
+| Issues and PRs | Every PR has an issue; PR title `[FUE-XXX] <issue title>`; short description starting with `Closes #XXX` | Traceable work |
+| Errors and logging | Error boundary + friendly Ukrainian messages; console logs in development only; no paid monitoring | Sentry free tier can come later |
+| Offline and PWA | vite-plugin-pwa (Workbox); offline entry queue in IndexedDB later; "New version available" prompt | Works with weak signal |
+| Icons | Lucide, only used icons bundled | Free, consistent, accessible |
+| Browser support | iOS Safari 16.4+, Chrome for Android last 2 versions | The two install targets |
+| Performance budget | Initial JS under 200 KB gzipped; Lighthouse 90+ on performance and accessibility | Fast start on older phones |
+| Secrets | `.env.local` never committed, `.env.example` in repo; only Supabase URL and publishable key in the app; service keys in Supabase and GitHub secrets; secret scanning with push protection | Public repo stays safe |
+| Dependency updates | Dependabot weekly, minor and patch grouped | Current packages, little noise |
+| Code standards | SOLID, DRY, YAGNI; reuse components and helpers; JSDoc on exported functions, hooks and components; essential values as named constants in `src/constants/`, styling values as CSS custom properties in `src/styles/tokens.css` | Readable, consistent code that is easy to maintain |
+| Folder structure | Feature folders (`src/features/expenses`) + `src/lib` for shared logic | Each issue touches one area |
+
+## Change log
+
+- 2026-12-08: Initial version (#1).

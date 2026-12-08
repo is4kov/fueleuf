@@ -1,0 +1,12 @@
+# Normalize line endings to LF in the repo and working tree (Windows included),
+# so Prettier and CI see the same files everywhere.
+* text=auto eol=lf
+
+# Binary files: never touch line endings
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
