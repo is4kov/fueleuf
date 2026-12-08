@@ -1,0 +1,6 @@
+dist
+dev-dist
+coverage
+package-lock.json
+# Markdown is left as written: Prettier pads tables, so every docs edit would re-indent the whole table.
+*.md
