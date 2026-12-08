@@ -7,3 +7,8 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 ### Added
 
 - Repo ground rules and docs: README, CLAUDE.md, rules in .claude/rules/, docs/DECISIONS.md, CHANGELOG, .env.example, .editorconfig, .gitattributes, PR and issue templates (#1).
+- App skeleton: Vite + React, ESLint + Prettier, Husky pre-commit with lint-staged, Vitest + React Testing Library + axe (#2).
+- Ukrainian and English UI with lazy-loaded translations and a language picker (#2).
+- Default light and dark theme from design tokens (#2).
+- Hash routing with 404 and error pages; routing rules and the page map in docs/ROUTES.md (#2).
+- Installable PWA: manifest, icons and a "new version available" prompt (#2).

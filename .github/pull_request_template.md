@@ -11,7 +11,7 @@ Closes #
 - [ ] Branch is `<category>/FUE-XXX-short-desc` and targets `main`
 - [ ] Lint and format check pass
 - [ ] Tests added or updated, and passing
-- [ ] No hardcoded UI text: every string is in `uk.json`
+- [ ] No hardcoded UI text: every string is in the locale files, for every language
 - [ ] Accessibility checked (labels, keyboard, contrast)
 - [ ] Migration added in `supabase/migrations/` if the schema changed (with RLS tests)
 - [ ] Tested on a phone (iPhone or Android), if UI changed

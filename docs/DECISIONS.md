@@ -13,7 +13,7 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 | Sign-in | 6-digit email code, sent through a free Gmail SMTP account; no magic links | An installed iOS PWA has storage separate from Safari, so links from Mail sign in the wrong place |
 | Keep-alive | Scheduled GitHub Action pings Supabase every 3 days | Free projects pause after about 7 days idle |
 | Photo recognition | On the phone only: fiscal receipt QR → tax service check lookup, Tesseract.js OCR as fallback; odometer via Tesseract or typed; no cloud AI | Privacy: photos never leave the device and are never stored |
-| Language | Ukrainian only; every string in `uk.json` | Ready for more languages later |
+| Language | Ukrainian (default) and English; every string in the locale files; switchable in the app | The architecture supports any number of languages |
 | Currency and units | UAH and km only; amounts stored as integer kopiyky + currency code | More currencies need no data migration |
 | Backups | CSV export in the app for now; DB backups added to the pipeline later, never into this repo | Free plan has no automatic backups; repo is public |
 | No Cloudflare | Not used | Fewest accounts |
@@ -27,16 +27,16 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 | UI | React (function components, hooks) | Owner's pick |
 | Styling ★ | Pure CSS: CSS Modules + design tokens as CSS custom properties; no frameworks | Scoped classes without a library; one place for colours, spacing, dark mode |
 | Accessibility ★ | WCAG 2.1 AA: semantic HTML, labelled inputs, keyboard use, 4.5:1 contrast, 44 px touch targets; eslint-plugin-jsx-a11y and axe in tests; manual VoiceOver/TalkBack pass on key flows | Most issues caught automatically, the manual pass covers the rest |
-| Routing | React Router with hash routing | GitHub Pages cannot serve client-side routes otherwise |
+| Routing | React Router 8 with a hash router; resource-style URLs (`/cars/:carId/edit`), no `/my` prefix; layout routes as access guards; lazy-loaded pages; page map in [ROUTES.md](ROUTES.md) | GitHub Pages cannot serve client-side routes otherwise |
 | Server data and state | supabase-js + TanStack Query; React context for small app state; no Redux | Caching and retries for free |
 | Forms and validation | React Hook Form + Zod | One schema drives form checks and quick validation |
-| Dates and money | date-fns with `uk` locale; `DATE` for dates, UTC for timestamps; money as integer kopiyky + currency code, shown with `Intl.NumberFormat('uk-UA')` | No rounding errors, ready for more currencies |
-| Translations | i18next with `uk.json`; ESLint rule flags hardcoded text in JSX | Enforces "no hardcoded labels" |
+| Dates and money | Display through `Intl` (`NumberFormat`, `DateTimeFormat`) in the current language; date maths with date-fns; `DATE` for dates, UTC for timestamps; money as integer kopiyky + currency code | No rounding errors, no locale bundles, ready for more currencies and languages |
+| Translations | i18next + react-i18next; `src/locales/<lng>/<namespace>.json`, lazy-loaded per language and namespace; detection: saved choice, phone language, then `uk`; ESLint flags hardcoded text in JSX; a test checks every language has the same keys | Quick language switching, small downloads, no missing translations |
 | Unit and component tests ★ | Vitest + React Testing Library | Same config as Vite |
 | Integration tests ★ | Vitest against local Supabase (Docker, Supabase CLI) for DB, RLS, auth; also in CI | Tests the real database rules |
 | End-to-end tests | Playwright for 2-3 key flows, after the MVP | Optional at first |
 | Coverage | 80% on business logic (consumption, validation); no global gate at first | Protects the maths without slowing UI work |
-| Lint and format | ESLint (react, hooks, jsx-a11y, i18n) + Prettier; Husky + lint-staged before each commit | Problems caught before a PR |
+| Lint and format | ESLint 9 (react, hooks, jsx-a11y, i18n) + Prettier (code only; Markdown is left as written); Husky pre-commit runs lint-staged: ESLint fix, Prettier and related tests on staged files | Problems caught before a PR; ESLint 10 once the react and jsx-a11y plugins support it |
 | CI ★ | GitHub Actions on every push and PR: lint, format check, unit tests, integration tests, build; required check on `main` | Mandatory gate, free for public repos |
 | CD | Merge to `main` deploys to GitHub Pages; migrations applied to Supabase by a workflow with a secret token | No manual deploys |
 | Database changes | SQL migrations in `supabase/migrations/`, RLS on every table; see [migrations.md](../.claude/rules/migrations.md) | Reviewable, repeatable schema |
@@ -55,3 +55,4 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 ## Change log
 
 - 2026-12-08: Initial version (#1).
+- 2026-12-08: English added next to Ukrainian with lazy-loaded locales; `Intl` for date display instead of date-fns locales; routing conventions and page map; ESLint pinned to 9; Prettier skips Markdown (#2).
