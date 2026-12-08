@@ -1,6 +1,6 @@
-# FuelEuf
+# FueLeuf
 
-FuelEuf is a shared logbook where a family records every car expense (fuel, repairs, everything else) in one place and sees what each car really costs.
+FueLeuf is a shared logbook where a family records every car expense (fuel, repairs, everything else) in one place and sees what each car really costs.
 
 - Multiple cars per family, each with one or more fuel types (petrol, diesel, LPG, CNG, electric).
 - Multiple drivers: every record keeps who entered it and which family member was the driver.
@@ -52,8 +52,8 @@ Merging to `main` deploys the app to GitHub Pages through a GitHub Action (#4). 
 
 Supabase pauses free projects after about 7 days without activity. A scheduled GitHub Action pings the project every 3 days to prevent that (#3). If it still gets paused:
 
-1. Open the [Supabase dashboard](https://supabase.com/dashboard) and sign in with the FuelEuf account.
-2. Open the FuelEuf project and click **Restore project** (or **Resume**).
+1. Open the [Supabase dashboard](https://supabase.com/dashboard) and sign in with the FueLeuf account.
+2. Open the FueLeuf project and click **Restore project** (or **Resume**).
 3. Wait a few minutes until the status is healthy, then reload the app.
 4. Check the keep-alive workflow in the repo's **Actions** tab and re-enable it if GitHub disabled it.
 

@@ -1,6 +1,6 @@
 # Database migrations
 
-All database changes for FuelEuf are SQL migrations in `supabase/migrations/`, managed with the [Supabase CLI](https://supabase.com/docs/guides/cli). The CLI setup lands in #5.
+All database changes for FueLeuf are SQL migrations in `supabase/migrations/`, managed with the [Supabase CLI](https://supabase.com/docs/guides/cli). The CLI setup lands in #5.
 
 ## Rules
 

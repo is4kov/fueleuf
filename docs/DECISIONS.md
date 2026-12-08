@@ -1,6 +1,6 @@
 # Engineering decisions
 
-Decisions for FuelEuf, agreed with the owner on 7-8 Dec 2026. Picks the owner made are marked ★. When a decision changes, update this file and [CLAUDE.md](../CLAUDE.md) in the same PR and add a dated note under **Change log** below.
+Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner made are marked ★. When a decision changes, update this file and [CLAUDE.md](../CLAUDE.md) in the same PR and add a dated note under **Change log** below.
 
 ## Product and platform
 
