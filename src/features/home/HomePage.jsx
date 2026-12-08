@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import LanguageSelect from '../../components/LanguageSelect.jsx';
 import { APP_NAME } from '../../constants/app.js';
 import { NAMESPACES } from '../../constants/i18n.js';
+import styles from './HomePage.module.css';
 
 /**
  * Home screen. A placeholder until the dashboard lands (#11, #14).
@@ -13,9 +14,9 @@ export default function HomePage() {
   const { t } = useTranslation(NAMESPACES.HOME);
 
   return (
-    <main>
-      <h1>{APP_NAME}</h1>
-      <p>{t('placeholder')}</p>
+    <main className={styles.page}>
+      <h1 className={styles.title}>{APP_NAME}</h1>
+      <p className={styles.lead}>{t('placeholder')}</p>
       <LanguageSelect />
     </main>
   );

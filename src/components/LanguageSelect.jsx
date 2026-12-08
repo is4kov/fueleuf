@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useLanguage } from '../lib/i18n/useLanguage.js';
+import styles from './LanguageSelect.module.css';
 
 /**
  * Name of a language in that language itself ("українська", "English"),
@@ -21,9 +22,16 @@ export default function LanguageSelect() {
   const id = useId();
 
   return (
-    <div>
-      <label htmlFor={id}>{t('language.label')}</label>
-      <select id={id} value={language} onChange={(event) => setLanguage(event.target.value)}>
+    <div className={styles.field}>
+      <label className={styles.label} htmlFor={id}>
+        {t('language.label')}
+      </label>
+      <select
+        className={styles.select}
+        id={id}
+        value={language}
+        onChange={(event) => setLanguage(event.target.value)}
+      >
         {languages.map((code) => (
           <option key={code} value={code} lang={code}>
             {nativeName(code)}

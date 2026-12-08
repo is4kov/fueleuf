@@ -1,6 +1,8 @@
 import { StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import './styles/tokens.css';
+import './styles/global.css';
 import './lib/i18n/i18n.js';
 import App from './App.jsx';
 
