@@ -68,7 +68,13 @@ Dependabot opens weekly update PRs for npm packages and GitHub Actions ([.github
 
 ## Deploy
 
-Merging to `main` deploys the app to GitHub Pages through a GitHub Action (#4). Database migrations in `supabase/migrations/` are applied to the hosted Supabase project by a workflow that uses a GitHub secret. There are no manual deploys.
+Every merge to `main` deploys the app to GitHub Pages: the `Deploy` workflow ([.github/workflows/deploy.yml](.github/workflows/deploy.yml)) builds it and publishes `dist/`. It can also be started by hand from the Actions tab (**Deploy → Run workflow**). The live app is at https://is4kov.github.io/fueleuf/.
+
+One-time repo setting: **Settings → Pages → Build and deployment → Source: GitHub Actions**. GitHub creates the `github-pages` environment on the first deploy.
+
+Pages caches files for about 10 minutes, so a new version can take that long to reach phones. An installed app shows "New version available" when it next starts or comes back to the foreground.
+
+Database migrations in `supabase/migrations/` are applied to the hosted Supabase project by a workflow that uses a GitHub secret (#5).
 
 ## Resuming a paused Supabase project
 
