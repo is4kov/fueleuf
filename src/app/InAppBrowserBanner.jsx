@@ -5,6 +5,7 @@ import {
   buildOpenInBrowserUrl,
   detectPlatform,
   isInAppBrowser,
+  isStandalone,
   PLATFORMS,
 } from '../lib/pwa/platform.js';
 import styles from './InAppBrowserBanner.module.css';
@@ -24,7 +25,8 @@ export default function InAppBrowserBanner() {
   const [copyStatus, setCopyStatus] = useState(COPY_STATUS.IDLE);
 
   const { userAgent, maxTouchPoints } = navigator;
-  if (!isInAppBrowser(userAgent, maxTouchPoints)) return null;
+  // The installed iOS app has no `Safari/` token either, so rule it out first.
+  if (isStandalone() || !isInAppBrowser(userAgent, maxTouchPoints)) return null;
 
   const platform = detectPlatform(userAgent, maxTouchPoints);
   const openUrl = buildOpenInBrowserUrl(new URL(window.location.href), platform);

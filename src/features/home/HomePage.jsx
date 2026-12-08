@@ -15,7 +15,7 @@ import styles from './HomePage.module.css';
  * @returns {JSX.Element} the home page
  */
 export default function HomePage() {
-  const { t } = useTranslation(NAMESPACES.HOME);
+  const { t } = useTranslation([NAMESPACES.HOME, NAMESPACES.INSTALL]);
   usePageTitle();
 
   return (

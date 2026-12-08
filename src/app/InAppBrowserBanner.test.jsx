@@ -31,6 +31,13 @@ describe('InAppBrowserBanner', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('renders nothing in the installed app', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const { container } = renderIn(IOS_TELEGRAM_UA);
+    expect(container).toBeEmptyDOMElement();
+    vi.unstubAllGlobals();
+  });
+
   it('offers Safari inside an iPhone in-app browser', () => {
     renderIn(IOS_TELEGRAM_UA);
     expect(screen.getByRole('region', { name: 'Відкрийте в браузері' })).toBeVisible();
