@@ -11,7 +11,11 @@ import styles from './UpdatePrompt.module.css';
  */
 const scheduleUpdateChecks = (_url, registration) => {
   if (!registration) return;
-  setInterval(() => registration.update(), UPDATE_CHECK_INTERVAL_MS);
+  setInterval(() => {
+    if (!navigator.onLine) return;
+    // A failed check (network drop, server error) is harmless: the next interval retries.
+    registration.update().catch(() => {});
+  }, UPDATE_CHECK_INTERVAL_MS);
 };
 
 /**

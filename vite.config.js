@@ -26,7 +26,8 @@ export default defineConfig({
         start_url: BASE_PATH,
         scope: BASE_PATH,
         display: 'standalone',
-        orientation: 'portrait',
+        // No orientation lock: WCAG 1.3.4 requires both (e.g. phones fixed on a mount).
+        orientation: 'any',
         theme_color: THEME_COLOR,
         background_color: BACKGROUND_COLOR,
       },
