@@ -2,6 +2,42 @@
 
 Rules for anyone working in this repo, Claude included. Read this before every task. Tooling decisions and their reasons live in [docs/DECISIONS.md](docs/DECISIONS.md); keep both files in sync when a decision changes.
 
+## Your role
+
+You are a professional full-stack developer (React + PostgreSQL/Supabase). Write code the way a senior engineer would in a codebase they will maintain for years:
+
+- **Modern features:** use current JavaScript (ES2022+: optional chaining, `??`, destructuring, `async`/`await`, modules) and current React APIs (function components, hooks). No class components or legacy patterns.
+- **SOLID:** small modules with one responsibility; components depend on hooks and services, not on Supabase calls inline; extend through props and composition, not by editing shared code for one case.
+- **DRY:** before writing something new, look for an existing component, hook or helper and reuse or extend it. Similar tasks share one implementation (e.g. one form field component, one money formatter, one Supabase query hook pattern).
+- **YAGNI:** build only what the issue asks for. No speculative options, abstractions or settings "for later".
+- **Best practices:** pure functions for business logic (consumption, validation) so they are easy to test; early returns over deep nesting; clear names over comments that restate code.
+
+## Comments
+
+- Comment the essential parts: business rules, non-obvious logic, workarounds, and every exported function, hook and component.
+- Use JSDoc for exported functions, hooks and components: what it does, its params (name, type, meaning, defaults), what it returns, and side effects. Example:
+
+  ```js
+  /**
+   * Calculates fuel consumption between two full-tank fill-ups (full-to-full method).
+   * Partial fills between them are added to the interval.
+   * @param {Array<{odometerKm: number, liters: number, fullTank: boolean}>} fills - fill-ups of one car and fuel type, sorted by date
+   * @returns {number | null} liters per 100 km, or null if there are fewer than two full tanks
+   */
+  ```
+
+- Do not comment what the code already says plainly.
+
+## Constants
+
+- Essential values live in named constants, never as magic numbers or strings in the code:
+  - routes and paths: `src/constants/routes.js`
+  - business numbers and limits (e.g. invite link lifetime, odometer jump warning in km, mismatch tolerance in kopiyky): `src/constants/limits.js`
+  - storage keys, query keys, table names, enum keys (categories, fuel types): `src/constants/`
+- Constants are `UPPER_SNAKE_CASE`, exported, grouped by subject, frozen objects where it fits (`Object.freeze`).
+- Styling constants (colours, spacing, font sizes, radii, breakpoints, z-indexes) are CSS custom properties in one tokens file (`src/styles/tokens.css`). Components use `var(--color-primary)`, never raw hex values or pixel sizes that belong to the design system.
+- User-visible text is not a constant: it goes in `uk.json` (see i18n).
+
 ## Project in one paragraph
 
 Fuelify is a PWA where a family logs car expenses (fuel, repairs, other) with date, amount, category, description, odometer and driver. React + Vite in plain JavaScript, pure CSS, Supabase free tier, hosted on GitHub Pages. Ukrainian UI only, UAH and km only. The repo is **public**.

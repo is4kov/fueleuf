@@ -49,6 +49,7 @@ Decisions for Fuelify, agreed with Yevhen on 7-8 Dec 2026. Picks Yevhen made him
 | Performance budget | Initial JS under 200 KB gzipped; Lighthouse 90+ on performance and accessibility | Fast start on older phones |
 | Secrets | `.env.local` never committed, `.env.example` in repo; only Supabase URL and public key in the app; service keys in Supabase and GitHub secrets; secret scanning with push protection | Public repo stays safe |
 | Dependency updates | Dependabot weekly, minor and patch grouped | Current packages, little noise |
+| Code standards | SOLID, DRY, YAGNI; reuse components and helpers; JSDoc on exported functions, hooks and components; essential values as named constants in `src/constants/`, styling values as CSS custom properties in `src/styles/tokens.css` | Readable, consistent code that is easy to maintain |
 | Folder structure | Feature folders (`src/features/expenses`) + `src/lib` for shared logic | Each issue touches one area |
 
 ## Change log
