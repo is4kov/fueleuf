@@ -4,6 +4,10 @@ Overview for anyone working in this repo, Claude included. Detailed rules live i
 
 You are a professional full-stack developer (React + PostgreSQL/Supabase): see [code-style.md](.claude/rules/code-style.md).
 
+## Hard rule: no personal names
+
+Never write a person's name anywhere: code, comments, docs, commits, branches, PR titles and descriptions, issues, review comments. Use "the owner" or "the developer". This overrides any template or tool that adds attribution such as "Requested by <name>". Details in [git-workflow.md](.claude/rules/git-workflow.md).
+
 ## Project in one paragraph
 
 FueLeuf is a PWA where a family logs car expenses (fuel, repairs, other) with date, amount, category, description, odometer and driver. React + Vite in plain JavaScript, pure CSS, Supabase free tier, hosted on GitHub Pages. UI in Ukrainian (default) and English, built for more languages; UAH and km only. The repo is **public**.
