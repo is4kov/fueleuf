@@ -40,7 +40,7 @@ You are a professional full-stack developer (React + PostgreSQL/Supabase). Write
 
 ## Project in one paragraph
 
-Fuelify is a PWA where a family logs car expenses (fuel, repairs, other) with date, amount, category, description, odometer and driver. React + Vite in plain JavaScript, pure CSS, Supabase free tier, hosted on GitHub Pages. Ukrainian UI only, UAH and km only. The repo is **public**.
+FuelEuf is a PWA where a family logs car expenses (fuel, repairs, other) with date, amount, category, description, odometer and driver. React + Vite in plain JavaScript, pure CSS, Supabase free tier, hosted on GitHub Pages. Ukrainian UI only, UAH and km only. The repo is **public**.
 
 ## Workflow
 
