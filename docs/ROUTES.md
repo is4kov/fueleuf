@@ -1,0 +1,53 @@
+# Routes
+
+The page map of FueLeuf, agreed on 8 Dec 2026 (#2). Rules for adding routes are in [.claude/rules/routing.md](../.claude/rules/routing.md). Paths are shown without the hash: `/cars` is `https://<owner>.github.io/fueleuf/#/cars` in the browser.
+
+Access: **public** = anyone; **no family** = signed in, not in a family yet; **member** = any family member; **admin** = the family admin only.
+
+## Public
+
+| Path | Page | Access | Issue |
+| --- | --- | --- | --- |
+| `/sign-in` | Email, then 6-digit code | public | #7 |
+| `/invite/:token` | Accept a family invite (signs in first if needed) | public | #8 |
+| `/install` | How to add the app to the home screen (iPhone, Android) | public | #4 |
+
+## Onboarding
+
+| Path | Page | Access | Issue |
+| --- | --- | --- | --- |
+| `/onboarding` | Create a family; the creator becomes admin | no family | #7 |
+
+## App
+
+| Path | Page | Access | Issue |
+| --- | --- | --- | --- |
+| `/` | Home: quick add, recent expenses, per-car summary | member | #11, #14 |
+| `/expenses` | History with filters (`?car=`, `?category=`, `?driver=`, `?from=`, `?to=`), totals, CSV export action | member | #11, #15 |
+| `/expenses/new` | Add an expense; `?car=<id>` preselects the car | member | #10 |
+| `/expenses/scan` | Take or pick a photo, then confirm the recognized fields | member | #13 |
+| `/expenses/:expenseId` | Expense details, who added and who last edited | member | #11 |
+| `/expenses/:expenseId/edit` | Edit or delete (soft delete) | member | #10 |
+| `/insights` | Consumption and cost per car (`?car=`) | member | #14 |
+| `/cars` | Cars list (archived ones behind a filter) | member | #9 |
+| `/cars/new` | Add a car | admin | #9 |
+| `/cars/:carId` | Car details and fuel types | member | #9 |
+| `/cars/:carId/edit` | Edit or archive a car | admin | #9 |
+| `/family` | Members; the admin deactivates members and hands over the admin role | member | #7, #8 |
+| `/family/invite` | Create, copy and revoke invite links | admin | #8 |
+| `/settings` | Language, sign out | member | #7 |
+
+## Always
+
+| Path | Page | Issue |
+| --- | --- | --- |
+| `*` | Not found | #2 |
+| (error) | Friendly error page for any route that throws or fails to load | #2 |
+
+## Navigation
+
+Bottom tabs on phones: **Home** (`/`) · **Expenses** (`/expenses`) · **Add** (`/expenses/new`) · **Cars** (`/cars`) · **Settings** (`/settings`). Family, insights and invites are reached from those pages.
+
+## Built so far
+
+`/`, `*` and the error page (#2). Everything else is a plan; the issue that builds a route also updates this file if the route changes.

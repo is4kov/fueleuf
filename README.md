@@ -6,7 +6,7 @@ FueLeuf is a shared logbook where a family records every car expense (fuel, repa
 - Multiple drivers: every record keeps who entered it and which family member was the driver.
 - Expenses carry date, amount, category, description and odometer reading.
 - Optional photo entry: the receipt QR code and the dashboard odometer are read **on the phone**; photos never leave the device and are never stored.
-- Ukrainian UI, UAH, kilometres.
+- Ukrainian and English UI (switchable, built for more languages), UAH, kilometres.
 
 It is a PWA for iPhone and Android, shared by link and installed with "Add to Home Screen". No app stores, and it runs on free tiers only.
 
@@ -18,14 +18,14 @@ React + Vite (plain JavaScript), pure CSS (CSS Modules + custom properties), Sup
 
 ## Local setup
 
-> The app skeleton lands in #2 and local Supabase in #5. Until then this section describes the target setup.
+> Local Supabase arrives in #5; until then the app runs without a backend and `.env.local` is not needed.
 
-Requirements: Node 22 LTS (see `.nvmrc`), npm, Docker (for local Supabase), [Supabase CLI](https://supabase.com/docs/guides/cli).
+Requirements: Node 22 LTS, 22.22.2 or newer (see `.nvmrc`; some test tools need it), npm, Docker (for local Supabase), [Supabase CLI](https://supabase.com/docs/guides/cli).
 
 ```bash
 git clone https://github.com/is4kov/fueleuf.git
 cd fueleuf
-npm install
+npm install                  # also installs the Git hooks (Husky)
 cp .env.example .env.local   # fill in the Supabase URL and publishable key
 npm run dev
 ```
@@ -40,9 +40,23 @@ npm run dev
 | `npm run lint` | ESLint |
 | `npm run format` | Prettier (write); `format:check` only checks |
 | `npm test` | Unit and component tests (Vitest + React Testing Library) |
-| `npm run test:integration` | Integration tests against local Supabase |
+| `npm run test:watch` | Tests in watch mode while you code |
+| `npm run test:integration` | Integration tests against local Supabase (added in #5) |
 
-Scripts are added in #2 (tooling) and #5 (Supabase); this table is updated as they land.
+The dev server prints a local URL; the app lives under `/fueleuf/` with hash routes, e.g. `http://localhost:5173/fueleuf/#/`.
+
+## Git hooks
+
+`npm install` sets up a **pre-commit** hook (Husky + lint-staged). On every commit it runs, on staged files only:
+
+- `*.js`, `*.jsx`: `eslint --fix`, `prettier --write`, and `vitest related --run` (only the tests that touch those files)
+- `*.css`, `*.json`, `*.html`, `*.yml`: `prettier --write`
+
+It usually takes a few seconds. If it fails, the commit is stopped; fix the problem and commit again. There are no other hooks: the full lint, tests and build run in CI on every push.
+
+- **Skip once:** `git commit --no-verify` (CI still checks everything).
+- **Turn off for a shell session:** set `HUSKY=0`.
+- **Windows:** hooks run in the Git Bash shell that comes with Git for Windows, from the terminal, VS Code or GitHub Desktop. If a GUI client says `npx: command not found` (common with nvm-windows or fnm), create `~/.config/husky/init.sh` with a line that puts Node on the `PATH`, e.g. `export PATH="/c/Program Files/nodejs:$PATH"`.
 
 ## Deploy
 

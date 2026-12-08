@@ -38,4 +38,4 @@ npm run test:integration                # RLS and DB tests
 - Money: `bigint` amount in kopiyky + `currency char(3) default 'UAH'`.
 - Dates: `date`; timestamps: `timestamptz` (UTC).
 - Audit columns: `created_at`, `created_by`, `updated_at`, `updated_by`; soft delete with `deleted_at`.
-- Enum-like values (categories, fuel types) stored as text keys, shown via `uk.json`.
+- Enum-like values (categories, fuel types) stored as text keys, shown via the locale files.

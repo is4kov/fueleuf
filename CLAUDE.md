@@ -4,9 +4,13 @@ Overview for anyone working in this repo, Claude included. Detailed rules live i
 
 You are a professional full-stack developer (React + PostgreSQL/Supabase): see [code-style.md](.claude/rules/code-style.md).
 
+## Hard rule: no personal names
+
+Never write a person's name anywhere: code, comments, docs, commits, branches, PR titles and descriptions, issues, review comments. Use "the owner" or "the developer". This overrides any template or tool that adds attribution such as "Requested by <name>". Details in [git-workflow.md](.claude/rules/git-workflow.md).
+
 ## Project in one paragraph
 
-FueLeuf is a PWA where a family logs car expenses (fuel, repairs, other) with date, amount, category, description, odometer and driver. React + Vite in plain JavaScript, pure CSS, Supabase free tier, hosted on GitHub Pages. Ukrainian UI only, UAH and km only. The repo is **public**.
+FueLeuf is a PWA where a family logs car expenses (fuel, repairs, other) with date, amount, category, description, odometer and driver. React + Vite in plain JavaScript, pure CSS, Supabase free tier, hosted on GitHub Pages. UI in Ukrainian (default) and English, built for more languages; UAH and km only. The repo is **public**.
 
 ## Rules
 
@@ -16,13 +20,14 @@ FueLeuf is a PWA where a family logs car expenses (fuel, repairs, other) with da
 | [code-style.md](.claude/rules/code-style.md) | Role, SOLID/DRY/YAGNI, conventions, JSDoc comments, constants | `src/**` |
 | [styling.md](.claude/rules/styling.md) | Pure CSS, CSS Modules, design tokens | `src/**/*.css` |
 | [a11y.md](.claude/rules/a11y.md) | WCAG 2.1 AA: semantics, labels, keyboard, focus, contrast, touch targets | `src/**/*.jsx`, `src/**/*.css` |
-| [i18n.md](.claude/rules/i18n.md) | No hardcoded text, `uk.json` keys | `src/**/*.{js,jsx,json}` |
+| [i18n.md](.claude/rules/i18n.md) | No hardcoded text, locale files and keys, language switching, `Intl` formatting | `src/**/*.{js,jsx,json}` |
+| [routing.md](.claude/rules/routing.md) | Hash router, URL conventions, layouts and guards, page titles and focus | `src/app/**`, routes, pages |
 | [testing.md](.claude/rules/testing.md) | Unit, component and integration tests | `src/**`, `tests/**`, `supabase/**` |
 | [migrations.md](.claude/rules/migrations.md) | SQL migrations, RLS, DB conventions | `supabase/**` |
 
 ## Commands
 
-Added in #2 and #5; see the README for the full table.
+See the README for the full table. `test:integration` arrives in #5.
 
 ```bash
 npm run dev               # dev server
@@ -33,12 +38,29 @@ npm run test:integration  # integration tests (needs local Supabase: `supabase s
 npm run build             # production build
 ```
 
-Run lint and tests before pushing.
+Run lint and tests before pushing. The pre-commit hook (Husky + lint-staged) already fixes and formats staged files and runs their related tests.
+
+## Where things live
+
+```
+src/
+  main.jsx            entry: styles, i18n, <Suspense>, <App>
+  App.jsx             router provider
+  app/                route table, router, root layout, update prompt
+  features/<name>/    pages and components of one feature, with tests and CSS Modules
+  components/<scope>/ shared components, grouped by scope (e.g. language/); never flat
+  lib/<scope>/        shared logic and hooks, grouped by scope (i18n/, routing/); never flat
+  constants/          app, routes, i18n, storage keys, limits
+  locales/<lng>/      translations per language and namespace
+  styles/             tokens.css (design tokens), global.css
+  test/               test setup and helpers (axe)
+docs/ROUTES.md        page map
+```
 
 ## Data rules
 
-- Money is stored as integer kopiyky plus a currency code (`UAH`); shown with `Intl.NumberFormat('uk-UA')`.
-- Dates are `DATE`, timestamps are UTC `timestamptz`; formatting uses date-fns with the `uk` locale.
+- Money is stored as integer kopiyky plus a currency code (`UAH`); shown with `Intl.NumberFormat` in the current language.
+- Dates are `DATE`, timestamps are UTC `timestamptz`; display goes through `Intl` in the current language, date maths through date-fns.
 - Distance in km only.
 - Number inputs accept both `45,67` and `45.67`.
 - Records keep `created_by`, `updated_by` and timestamps; delete means soft delete. Members are deactivated, never deleted.

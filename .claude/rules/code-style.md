@@ -18,10 +18,15 @@ You are a professional full-stack developer (React + PostgreSQL/Supabase). Write
 ## Conventions
 
 - **Language:** JavaScript (ES2022), ES modules, React function components and hooks. No TypeScript for now.
-- **Structure:** feature folders, e.g. `src/features/expenses/`, shared logic in `src/lib/`. One component per file; tests next to the code as `*.test.jsx` / `*.test.js`.
+- **Structure:** feature folders, e.g. `src/features/expenses/`, for pages and components used by one feature. One component per file; tests and CSS Modules next to the code as `*.test.jsx` / `*.module.css`.
+- **Shared code is grouped by scope, never flat:**
+  - `src/components/<scope>/` for components used by more than one feature, e.g. `components/language/LanguageSelect.jsx`, later `components/form/`, `components/layout/`, `components/feedback/`.
+  - `src/lib/<scope>/` for shared logic and hooks, e.g. `lib/i18n/`, `lib/routing/`, later `lib/format/`, `lib/supabase/`.
+  - A scope is a lowercase, kebab-case noun for one subject. Put a new file in the scope it belongs to; create a new scope folder rather than dropping a file at the top level of `components/` or `lib/`.
+  - A component starts in its feature folder and moves to `components/<scope>/` once a second feature needs it.
 - **Server data:** supabase-js + TanStack Query. Small app state (current family, selected car) in React context. No Redux.
 - **Forms:** React Hook Form + Zod; the Zod schema is the single source of validation rules.
-- **Routing:** React Router with hash routing (GitHub Pages).
+- **Routing:** React Router with hash routing (GitHub Pages); see [routing.md](routing.md).
 - **Icons:** Lucide, import only the icons you use.
 
 ## Comments
@@ -47,4 +52,4 @@ You are a professional full-stack developer (React + PostgreSQL/Supabase). Write
   - business numbers and limits (e.g. invite link lifetime, odometer jump warning in km, mismatch tolerance in kopiyky): `src/constants/limits.js`
   - storage keys, query keys, table names, enum keys (categories, fuel types): `src/constants/`
 - Constants are `UPPER_SNAKE_CASE`, exported, grouped by subject, frozen objects where it fits (`Object.freeze`).
-- User-visible text is not a constant: it goes in `uk.json` (see i18n).
+- User-visible text is not a constant: it goes in the locale files (see [i18n.md](i18n.md)). The brand name `APP_NAME` is the one exception.
