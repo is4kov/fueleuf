@@ -50,4 +50,4 @@ Bottom tabs on phones: **Home** (`/`) · **Expenses** (`/expenses`) · **Add** (
 
 ## Built so far
 
-`/`, `*` and the error page (#2). Everything else is a plan; the issue that builds a route also updates this file if the route changes.
+`/`, `*` and the error page (#2); `/install` (#4). Everything else is a plan; the issue that builds a route also updates this file if the route changes.

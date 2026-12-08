@@ -15,3 +15,4 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 - CI on every push and PR (lint, format check, tests, build) as a required check on `main`; weekly Dependabot updates; Copilot review instructions (#3).
 - Every merge to `main` deploys the app to GitHub Pages (#4).
 - iPhone: content stays clear of the notch and home bar; the app looks for a new version each time it comes back to the foreground (#4).
+- Install guide at `/install` with Add to Home Screen steps for iPhone and Android, linked from the home page (#4).
