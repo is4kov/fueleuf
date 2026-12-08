@@ -1,6 +1,6 @@
 # Engineering decisions
 
-Decisions for Fuelify, agreed with Yevhen on 7-8 Dec 2026. Picks Yevhen made himself are marked ★. When a decision changes, update this file and [CLAUDE.md](../CLAUDE.md) in the same PR and add a dated note under **Change log** below.
+Decisions for Fuelify, agreed with the owner on 7-8 Dec 2026. Picks the owner made are marked ★. When a decision changes, update this file and [CLAUDE.md](../CLAUDE.md) in the same PR and add a dated note under **Change log** below.
 
 ## Product and platform
 
@@ -24,7 +24,7 @@ Decisions for Fuelify, agreed with Yevhen on 7-8 Dec 2026. Picks Yevhen made him
 | --- | --- | --- |
 | Language and runtime | JavaScript (ES2022), Node 22 LTS pinned in `.nvmrc`, npm | TypeScript can come later, file by file |
 | Build | Vite | Fast, simple, first-class React and PWA support |
-| UI | React (function components, hooks) | Yevhen's pick |
+| UI | React (function components, hooks) | Owner's pick |
 | Styling ★ | Pure CSS: CSS Modules + design tokens as CSS custom properties; no frameworks | Scoped classes without a library; one place for colours, spacing, dark mode |
 | Accessibility ★ | WCAG 2.1 AA: semantic HTML, labelled inputs, keyboard use, 4.5:1 contrast, 44 px touch targets; eslint-plugin-jsx-a11y and axe in tests; manual VoiceOver/TalkBack pass on key flows | Most issues caught automatically, the manual pass covers the rest |
 | Routing | React Router with hash routing | GitHub Pages cannot serve client-side routes otherwise |

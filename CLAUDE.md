@@ -44,16 +44,16 @@ Fuelify is a PWA where a family logs car expenses (fuel, repairs, other) with da
 
 ## Workflow
 
-1. **Issue first.** Every piece of work has a GitHub issue. No issue, no PR. New issues are proposed to Yevhen before they are created.
+1. **Issue first.** Every piece of work has a GitHub issue. No issue, no PR. New issues are proposed to the owner before they are created.
 2. **Branch** from `main` with a category prefix and the issue key:
    `<category>/FUE-<issue>-<short-desc>`, e.g. `feature/FUE-12-manual-expenses`, `docs/FUE-1-repo-ground-rules`.
    Categories: `feature/`, `bugfix/`, `docs/`, `chore/`, `refactor/`, `test/` (same as the issue type labels).
 3. **PR** targets `main` (protected) unless told otherwise.
    - Title: `[FUE-<issue>] <issue title>`, 6-7 words max, identical to the issue title. Example: `[FUE-10] Add expenses manually with validation`.
    - Description: short, essentials only, starting with `Closes #<issue>`. Fill in the [PR template](.github/pull_request_template.md) checklist.
-   - Assign Yevhen (`is4kov`) and request his review.
+   - Assign the repo owner and request their review.
 4. **Review.** Address comments with new commits on the same branch (no force-push during review); update the PR description if scope changed.
-5. **Merge** with squash only; the commit title is the PR title. Only Yevhen merges, or Claude when he says so.
+5. **Merge** with squash only; the commit title is the PR title. Only the owner merges, or Claude when the owner says so.
 6. CI (lint, format check, tests, build) must be green before merging.
 
 ## Commands
@@ -122,6 +122,7 @@ Run lint and tests before pushing.
 - Never commit `.env.local`, service keys, tokens or real data. Only the Supabase URL and public (anon) key may reach the app.
 - Service keys live in Supabase and GitHub secrets.
 - Tests, issues, PRs and screenshots use made-up data only (no real plates, names, receipts).
+- Never put personal names of real people in the codebase (code, comments, docs, commit messages, test data). Refer to roles instead: "the owner", "the developer", "a family member".
 
 ## Testing
 
