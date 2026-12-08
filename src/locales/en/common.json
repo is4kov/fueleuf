@@ -14,5 +14,10 @@
   "notFound": {
     "title": "Page not found",
     "text": "This page does not exist. The link may be out of date."
+  },
+  "update": {
+    "available": "A new version of FueLeuf is available.",
+    "reload": "Update",
+    "later": "Later"
   }
 }
