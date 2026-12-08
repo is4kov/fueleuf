@@ -12,3 +12,4 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 - Default light and dark theme from design tokens (#2).
 - Hash routing with 404 and error pages; routing rules and the page map in docs/ROUTES.md (#2).
 - Installable PWA: manifest, icons and a "new version available" prompt (#2).
+- CI on every push and PR (lint, format check, tests, build) as a required check on `main`; weekly Dependabot updates; Copilot review instructions (#3).

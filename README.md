@@ -1,5 +1,7 @@
 # FueLeuf
 
+[![CI](https://github.com/is4kov/fueleuf/actions/workflows/ci.yml/badge.svg)](https://github.com/is4kov/fueleuf/actions/workflows/ci.yml)
+
 FueLeuf is a shared logbook where a family records every car expense (fuel, repairs, everything else) in one place and sees what each car really costs.
 
 - Multiple cars per family, each with one or more fuel types (petrol, diesel, LPG, CNG, electric).
@@ -58,18 +60,23 @@ It usually takes a few seconds. If it fails, the commit is stopped; fix the prob
 - **Turn off for a shell session:** set `HUSKY=0`.
 - **Windows:** hooks run in the Git Bash shell that comes with Git for Windows, from the terminal, VS Code or GitHub Desktop. If a GUI client says `npx: command not found` (common with nvm-windows or fnm), create `~/.config/husky/init.sh` with a line that puts Node on the `PATH`, e.g. `export PATH="/c/Program Files/nodejs:$PATH"`.
 
+## CI
+
+Every push and every PR to `main` runs the `CI` workflow ([.github/workflows/ci.yml](.github/workflows/ci.yml)): `npm ci`, lint, format check, unit tests and build, on the Node version in `.nvmrc`. `CI` is a required check: a PR cannot merge into `main` while it fails. Run the same commands locally before pushing.
+
+Dependabot opens weekly update PRs for npm packages and GitHub Actions ([.github/dependabot.yml](.github/dependabot.yml)), minor and patch grouped. Secret scanning with push protection blocks pushes that contain known secret formats.
+
 ## Deploy
 
 Merging to `main` deploys the app to GitHub Pages through a GitHub Action (#4). Database migrations in `supabase/migrations/` are applied to the hosted Supabase project by a workflow that uses a GitHub secret. There are no manual deploys.
 
 ## Resuming a paused Supabase project
 
-Supabase pauses free projects after about 7 days without activity. A scheduled GitHub Action pings the project every 3 days to prevent that (#3). If it still gets paused:
+Supabase pauses free projects after about 7 days without activity. There is no keep-alive yet; the daily backup planned after the MVP (#18) will keep the project active. If it gets paused:
 
 1. Open the [Supabase dashboard](https://supabase.com/dashboard) and sign in with the FueLeuf account.
 2. Open the FueLeuf project and click **Restore project** (or **Resume**).
 3. Wait a few minutes until the status is healthy, then reload the app.
-4. Check the keep-alive workflow in the repo's **Actions** tab and re-enable it if GitHub disabled it.
 
 Data is kept while the project is paused.
 

@@ -11,11 +11,11 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 | Hosting | GitHub Pages from this repo, deployed by a GitHub Action; `/fueleuf/` base path | No extra account; free because the repo is public |
 | Database and auth | Supabase free plan, dedicated account; no Storage | Postgres + auth + RLS in one free service |
 | Sign-in | 6-digit email code, sent through a free Gmail SMTP account; no magic links | An installed iOS PWA has storage separate from Safari, so links from Mail sign in the wrong place |
-| Keep-alive | Scheduled GitHub Action pings Supabase every 3 days | Free projects pause after about 7 days idle |
+| Keep-alive | None for now; the daily DB backup (#18, after the MVP) will keep Supabase active. Until then a paused project is restored by hand | Free projects pause after about 7 days idle; a separate ping workflow is not worth it |
 | Photo recognition | On the phone only: fiscal receipt QR → tax service check lookup, Tesseract.js OCR as fallback; odometer via Tesseract or typed; no cloud AI | Privacy: photos never leave the device and are never stored |
 | Language | Ukrainian `uk-UA` (default) and English `en-US`, always full language-REGION tags; every string in the locale files; switchable in the app | The architecture supports any number of languages |
 | Currency and units | UAH and km only; amounts stored as integer kopiyky + currency code | More currencies need no data migration |
-| Backups | CSV export in the app for now; DB backups added to the pipeline later, never into this repo | Free plan has no automatic backups; repo is public |
+| Backups | CSV export in the app for now; after the MVP, a daily encrypted `pg_dump` in a separate private repo (#18), never in this repo | Free plan has no automatic backups; artifacts of a public repo can be downloaded by anyone signed in to GitHub |
 | No Cloudflare | Not used | Fewest accounts |
 
 ## Tooling
@@ -37,7 +37,7 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 | End-to-end tests | Playwright for 2-3 key flows, after the MVP | Optional at first |
 | Coverage | 80% on business logic (consumption, validation); no global gate at first | Protects the maths without slowing UI work |
 | Lint and format | ESLint 9 (react, hooks, jsx-a11y, i18n) + Prettier (code only; Markdown is left as written); Husky pre-commit runs lint-staged: ESLint fix, Prettier and related tests on staged files | Problems caught before a PR; ESLint 10 once the react and jsx-a11y plugins support it |
-| CI ★ | GitHub Actions on every push and PR: lint, format check, unit tests, integration tests, build; required check on `main` | Mandatory gate, free for public repos |
+| CI ★ | GitHub Actions (`.github/workflows/ci.yml`) on every push and on PRs to `main`: lint, format check, unit tests, build (integration tests join in #5); one job named `CI`, the required check on `main`; Node from `.nvmrc` | Mandatory gate, free for public repos |
 | CD | Merge to `main` deploys to GitHub Pages; migrations applied to Supabase by a workflow with a secret token | No manual deploys |
 | Database changes | SQL migrations in `supabase/migrations/`, RLS on every table; see [migrations.md](../.claude/rules/migrations.md) | Reviewable, repeatable schema |
 | Branches and commits | `feature/`, `bugfix/`, `docs/`, `chore/`, `refactor/`, `test/` + issue key, e.g. `feature/FUE-12-manual-expenses`; squash merge; commit title = PR title | One clean commit per issue on `main` |
@@ -47,8 +47,8 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 | Icons | Lucide, only used icons bundled | Free, consistent, accessible |
 | Browser support | iOS Safari 16.4+, Chrome for Android last 2 versions | The two install targets |
 | Performance budget | Initial JS under 200 KB gzipped; Lighthouse 90+ on performance and accessibility | Fast start on older phones |
-| Secrets | `.env.local` never committed, `.env.example` in repo; only Supabase URL and publishable key in the app; service keys in Supabase and GitHub secrets; secret scanning with push protection | Public repo stays safe |
-| Dependency updates | Dependabot weekly, minor and patch grouped | Current packages, little noise |
+| Secrets | `.env.local` never committed, `.env.example` in repo; only Supabase URL and publishable key in the app; service keys in Supabase and GitHub secrets; GitHub secret scanning with push protection is on | Public repo stays safe |
+| Dependency updates | Dependabot weekly for npm and GitHub Actions, minor and patch grouped, majors one PR each; ESLint majors ignored while it is pinned to 9 | Current packages, little noise |
 | Code standards | SOLID, DRY, YAGNI; reuse components and helpers; JSDoc on exported functions, hooks and components; essential values as named constants in `src/constants/`, styling values as CSS custom properties in `src/styles/tokens.css` | Readable, consistent code that is easy to maintain |
 | Folder structure | Feature folders (`src/features/expenses`); shared code grouped by scope: `src/components/<scope>/` (e.g. `language/`) and `src/lib/<scope>/` (e.g. `i18n/`, `routing/`), never flat | Each issue touches one area; shared folders stay navigable as they grow |
 
@@ -56,3 +56,4 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 
 - 2026-12-08: Initial version (#1).
 - 2026-12-08: English added next to Ukrainian with lazy-loaded locales; `Intl` for date display instead of date-fns locales; routing conventions and page map; ESLint pinned to 9; Prettier skips Markdown; locales are full tags `uk-UA` and `en-US` so Ukrainian is never read as "UK"; shared components and lib grouped into scope folders (#2).
+- 2026-12-08: CI workflow, Dependabot for npm and GitHub Actions, secret scanning with push protection, Copilot review instructions; keep-alive dropped, DB backups move to a private repo after the MVP (#18) (#3).
