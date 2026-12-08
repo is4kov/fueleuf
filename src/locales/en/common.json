@@ -1,5 +1,18 @@
 {
+  "actions": {
+    "goHome": "Go to home"
+  },
+  "errors": {
+    "unexpected": {
+      "title": "Something went wrong",
+      "text": "Try reloading the app. If the error comes back, let the developer know."
+    }
+  },
   "language": {
     "label": "Language"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "This page does not exist. The link may be out of date."
   }
 }

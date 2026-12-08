@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import LanguageSelect from '../../components/LanguageSelect.jsx';
 import { APP_NAME } from '../../constants/app.js';
 import { NAMESPACES } from '../../constants/i18n.js';
+import { usePageTitle } from '../../lib/usePageTitle.js';
 import styles from './HomePage.module.css';
 
 /**
@@ -12,6 +13,7 @@ import styles from './HomePage.module.css';
  */
 export default function HomePage() {
   const { t } = useTranslation(NAMESPACES.HOME);
+  usePageTitle();
 
   return (
     <main className={styles.page}>
