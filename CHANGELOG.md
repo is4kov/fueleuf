@@ -16,3 +16,4 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 - Every merge to `main` deploys the app to GitHub Pages (#4).
 - iPhone: content stays clear of the notch and home bar; the app looks for a new version each time it comes back to the foreground (#4).
 - Install guide at `/install` with Add to Home Screen steps for iPhone and Android, linked from the home page (#4).
+- Banner in messenger in-app browsers (Telegram, Viber, Instagram...) asking to open the app in Safari or Chrome, with a copy-link fallback (#4).

@@ -19,5 +19,20 @@
     "available": "A new version of FueLeuf is available.",
     "reload": "Update",
     "later": "Later"
+  },
+  "inAppBrowser": {
+    "label": "Open in your browser",
+    "text": {
+      "ios": "You are in an app's built-in browser. To install FueLeuf, open it in Safari: tap \"⋯\" or the compass icon and choose \"Open in Safari\".",
+      "android": "You are in an app's built-in browser. To install FueLeuf, open it in Chrome: tap \"⋮\" and choose \"Open in Chrome\".",
+      "other": "You are in an app's built-in browser. To install FueLeuf, open this link in your regular browser."
+    },
+    "open": {
+      "ios": "Open in Safari",
+      "android": "Open in Chrome"
+    },
+    "copy": "Copy link",
+    "copied": "Link copied. Paste it into your browser's address bar.",
+    "copyFailed": "Could not copy. Copy the address by hand."
   }
 }
