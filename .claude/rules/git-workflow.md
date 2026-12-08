@@ -11,7 +11,7 @@
    - Description: short, essentials only, starting with `Closes #<issue>` as the very first line (no attribution or "requested by" lines above it). Fill in the [PR template](.github/pull_request_template.md) checklist.
    - Assign the repo owner. (PRs are opened from the owner's account, so GitHub cannot request their review; the assignment is the review request.)
 4. **Review.** Address comments with new commits on the same branch (no force-push during review); update the PR description if scope changed.
-   - **Every Copilot comment gets a short reply from Claude** with its opinion or decision, so the owner sees the reasoning on GitHub.
+   - **Every Copilot comment gets a one-line reply from Claude** with its decision or opinion: essentials only, no detailed answers. Anything that needs more goes to the owner.
    - **Round 1:** Claude fixes what is real and pushes once. Replies: "Fixed in <commit>" or a short reason for not changing it.
    - **Round 2 and later:** no code changes. Claude replies with a short opinion (agree or disagree, and why), leaves the decision to the owner, and lists the new comments for the owner in one short message. No back-and-forth with Copilot.
 5. **Merge** with squash only; the commit title is the PR title. Only the owner merges, or Claude when the owner says so.
