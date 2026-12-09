@@ -20,9 +20,9 @@ React + Vite (plain JavaScript), pure CSS (CSS Modules + custom properties), Sup
 
 ## Local setup
 
-> Local Supabase arrives in #5; until then the app runs without a backend and `.env.local` is not needed.
+> The app does not talk to Supabase yet (sign-in comes in #7), so `.env.local` is not needed for now.
 
-Requirements: Node 22 LTS, 22.22.2 or newer (see `.nvmrc`; some test tools need it), npm, Docker (for local Supabase), [Supabase CLI](https://supabase.com/docs/guides/cli).
+Requirements: Node 22 LTS, 22.22.2 or newer (see `.nvmrc`; some test tools need it), npm. Docker is optional: only for running the integration tests locally (CI runs them anyway). The [Supabase CLI](https://supabase.com/docs/guides/cli) is a dev dependency, so `npx supabase ...` works after `npm install` with no separate install.
 
 ```bash
 git clone https://github.com/is4kov/fueleuf.git
@@ -31,6 +31,17 @@ npm install                  # also installs the Git hooks (Husky)
 cp .env.example .env.local   # fill in the Supabase URL and publishable key
 npm run dev
 ```
+
+Local Supabase (optional, needs Docker running):
+
+```bash
+npx supabase start            # Postgres, auth and API in Docker, with every migration applied
+npm run test:integration      # integration tests against it
+npx supabase db reset         # rebuild the local database from the migrations
+npx supabase stop             # stop the containers
+```
+
+`npx supabase start` prints the local API URL and publishable key; the integration tests read them by themselves.
 
 ## Scripts
 
@@ -43,7 +54,7 @@ npm run dev
 | `npm run format` | Prettier (write); `format:check` only checks |
 | `npm test` | Unit and component tests (Vitest + React Testing Library) |
 | `npm run test:watch` | Tests in watch mode while you code |
-| `npm run test:integration` | Integration tests against local Supabase (added in #5) |
+| `npm run test:integration` | Integration tests against local Supabase (`tests/integration/`) |
 
 The dev server prints a local URL; the app lives under `/fueleuf/` with hash routes, e.g. `http://localhost:5173/fueleuf/#/`.
 
@@ -62,7 +73,11 @@ It usually takes a few seconds. If it fails, the commit is stopped; fix the prob
 
 ## CI
 
-Every push and every PR to `main` runs the `CI` workflow ([.github/workflows/ci.yml](.github/workflows/ci.yml)): `npm ci`, lint, format check, unit tests and build, on the Node version in `.nvmrc`. `CI` is a required check: a PR cannot merge into `main` while it fails. Run the same commands locally before pushing.
+Every push and every PR to `main` runs the `CI` workflow ([.github/workflows/ci.yml](.github/workflows/ci.yml)) with two jobs, on the Node version in `.nvmrc`:
+
+- `CI`: `npm ci`, lint, format check, unit tests and build. It is a required check: a PR cannot merge into `main` while it fails.
+- `Integration`: starts local Supabase in Docker with every migration applied and runs `npm run test:integration`.
+ Run the same commands locally before pushing.
 
 Dependabot opens weekly update PRs for npm packages and GitHub Actions ([.github/dependabot.yml](.github/dependabot.yml)), minor and patch grouped. Secret scanning with push protection blocks pushes that contain known secret formats.
 
@@ -74,7 +89,22 @@ One-time repo setting: **Settings → Pages → Build and deployment → Source:
 
 Pages caches files for about 10 minutes, so a new version can take that long to reach phones. An installed app shows "New version available" when it next starts or comes back to the foreground.
 
-Database migrations in `supabase/migrations/` are applied to the hosted Supabase project by a workflow that uses a GitHub secret (#5).
+## Database migrations
+
+Schema changes are SQL files in `supabase/migrations/` (rules in [.claude/rules/migrations.md](.claude/rules/migrations.md)).
+
+- **Migrate** ([.github/workflows/migrate.yml](.github/workflows/migrate.yml)): every merge to `main` that changes a migration runs `supabase db push`, which applies the new ones to the hosted project. It can also be started by hand (**Actions → Migrate → Run workflow**).
+- **Drift check** ([.github/workflows/drift.yml](.github/workflows/drift.yml)): daily at 04:00 UTC, by hand, and after every migrate run. It fails when the hosted schema differs from the migrations, e.g. after a change made in the dashboard. How to fix it: [migrations.md → Fixing drift](.claude/rules/migrations.md#fixing-drift).
+
+One-time setup, **Settings → Secrets and variables → Actions → New repository secret**:
+
+| Secret | Where to get it |
+| --- | --- |
+| `SUPABASE_ACCESS_TOKEN` | Supabase → account menu → **Access Tokens** → **Generate new token** |
+| `SUPABASE_DB_PASSWORD` | The database password set when the project was created; if lost, **Project Settings → Database → Reset database password** |
+| `SUPABASE_PROJECT_REF` | The id in the project URL: `https://supabase.com/dashboard/project/<ref>` |
+
+GitHub turns off scheduled workflows in a public repo after 60 days without commits; re-enable the drift check from the Actions tab if that happens.
 
 ## Resuming a paused Supabase project
 

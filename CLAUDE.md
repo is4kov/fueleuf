@@ -27,14 +27,14 @@ FueLeuf is a PWA where a family logs car expenses (fuel, repairs, other) with da
 
 ## Commands
 
-See the README for the full table. `test:integration` arrives in #5.
+See the README for the full table.
 
 ```bash
 npm run dev               # dev server
 npm run lint              # ESLint
 npm run format:check      # Prettier check
 npm test                  # unit + component tests
-npm run test:integration  # integration tests (needs local Supabase: `supabase start`)
+npm run test:integration  # integration tests (needs local Supabase: `npx supabase start`); CI runs them too
 npm run build             # production build
 ```
 
@@ -55,6 +55,8 @@ src/
   styles/             tokens.css (design tokens), global.css
   test/               test setup and helpers (axe)
 docs/ROUTES.md        page map
+supabase/             CLI config (config.jsonc) and SQL migrations
+tests/integration/    integration tests against local Supabase
 ```
 
 ## Data rules
