@@ -21,8 +21,9 @@ permissions:
 jobs:
   migrate:
     name: Migrate
-    # PRs from forks and Dependabot get no secrets, so they skip this job.
-    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+    # PRs from forks and Dependabot get no secrets, so they skip this job. The PR author is checked,
+    # not `github.actor`, which changes when someone re-runs a Dependabot PR by hand.
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Shared with the drift check (job level, so the drift job called below cannot deadlock on it):
@@ -30,10 +31,8 @@ jobs:
     concurrency:
       group: supabase-hosted
       cancel-in-progress: false
+    # Secrets are passed only to the steps that call Supabase, never to checkout or the CLI setup.
     env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       # Only a push or manual run on `main` changes the hosted database.
       APPLY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     steps:
@@ -46,16 +45,28 @@ jobs:
       - uses: supabase/setup-cli@v3
 
       - name: Link the hosted project
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
       # Applies only the migrations the hosted project has not run yet, in timestamp order.
       # `--yes` answers the confirmation prompt, which has no terminal in CI.
       - name: Apply migrations
         if: env.APPLY == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: supabase db push --remote --yes
 
       - name: Dry run (lists the migrations a merge would apply)
         if: env.APPLY != 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: supabase db push --remote --dry-run
 
   drift:

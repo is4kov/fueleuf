@@ -8,7 +8,7 @@ import { execSync } from 'node:child_process';
 export default function setup(project) {
   let status;
   try {
-    status = JSON.parse(execSync('npx supabase status -o json', { encoding: 'utf8' }));
+    status = JSON.parse(execSync('npx supabase status --output-format json', { encoding: 'utf8' }));
   } catch (error) {
     throw new Error('Local Supabase is not running. Start it with `npx supabase start`.', {
       cause: error,

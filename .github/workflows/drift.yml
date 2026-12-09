@@ -23,10 +23,7 @@ jobs:
     concurrency:
       group: supabase-hosted
       cancel-in-progress: false
-    env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    # Secrets are passed only to the steps that call Supabase, never to checkout or the CLI setup.
     steps:
       - uses: actions/checkout@v7
         with:
@@ -37,11 +34,19 @@ jobs:
       - uses: supabase/setup-cli@v3
 
       - name: Link the hosted project
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
       # Builds the schema from the migrations in a throwaway local database (Docker) and prints the
       # SQL that would turn it into the hosted schema. Empty output means no drift.
       - name: Compare hosted schema with migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: |
           supabase db diff --remote > drift.sql
           if [ -s drift.sql ]; then
