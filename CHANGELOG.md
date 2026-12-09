@@ -4,6 +4,10 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- Default database privileges in `public` are the same on the hosted project and in the migrations, so the drift check passes; API roles no longer get TRUNCATE on new tables (#22).
+
 ### Added
 
 - Repo ground rules and docs: README, CLAUDE.md, rules in .claude/rules/, docs/DECISIONS.md, CHANGELOG, .env.example, .editorconfig, .gitattributes, PR and issue templates (#1).

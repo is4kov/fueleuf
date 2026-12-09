@@ -13,6 +13,7 @@ All database changes for FueLeuf are SQL migrations in `supabase/migrations/`, m
 2. **One change per file.** One migration = one logical change (a table, a column, a policy set). Small files are easy to review and roll forward.
 3. **Never edit an applied migration.** Once a migration is on `main` it is applied to the hosted project. To change it, write a new migration.
 4. **RLS on every table.** Every new table enables row-level security in the same migration and gets its policies there too. Data is visible only to members of the same family.
+   **Explicit grants.** Nothing in `public` is granted to `anon`, `authenticated` or `service_role` by default (the hosted project's default, made explicit in `20261209235500_revoke_default_privileges.sql`). Every migration grants what its tables, sequences and functions need, next to the RLS policies, e.g. `grant select, insert, update on public.expenses to authenticated;`. Never grant `truncate`, `trigger` or `references` to API roles: TRUNCATE ignores RLS.
 5. **Test every policy.** Each RLS policy has an integration test (Vitest against local Supabase) that checks both allowed and denied access.
 6. **No real data.** Seed files contain made-up data only; the repo is public.
 7. **Idempotent where possible.** `create table if not exists`, `create or replace function`, `add column if not exists`, `drop ... if exists`, `create index if not exists`. Policies have no `if not exists`: write `drop policy if exists ...;` before `create policy`. A migration that can run twice is safe to apply over a hand-made change.
