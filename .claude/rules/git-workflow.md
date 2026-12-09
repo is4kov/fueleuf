@@ -13,6 +13,7 @@
    - Assign the repo owner. (PRs are opened from the owner's account, so GitHub cannot request their review; the assignment is the review request.)
 5. **Review.** Address comments with new commits on the same branch (no force-push during review); update the PR description if scope changed.
    - **Every Copilot comment gets a one-line reply from Claude** with its decision or opinion: essentials only, no detailed answers. Anything that needs more goes to the owner.
+   - **Every Copilot finding is either fixed or argued, never waved through** (any round, high severity first). Re-check each one against the current code, not against memory of an earlier fix. Report to the owner one line per finding: the issue in plain words, its severity, and "fixed in <commit>" or why it is not worth fixing. Never sum findings up as "non-blocking" or "nothing blocks the merge".
    - **Round 1:** Claude fixes what is real and pushes once. Replies: "Fixed in <commit>" or a short reason for not changing it.
    - **Round 2 and later:** no code changes. Claude replies with a short opinion (agree or disagree, and why), leaves the decision to the owner, and lists the new comments for the owner in one short message. No back-and-forth with Copilot.
 6. **Merge** with squash only; the commit title is the PR title. Only the owner merges, or Claude when the owner says so.

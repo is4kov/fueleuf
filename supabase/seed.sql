@@ -1,0 +1,2 @@
+-- Seed data for local Supabase only (`npx supabase start` / `db reset`); never applied to the hosted project.
+-- Made-up data only: the repo is public.
