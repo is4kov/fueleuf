@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 /** GitHub Pages serves the app from https://<owner>.github.io/fueleuf/ */
 const BASE_PATH = '/fueleuf/';
@@ -39,6 +39,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.js'],
+    // Integration tests need local Supabase: they run with `npm run test:integration`.
+    exclude: [...configDefaults.exclude, 'tests/integration/**'],
     css: { modules: { classNameStrategy: 'non-scoped' } },
     restoreMocks: true,
   },
