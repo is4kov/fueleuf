@@ -1,8 +1,8 @@
 # Applies new SQL migrations from supabase/migrations/ to the hosted Supabase project.
 # Runs on every push to `main` that changes a migration (every merged PR with one), or by hand.
-# After pushing, it runs the drift check to confirm the hosted schema matches the migrations.
-# On a PR that changes supabase/, it only does a dry run: it checks the secrets and lists the
-# migrations the merge would apply, without changing the hosted database.
+# After applying, it runs the drift check to confirm the hosted schema matches the migrations.
+# On a PR that changes supabase/, and on a manual run from any branch other than `main`, it only
+# does a dry run: it checks the secrets and lists the migrations a merge would apply.
 # Repo secrets needed: SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, SUPABASE_PROJECT_REF (see README).
 name: Migrate
 
@@ -18,11 +18,6 @@ on:
 permissions:
   contents: read
 
-# Shared with the drift check: one job talks to the hosted database at a time; never cancelled.
-concurrency:
-  group: supabase-hosted
-  cancel-in-progress: false
-
 jobs:
   migrate:
     name: Migrate
@@ -30,38 +25,42 @@ jobs:
     if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Shared with the drift check (job level, so the drift job called below cannot deadlock on it):
+    # one job talks to the hosted database at a time; never cancelled.
+    concurrency:
+      group: supabase-hosted
+      cancel-in-progress: false
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      # Only a push or manual run on `main` changes the hosted database.
+      APPLY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: Install
-        run: npm ci --no-audit --no-fund
+      # The CLI binary only, at the version in package-lock.json: no `npm ci`, so no package
+      # install scripts run in a job that holds the database secrets.
+      - uses: supabase/setup-cli@v3
 
       - name: Link the hosted project
-        run: npx supabase link --project-ref "$SUPABASE_PROJECT_REF"
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
       # Applies only the migrations the hosted project has not run yet, in timestamp order.
+      # `--yes` answers the confirmation prompt, which has no terminal in CI.
       - name: Apply migrations
-        if: github.event_name != 'pull_request'
-        run: npx supabase db push --remote
+        if: env.APPLY == 'true'
+        run: supabase db push --remote --yes
 
-      - name: Dry run (lists the migrations the merge would apply)
-        if: github.event_name == 'pull_request'
-        run: npx supabase db push --remote --dry-run
+      - name: Dry run (lists the migrations a merge would apply)
+        if: env.APPLY != 'true'
+        run: supabase db push --remote --dry-run
 
   drift:
     name: Drift check
     needs: migrate
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/drift.yml
     secrets: inherit

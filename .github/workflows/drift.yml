@@ -19,6 +19,10 @@ jobs:
     name: Drift check
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Same lock as the Migrate job: never compare while a migration is being applied.
+    concurrency:
+      group: supabase-hosted
+      cancel-in-progress: false
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
@@ -28,22 +32,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: Install
-        run: npm ci --no-audit --no-fund
+      # The CLI binary only, at the version in package-lock.json: no `npm ci`, so no package
+      # install scripts run in a job that holds the database secrets.
+      - uses: supabase/setup-cli@v3
 
       - name: Link the hosted project
-        run: npx supabase link --project-ref "$SUPABASE_PROJECT_REF"
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
 
       # Builds the schema from the migrations in a throwaway local database (Docker) and prints the
       # SQL that would turn it into the hosted schema. Empty output means no drift.
       - name: Compare hosted schema with migrations
         run: |
-          npx supabase db diff --remote > drift.sql
+          supabase db diff --remote > drift.sql
           if [ -s drift.sql ]; then
             echo "::error title=Schema drift::The hosted database differs from supabase/migrations. Fix: .claude/rules/migrations.md#fixing-drift"
             cat drift.sql
