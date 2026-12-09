@@ -13,3 +13,7 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 - Hash routing with 404 and error pages; routing rules and the page map in docs/ROUTES.md (#2).
 - Installable PWA: manifest, icons and a "new version available" prompt (#2).
 - CI on every push and PR (lint, format check, tests, build) as a required check on `main`; weekly Dependabot updates; Copilot review instructions (#3).
+- Every merge to `main` deploys the app to GitHub Pages (#4).
+- iPhone: content stays clear of the notch and home bar; the app looks for a new version each time it comes back to the foreground (#4).
+- Install guide at `/install` with Add to Home Screen steps for iPhone and Android, linked from the home page (#4).
+- Banner in messenger in-app browsers (Telegram, Viber, Instagram...) asking to open the app in Safari or Chrome, with a copy-link fallback (#4).

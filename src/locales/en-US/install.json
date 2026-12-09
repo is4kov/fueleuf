@@ -1,0 +1,26 @@
+{
+  "title": "How to install FueLeuf",
+  "lead": "No need to look for FueLeuf in the App Store or Google Play: add it to your phone's home screen and it works like a regular app.",
+  "installed": "FueLeuf is already installed on this phone. Open it from its home screen icon.",
+  "ios": {
+    "title": "iPhone",
+    "steps": [
+      "Open this link in Safari (or in Chrome on iOS 16.4 or later).",
+      "Tap Share: the square with an arrow pointing up. On iOS 26 it is in the \"⋯\" menu at the bottom.",
+      "Scroll down and choose \"Add to Home Screen\".",
+      "Leave \"Open as Web App\" on and tap \"Add\".",
+      "Open FueLeuf from the new icon on your home screen."
+    ]
+  },
+  "android": {
+    "title": "Android",
+    "steps": [
+      "Open this link in Chrome.",
+      "Tap the \"⋮\" menu at the top right.",
+      "Choose \"Add to Home screen\" or \"Install app\".",
+      "Confirm with \"Install\".",
+      "Open FueLeuf from the new icon on your home screen."
+    ]
+  },
+  "homeLink": "How to install FueLeuf on your phone"
+}

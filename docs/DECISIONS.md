@@ -38,7 +38,7 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 | Coverage | 80% on business logic (consumption, validation); no global gate at first | Protects the maths without slowing UI work |
 | Lint and format | ESLint 9 (react, hooks, jsx-a11y, i18n) + Prettier (code only; Markdown is left as written); Husky pre-commit runs lint-staged: ESLint fix, Prettier and related tests on staged files | Problems caught before a PR; ESLint 10 once the react and jsx-a11y plugins support it |
 | CI ★ | GitHub Actions (`.github/workflows/ci.yml`) on every push and on PRs to `main`: lint, format check, unit tests, build (integration tests join in #5); one job named `CI`, the required check on `main`; Node from `.nvmrc` | Mandatory gate, free for public repos |
-| CD | Merge to `main` deploys to GitHub Pages; migrations applied to Supabase by a workflow with a secret token | No manual deploys |
+| CD | Merge to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`: build, `upload-pages-artifact`, `deploy-pages`; Pages source "GitHub Actions"; deploys queue, never cancel; manual run allowed); migrations applied to Supabase by a workflow with a secret token | No manual deploys |
 | Database changes | SQL migrations in `supabase/migrations/`, RLS on every table; see [migrations.md](../.claude/rules/migrations.md) | Reviewable, repeatable schema |
 | Branches and commits | `feature/`, `bugfix/`, `docs/`, `chore/`, `refactor/`, `test/` + issue key, e.g. `feature/FUE-12-manual-expenses`; squash merge; commit title = PR title | One clean commit per issue on `main` |
 | Issues and PRs | Every PR has an issue; PR title `[FUE-XXX] <issue title>`; short description starting with `Closes #XXX` | Traceable work |

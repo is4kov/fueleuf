@@ -1,22 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
-import { UPDATE_CHECK_INTERVAL_MS } from '../constants/pwa.js';
+import { scheduleUpdateChecks } from '../lib/pwa/scheduleUpdateChecks.js';
 import styles from './UpdatePrompt.module.css';
-
-/**
- * Starts a periodic update check, so an installed app that stays open for days still finds new versions.
- * @param {string} _url - service worker URL (unused)
- * @param {ServiceWorkerRegistration | undefined} registration - the registration, if the browser has one
- */
-const scheduleUpdateChecks = (_url, registration) => {
-  if (!registration) return;
-  setInterval(() => {
-    if (!navigator.onLine) return;
-    // A failed check (network drop, server error) is harmless: the next interval retries.
-    registration.update().catch(() => {});
-  }, UPDATE_CHECK_INTERVAL_MS);
-};
 
 /**
  * "New version available" prompt. Registers the service worker and, when a new version

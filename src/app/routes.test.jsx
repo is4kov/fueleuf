@@ -21,6 +21,14 @@ describe('routes', () => {
     await waitFor(() => expect(document.title).toBe('FueLeuf'));
   });
 
+  it('shows the install guide at /install', async () => {
+    renderAt('/install');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Як встановити FueLeuf' }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe('Як встановити FueLeuf · FueLeuf'));
+  });
+
   it('shows the 404 page for an unknown path, with a working link home', async () => {
     const user = userEvent.setup();
     renderAt('/no-such-page');
