@@ -53,11 +53,11 @@ jobs:
       # Applies only the migrations the hosted project has not run yet, in timestamp order.
       - name: Apply migrations
         if: github.event_name != 'pull_request'
-        run: npx supabase db push
+        run: npx supabase db push --remote
 
       - name: Dry run (lists the migrations the merge would apply)
         if: github.event_name == 'pull_request'
-        run: npx supabase db push --dry-run
+        run: npx supabase db push --remote --dry-run
 
   drift:
     name: Drift check

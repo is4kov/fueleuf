@@ -43,7 +43,7 @@ jobs:
       # SQL that would turn it into the hosted schema. Empty output means no drift.
       - name: Compare hosted schema with migrations
         run: |
-          npx supabase db diff --linked > drift.sql
+          npx supabase db diff --remote > drift.sql
           if [ -s drift.sql ]; then
             echo "::error title=Schema drift::The hosted database differs from supabase/migrations. Fix: .claude/rules/migrations.md#fixing-drift"
             cat drift.sql

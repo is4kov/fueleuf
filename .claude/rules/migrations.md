@@ -5,7 +5,7 @@ paths:
 
 # Database migrations
 
-All database changes for FueLeuf are SQL migrations in `supabase/migrations/`, managed with the [Supabase CLI](https://supabase.com/docs/guides/cli). The CLI is a pinned dev dependency: run it as `npx supabase ...`. Its config is `supabase/config.jsonc`.
+All database changes for FueLeuf are SQL migrations in `supabase/migrations/`, managed with the [Supabase CLI](https://supabase.com/docs/guides/cli). The CLI is a pinned dev dependency: run it as `npx supabase ...`. Its config is `supabase/config.jsonc`. CLI 3 targets the local database by default: add `--remote` to reach the hosted project.
 
 ## Rules
 
@@ -36,18 +36,18 @@ Local Docker is optional: the `Integration` CI job applies every migration to a 
 
 ## Fixing drift
 
-The `Drift check` workflow (`.github/workflows/drift.yml`) runs `supabase db diff --linked` daily, by hand and after every migrate run. It builds the schema from the migrations in a throwaway database and compares it with the hosted one (schema only, never data). Its summary shows the SQL that differs.
+The `Drift check` workflow (`.github/workflows/drift.yml`) runs `supabase db diff --remote` daily, by hand and after every migrate run. It builds the schema from the migrations in a throwaway database and compares it with the hosted one (schema only, never data). Its summary shows the SQL that differs.
 
 When a change was made by hand on the hosted project (dashboard, SQL editor):
 
 1. Save the same SQL as a migration: `npx supabase migration new <what_changed>`, paste the SQL, make it idempotent (rule 7).
 2. Tell the hosted project it already has it, so `db push` does not run it again:
-   `npx supabase migration repair --status applied <timestamp>` (the timestamp from the new file name). Needs `npx supabase login` and `npx supabase link --project-ref <ref>` once.
+   `npx supabase migration repair --remote --status applied <timestamp>` (the timestamp from the new file name). Needs `npx supabase login` and `npx supabase link --project-ref <ref>` once.
 3. Open a PR with the migration as usual. After merge, the drift check passes again.
 
 If the hand-made change was a mistake, write a migration that undoes it instead, or undo it by hand; then run the drift check from the Actions tab.
 
-`migration repair` changes only the history table (`supabase_migrations.schema_migrations`), never the schema. `npx supabase migration list` shows which migrations the hosted project has applied.
+`migration repair` changes only the history table (`supabase_migrations.schema_migrations`), never the schema. `npx supabase migration list --remote` shows which migrations the hosted project has applied.
 
 ## Conventions
 
