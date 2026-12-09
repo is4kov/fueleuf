@@ -13,6 +13,13 @@ alter default privileges for role postgres in schema public
 alter default privileges for role postgres in schema public
   revoke all on functions from anon, authenticated, service_role;
 
+-- PostgreSQL also gives EXECUTE on every new function to PUBLIC (so to anon and authenticated).
+-- That default is global, so it can only be revoked globally, not per schema.
+alter default privileges for role postgres
+  revoke execute on functions from public;
+
 -- health_check() was created before this migration: the local database gave service_role
--- EXECUTE through the old defaults, the hosted one did not. Grant it explicitly on both.
+-- EXECUTE through the old defaults, the hosted one did not. Grant it explicitly on both, and drop
+-- the PUBLIC grant: anon and authenticated keep their own explicit grant from the first migration.
 grant execute on function public.health_check() to service_role;
+revoke execute on function public.health_check() from public;
