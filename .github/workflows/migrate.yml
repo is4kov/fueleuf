@@ -1,6 +1,8 @@
 # Applies new SQL migrations from supabase/migrations/ to the hosted Supabase project.
 # Runs on every push to `main` that changes a migration (every merged PR with one), or by hand.
 # After pushing, it runs the drift check to confirm the hosted schema matches the migrations.
+# On a PR that changes supabase/, it only does a dry run: it checks the secrets and lists the
+# migrations the merge would apply, without changing the hosted database.
 # Repo secrets needed: SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, SUPABASE_PROJECT_REF (see README).
 name: Migrate
 
@@ -8,6 +10,9 @@ on:
   push:
     branches: [main]
     paths: ['supabase/migrations/**']
+  pull_request:
+    branches: [main]
+    paths: ['supabase/**', '.github/workflows/migrate.yml', '.github/workflows/drift.yml']
   workflow_dispatch:
 
 permissions:
@@ -21,6 +26,8 @@ concurrency:
 jobs:
   migrate:
     name: Migrate
+    # PRs from forks and Dependabot get no secrets, so they skip this job.
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -45,10 +52,16 @@ jobs:
 
       # Applies only the migrations the hosted project has not run yet, in timestamp order.
       - name: Apply migrations
+        if: github.event_name != 'pull_request'
         run: npx supabase db push
+
+      - name: Dry run (lists the migrations the merge would apply)
+        if: github.event_name == 'pull_request'
+        run: npx supabase db push --dry-run
 
   drift:
     name: Drift check
     needs: migrate
+    if: github.event_name != 'pull_request'
     uses: ./.github/workflows/drift.yml
     secrets: inherit

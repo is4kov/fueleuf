@@ -93,7 +93,7 @@ Pages caches files for about 10 minutes, so a new version can take that long to 
 
 Schema changes are SQL files in `supabase/migrations/` (rules in [.claude/rules/migrations.md](.claude/rules/migrations.md)).
 
-- **Migrate** ([.github/workflows/migrate.yml](.github/workflows/migrate.yml)): every merge to `main` that changes a migration runs `supabase db push`, which applies the new ones to the hosted project. It can also be started by hand (**Actions → Migrate → Run workflow**).
+- **Migrate** ([.github/workflows/migrate.yml](.github/workflows/migrate.yml)): every merge to `main` that changes a migration runs `supabase db push`, which applies the new ones to the hosted project. It can also be started by hand (**Actions → Migrate → Run workflow**). On a PR that changes `supabase/` it only does a dry run (`db push --dry-run`): it checks the secrets and lists the migrations the merge would apply.
 - **Drift check** ([.github/workflows/drift.yml](.github/workflows/drift.yml)): daily at 04:00 UTC, by hand, and after every migrate run. It fails when the hosted schema differs from the migrations, e.g. after a change made in the dashboard. How to fix it: [migrations.md → Fixing drift](.claude/rules/migrations.md#fixing-drift).
 
 One-time setup, **Settings → Secrets and variables → Actions → New repository secret**:
