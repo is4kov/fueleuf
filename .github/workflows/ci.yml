@@ -1,4 +1,5 @@
-# Quality gate: lint, format check, unit tests and build on every push and PR.
+# Quality gate on every push and PR: lint, format check, unit tests and build (`CI`),
+# and integration tests against local Supabase with every migration applied (`Integration`).
 # The job name `CI` is the required status check on `main`; rename it there too if it changes.
 name: CI
 
@@ -43,3 +44,32 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  integration:
+    name: Integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      # Local Supabase in Docker with every migration applied. Only Postgres, auth and the API run:
+      # the other services are not used by the tests, and skipping them saves minutes.
+      - name: Start local Supabase
+        run: npx supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Integration tests
+        run: npm run test:integration
+
+      - name: Stop local Supabase
+        if: always()
+        run: npx supabase stop --no-backup
