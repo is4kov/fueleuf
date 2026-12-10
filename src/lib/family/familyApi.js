@@ -47,3 +47,45 @@ export async function createFamily({ familyName, displayName }) {
     await supabase.rpc('create_family', { p_family_name: familyName, p_display_name: displayName }),
   );
 }
+
+/**
+ * @typedef {object} FamilyMember
+ * @property {string} id - member row id
+ * @property {string | null} userId - the member's account, null if it was removed
+ * @property {string} displayName - the name the member chose
+ * @property {'admin' | 'member'} role - role in the family
+ */
+
+/**
+ * Active members of a family, the admin first, then by name.
+ * @param {string} familyId - the family
+ * @returns {Promise<FamilyMember[]>}
+ */
+export async function fetchFamilyMembers(familyId) {
+  const rows = unwrap(
+    await supabase
+      .from('family_members')
+      .select('id, user_id, display_name, role')
+      .eq('family_id', familyId)
+      .eq('is_active', true)
+      .order('display_name'),
+  );
+  return rows
+    .map((row) => ({
+      id: row.id,
+      userId: row.user_id,
+      displayName: row.display_name,
+      role: row.role,
+    }))
+    .sort((a, b) => Number(b.role === 'admin') - Number(a.role === 'admin'));
+}
+
+/**
+ * The admin hands the admin role to another active member (`transfer_family_admin()`).
+ * The caller becomes a regular member.
+ * @param {string} memberId - the new admin's member id
+ * @returns {Promise<void>}
+ */
+export async function transferAdmin(memberId) {
+  unwrap(await supabase.rpc('transfer_family_admin', { p_member_id: memberId }));
+}

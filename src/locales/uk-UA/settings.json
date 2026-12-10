@@ -5,6 +5,10 @@
     "name": "Ім'я",
     "email": "Email"
   },
+  "family": {
+    "title": "Сім'я",
+    "open": "Учасники сім'ї"
+  },
   "language": {
     "title": "Мова"
   },

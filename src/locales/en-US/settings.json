@@ -5,6 +5,10 @@
     "name": "Name",
     "email": "Email"
   },
+  "family": {
+    "title": "Family",
+    "open": "Family members"
+  },
   "language": {
     "title": "Language"
   },

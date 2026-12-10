@@ -8,6 +8,7 @@ export const ROUTES = Object.freeze({
   SIGN_IN: '/sign-in',
   ONBOARDING: '/onboarding',
   SETTINGS: '/settings',
+  FAMILY: '/family',
   INSTALL: '/install',
   NOT_FOUND: '*',
 });

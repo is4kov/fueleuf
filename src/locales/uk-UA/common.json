@@ -1,7 +1,8 @@
 {
   "actions": {
     "goHome": "На головну",
-    "signOut": "Вийти"
+    "signOut": "Вийти",
+    "cancel": "Скасувати"
   },
   "errors": {
     "unexpected": {

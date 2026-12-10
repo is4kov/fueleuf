@@ -44,3 +44,10 @@
 .muted {
   color: var(--color-text-muted);
 }
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  color: var(--color-primary);
+}

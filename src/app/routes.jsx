@@ -60,6 +60,10 @@ export const routes = [
                 children: [
                   { index: true, lazy: lazyPage(() => import('../features/home/HomePage.jsx')) },
                   {
+                    path: ROUTES.FAMILY,
+                    lazy: lazyPage(() => import('../features/family/FamilyPage.jsx')),
+                  },
+                  {
                     path: ROUTES.SETTINGS,
                     lazy: lazyPage(() => import('../features/settings/SettingsPage.jsx')),
                   },
