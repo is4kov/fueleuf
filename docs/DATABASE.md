@@ -1,0 +1,82 @@
+# Database
+
+The structure of the FueLeuf database: tables, relations, access rules and helper functions. Data itself is out of scope.
+
+- **Source of truth:** the migrations in [`supabase/migrations/`](../supabase/migrations/).
+- **Exact schema:** [`supabase/schema.sql`](../supabase/schema.sql), generated from the migrations with `npm run db:schema`. Never edit it by hand. CI fails when it is out of date.
+- **This file:** the overview for people. Every migration that changes the structure updates it in the same PR (see [migrations.md](../.claude/rules/migrations.md)).
+
+## Relations
+
+```mermaid
+erDiagram
+  families ||--o{ family_members : has
+  families ||--o{ vehicles : owns
+  families ||--o{ invites : issues
+  families ||--o{ expenses : records
+  vehicles ||--o{ vehicle_fuel_types : takes
+  fuel_types ||--o{ vehicle_fuel_types : "is one of"
+  vehicles ||--o{ expenses : "costs of"
+  vehicle_fuel_types ||--o{ expenses : "fuel of"
+  expense_categories ||--o{ expenses : groups
+  family_members ||--o{ expenses : "driver of"
+  auth_users ||--o{ family_members : "signs in as"
+```
+
+`auth_users` is Supabase's `auth.users`. Audit columns (`created_by`, `updated_by`, `deleted_by`) also point to it and are left out of the diagram.
+
+## Tables
+
+All tables live in `public` and have RLS on. Ids are `uuid` (`gen_random_uuid()`), so the phone can create them offline.
+
+| Table | Holds | Key columns | Notes |
+| --- | --- | --- | --- |
+| `families` | A family, the owner of everything else | `name` | Created by a function in #7 |
+| `family_members` | People in a family | `family_id`, `user_id`, `display_name`, `role` (`admin`/`member`), `is_active` | Exactly one admin per family; the admin is always active. Deactivated, never deleted. Added by functions in #7 and #8 |
+| `vehicles` | A family's cars | `family_id`, `name`, `make`, `model`, `year`, `plate`, `initial_odometer_km`, `is_archived` | Archived when sold, never deleted |
+| `fuel_types` | Fuel keys: `petrol`, `diesel`, `lpg`, `cng`, `electric` | `key`, `sort_order` | Read-only lookup; labels in the locale files |
+| `vehicle_fuel_types` | Fuels a car takes (a bi-fuel car has two rows) | `vehicle_id`, `fuel_type`, `family_id` | `family_id` copied from the car for RLS |
+| `expense_categories` | Category keys: `fuel`, `maintenance`, `repair`, `parts`, `wash`, `parking`, `insurance`, `tax`, `other` | `key`, `sort_order` | Read-only lookup; labels in the locale files |
+| `expenses` | Every cost of a car | `family_id`, `vehicle_id`, `category_key`, `expense_date`, `amount_kop`, `currency`, `odometer_km`, `fuel_type`, `liters`, `price_per_liter_kop`, `is_full_tank`, `description`, `driver_member_id`, `deleted_at` | See below |
+| `invites` | Invite links | `family_id`, `token_hash`, `expires_at`, `revoked_at` | SHA-256 of the token only; at most 7 days; redeemed by a function in #8 |
+
+Every table except the lookups and `vehicle_fuel_types` has `created_at`, `created_by`, `updated_at`, `updated_by`, filled by the `set_audit_columns` trigger. `vehicle_fuel_types` has `created_at` and `created_by` from column defaults.
+
+### Expenses
+
+- `created_by` is who typed the entry in. `driver_member_id` is the member responsible for it. There is no "paid by".
+- `amount_kop` is the total paid in kopiyky and is the truth. `price_per_liter_kop × liters` may differ slightly.
+- Fuel fields (`fuel_type`, `liters`, `price_per_liter_kop`, `is_full_tank`) are set only for the `fuel` category, and `fuel_type` is required there (check `expenses_fuel_fields`).
+- Composite foreign keys keep an expense inside one family:
+  - `(family_id, vehicle_id)` → `vehicles (family_id, id)`
+  - `(family_id, driver_member_id)` → `family_members (family_id, id)`
+  - `(vehicle_id, fuel_type)` → `vehicle_fuel_types`, so the fuel is one the car takes.
+- Soft delete: setting `deleted_at` fills `deleted_by` (trigger `set_deleted_by`); clearing it restores the entry. Deleted rows stay readable to members, and the app hides them.
+
+## Access rules (RLS)
+
+"Member" means an active member of the row's family. "Admin" means that family's active admin. A deactivated member has no access. A signed-out user (`anon`) has no privileges on any table.
+
+| Table | Read | Add | Change | Delete |
+| --- | --- | --- | --- | --- |
+| `families` | Member | Function only (#7) | Admin: `name` | Never |
+| `family_members` | Member | Function only (#7, #8) | Admin: `display_name`, `is_active` (role only by function, #7) | Never |
+| `vehicles` | Member | Admin | Admin: every field except `family_id` | Never (archive) |
+| `vehicle_fuel_types` | Member | Admin | n/a | Admin, unless an expense uses the fuel |
+| `fuel_types`, `expense_categories` | Any signed-in user | Migration only | Migration only | Migration only |
+| `expenses` | Member | Member, for any car and driver of the family | Member: every field except `id` and `family_id` | Never (soft delete) |
+| `invites` | Admin | Admin | Admin: `revoked_at` only | Never |
+
+Grants are per column, so the API can never set ids of another family, roles or audit columns. `service_role` has full table access for scripts and test setup. Every policy has an integration test in [`tests/integration/`](../tests/integration/).
+
+## Functions
+
+| Function | Kind | Used for | Executable by |
+| --- | --- | --- | --- |
+| `health_check()` | SQL, invoker | API and DB reachability check | `anon`, `authenticated`, `service_role` |
+| `is_family_member(family_id)` | SQL, `security definer` | RLS: is the current user an active member? | `authenticated`, `service_role` |
+| `is_family_admin(family_id)` | SQL, `security definer` | RLS: is the current user the family's admin? | `authenticated`, `service_role` |
+| `set_audit_columns()` | Trigger | Fills `created_*` and `updated_*` | Trigger only |
+| `set_deleted_by()` | Trigger | Fills or clears `deleted_by` on `expenses` | Trigger only |
+
+The two `is_family_*` helpers are `security definer` so that policies can read `family_members` without going through its own policies. They only return true or false.
