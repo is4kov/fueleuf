@@ -6,6 +6,7 @@
 export const ROUTES = Object.freeze({
   HOME: '/',
   SIGN_IN: '/sign-in',
+  ONBOARDING: '/onboarding',
   INSTALL: '/install',
   NOT_FOUND: '*',
 });

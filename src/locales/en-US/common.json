@@ -34,5 +34,10 @@
     "copy": "Copy link",
     "copied": "Link copied. Paste it into your browser's address bar.",
     "copyFailed": "Could not copy. Copy the address by hand."
+  },
+  "loading": "Loading…",
+  "nav": {
+    "label": "Main sections",
+    "home": "Home"
   }
 }
