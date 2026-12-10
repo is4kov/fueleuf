@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createFamily, PG, randomTokenHash, removeFamilies } from './fixtures.js';
-import { createPublicClient } from './supabaseClient.js';
+import { createFamily, must, PG, randomTokenHash, removeFamilies } from './fixtures.js';
+import { createAdminClient, createPublicClient } from './supabaseClient.js';
 
 describe('invites RLS', () => {
   let a;
@@ -65,6 +65,32 @@ describe('invites RLS', () => {
     expect(revoke.error).toBeNull();
     expect(revoke.data).toEqual([{ id: a.invite.id }]);
     expect(retoken.error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
+  });
+
+  it('revoking is stamped by the server and is final', async () => {
+    const invite = must(
+      await createAdminClient()
+        .from('invites')
+        .insert({ family_id: b.family.id, token_hash: randomTokenHash() })
+        .select('id')
+        .single(),
+    );
+    const before = Date.now();
+    const revoke = await b.as.admin
+      .from('invites')
+      .update({ revoked_at: '2099-01-01T00:00:00Z' })
+      .eq('id', invite.id)
+      .select('revoked_at')
+      .single();
+    const unrevoke = await b.as.admin
+      .from('invites')
+      .update({ revoked_at: null })
+      .eq('id', invite.id);
+
+    expect(revoke.error).toBeNull();
+    // The client asked for 2099; the server stored its own clock instead.
+    expect(new Date(revoke.data.revoked_at).getTime()).toBeLessThan(before + 60_000);
+    expect(unrevoke.error?.code).toBe(PG.INVALID_PARAMETER_VALUE);
   });
 
   it('a member cannot create or revoke invites', async () => {

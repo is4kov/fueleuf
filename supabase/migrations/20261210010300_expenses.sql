@@ -35,8 +35,8 @@ create table if not exists public.expenses (
   currency char(3) not null default 'UAH' constraint expenses_currency_supported check (currency = 'UAH'),
   odometer_km integer constraint expenses_odometer_km_non_negative check (odometer_km >= 0),
   fuel_type text,
-  liters numeric(7, 2) constraint expenses_liters_positive check (liters > 0),
-  price_per_liter_kop bigint constraint expenses_price_per_liter_kop_positive check (price_per_liter_kop > 0),
+  quantity numeric(7, 2) constraint expenses_quantity_positive check (quantity > 0),
+  price_per_unit_kop bigint constraint expenses_price_per_unit_kop_positive check (price_per_unit_kop > 0),
   is_full_tank boolean,
   description text constraint expenses_description_length check (char_length(description) <= 500),
   driver_member_id uuid not null,
@@ -56,14 +56,15 @@ create table if not exists public.expenses (
   constraint expenses_fuel_fields check (
     case
       when category_key = 'fuel' then fuel_type is not null
-      else fuel_type is null and liters is null and price_per_liter_kop is null and is_full_tank is null
+      else fuel_type is null and quantity is null and price_per_unit_kop is null and is_full_tank is null
     end
   )
 );
 
 comment on table public.expenses is 'Car expenses. Soft-deleted with deleted_at; the total amount is the truth.';
 comment on column public.expenses.amount_kop is 'Total paid, in minor units of currency (kopiyky for UAH).';
-comment on column public.expenses.price_per_liter_kop is 'Price per liter in minor units; may not match amount/liters exactly.';
+comment on column public.expenses.quantity is 'Fuel bought, in the unit of fuel_type: liters (petrol, diesel, lpg), m3 (cng) or kWh (electric).';
+comment on column public.expenses.price_per_unit_kop is 'Price per unit of quantity in minor units; may not match amount/quantity exactly.';
 comment on column public.expenses.driver_member_id is 'Member responsible for the expense (the driver).';
 
 create index if not exists expenses_family_id_expense_date_idx on public.expenses (family_id, expense_date desc);
@@ -71,13 +72,19 @@ create index if not exists expenses_vehicle_id_expense_date_idx on public.expens
 create index if not exists expenses_vehicle_id_fuel_type_idx on public.expenses (vehicle_id, fuel_type);
 create index if not exists expenses_family_id_driver_member_id_idx on public.expenses (family_id, driver_member_id);
 create index if not exists expenses_category_key_idx on public.expenses (category_key);
+-- Audit foreign keys to auth.users: indexed so deleting a user does not scan the table.
+create index if not exists expenses_created_by_idx on public.expenses (created_by);
+create index if not exists expenses_updated_by_idx on public.expenses (updated_by);
+create index if not exists expenses_deleted_by_idx on public.expenses (deleted_by);
 
 drop trigger if exists set_audit_columns on public.expenses;
 create trigger set_audit_columns
   before insert or update on public.expenses
   for each row execute function public.set_audit_columns();
 
--- Fills deleted_by when an expense is soft-deleted and clears it when it is restored.
+-- Soft delete bookkeeping: when deleted_at is set, the server stamps the time (the client clock is
+-- not trusted) and deleted_by; a second change keeps the first values; clearing deleted_at restores
+-- the expense and clears deleted_by. The service role and postgres keep the values they send.
 create or replace function public.set_deleted_by()
 returns trigger
 language plpgsql
@@ -88,15 +95,19 @@ begin
   if new.deleted_at is null then
     new.deleted_by := null;
   elsif tg_op = 'INSERT' or old.deleted_at is null then
+    if auth.uid() is not null then
+      new.deleted_at := now();
+    end if;
     new.deleted_by := coalesce(auth.uid(), new.deleted_by);
   else
+    new.deleted_at := old.deleted_at;
     new.deleted_by := old.deleted_by;
   end if;
   return new;
 end;
 $$;
 
-comment on function public.set_deleted_by() is 'Trigger: fills deleted_by when deleted_at is set, clears it on restore.';
+comment on function public.set_deleted_by() is 'Trigger: stamps deleted_at/deleted_by on soft delete, clears deleted_by on restore.';
 
 revoke execute on function public.set_deleted_by() from public;
 
@@ -139,11 +150,11 @@ grant select on public.expense_categories to authenticated;
 grant select on public.expenses to authenticated;
 grant insert (
   id, family_id, vehicle_id, category_key, expense_date, amount_kop, currency, odometer_km,
-  fuel_type, liters, price_per_liter_kop, is_full_tank, description, driver_member_id
+  fuel_type, quantity, price_per_unit_kop, is_full_tank, description, driver_member_id
 ) on public.expenses to authenticated;
 grant update (
   vehicle_id, category_key, expense_date, amount_kop, currency, odometer_km,
-  fuel_type, liters, price_per_liter_kop, is_full_tank, description, driver_member_id, deleted_at
+  fuel_type, quantity, price_per_unit_kop, is_full_tank, description, driver_member_id, deleted_at
 ) on public.expenses to authenticated;
 
 grant select, insert, update, delete on public.expense_categories to service_role;

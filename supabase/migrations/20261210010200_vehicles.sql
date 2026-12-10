@@ -56,6 +56,11 @@ comment on table public.vehicle_fuel_types is 'Fuels a car takes. family_id is c
 create index if not exists vehicle_fuel_types_family_id_idx on public.vehicle_fuel_types (family_id);
 create index if not exists vehicle_fuel_types_fuel_type_idx on public.vehicle_fuel_types (fuel_type);
 
+-- Audit foreign keys to auth.users: indexed so deleting a user does not scan the tables.
+create index if not exists vehicles_created_by_idx on public.vehicles (created_by);
+create index if not exists vehicles_updated_by_idx on public.vehicles (updated_by);
+create index if not exists vehicle_fuel_types_created_by_idx on public.vehicle_fuel_types (created_by);
+
 -- RLS: members see the cars of their family; only the admin adds or edits them.
 
 alter table public.fuel_types enable row level security;

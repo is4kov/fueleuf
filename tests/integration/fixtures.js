@@ -6,6 +6,7 @@ export const PG = {
   INSUFFICIENT_PRIVILEGE: '42501',
   FOREIGN_KEY_VIOLATION: '23503',
   CHECK_VIOLATION: '23514',
+  INVALID_PARAMETER_VALUE: '22023',
 };
 
 /**
@@ -113,8 +114,8 @@ export async function createFamily(label) {
         category_key: 'fuel',
         amount_kop: 150_000,
         fuel_type: 'lpg',
-        liters: 40,
-        price_per_liter_kop: 3_750,
+        quantity: 40,
+        price_per_unit_kop: 3_750,
         is_full_tank: true,
         driver_member_id: memberId(users.member.userId),
       })

@@ -20,11 +20,43 @@ comment on table public.invites is 'Invite links of a family: hashed token, 7-da
 comment on column public.invites.token_hash is 'SHA-256 of the token in the link; the token itself is never stored.';
 
 create index if not exists invites_family_id_idx on public.invites (family_id);
+-- Audit foreign keys to auth.users: indexed so deleting a user does not scan the table.
+create index if not exists invites_created_by_idx on public.invites (created_by);
+create index if not exists invites_updated_by_idx on public.invites (updated_by);
 
 drop trigger if exists set_audit_columns on public.invites;
 create trigger set_audit_columns
   before insert or update on public.invites
   for each row execute function public.set_audit_columns();
+
+-- Revoking is final and stamped by the server: setting revoked_at stores now() (no future or past
+-- time), and once set it can neither change nor be cleared (no un-revoking a link).
+create or replace function public.set_invite_revoked_at()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if old.revoked_at is not null then
+    if new.revoked_at is distinct from old.revoked_at then
+      raise exception 'A revoked invite cannot be changed back' using errcode = '22023';
+    end if;
+  elsif new.revoked_at is not null then
+    new.revoked_at := now();
+  end if;
+  return new;
+end;
+$$;
+
+comment on function public.set_invite_revoked_at() is 'Trigger: stamps revoked_at with now() and makes revoking final.';
+
+revoke execute on function public.set_invite_revoked_at() from public;
+
+drop trigger if exists set_invite_revoked_at on public.invites;
+create trigger set_invite_revoked_at
+  before update on public.invites
+  for each row execute function public.set_invite_revoked_at();
 
 -- RLS: only the family admin sees, creates and revokes invites.
 

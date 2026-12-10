@@ -20,8 +20,8 @@ describe('expenses RLS', () => {
       amount_kop: 200_000,
       odometer_km: 100_500,
       fuel_type: 'petrol',
-      liters: 35.5,
-      price_per_liter_kop: 5_634,
+      quantity: 35.5,
+      price_per_unit_kop: 5_634,
       is_full_tank: false,
       driver_member_id: a.members.admin,
     });
@@ -143,33 +143,37 @@ describe('expenses RLS', () => {
     expect(repairWithLiters.error?.code).toBe(PG.CHECK_VIOLATION);
   });
 
-  it('a member edits and soft-deletes an expense entered by someone else', async () => {
-    const edit = await a.as.member
+  it('a member edits an expense entered by someone else', async () => {
+    const { data, error } = await a.as.member
       .from('expenses')
       .update({ amount_kop: 151_000 })
       .eq('id', a.expense.id)
       .select('amount_kop, updated_by');
-    const softDelete = await a.as.member
-      .from('expenses')
-      .update({ deleted_at: new Date().toISOString() })
-      .eq('id', a.expense.id)
-      .select('deleted_by');
 
-    expect(edit.error).toBeNull();
-    expect(edit.data).toEqual([{ amount_kop: 151_000, updated_by: a.userIds.member }]);
-    expect(softDelete.error).toBeNull();
-    expect(softDelete.data).toEqual([{ deleted_by: a.userIds.member }]);
+    expect(error).toBeNull();
+    expect(data).toEqual([{ amount_kop: 151_000, updated_by: a.userIds.member }]);
   });
 
-  it('a restored expense loses its deleted_by', async () => {
-    const { data, error } = await a.as.admin
+  it('soft delete is stamped by the server and a restore clears it', async () => {
+    const before = Date.now();
+    const softDelete = await a.as.member
+      .from('expenses')
+      .update({ deleted_at: '2001-01-01T00:00:00Z' })
+      .eq('id', a.expense.id)
+      .select('deleted_at, deleted_by')
+      .single();
+    const restore = await a.as.admin
       .from('expenses')
       .update({ deleted_at: null })
       .eq('id', a.expense.id)
-      .select('deleted_by');
+      .select('deleted_at, deleted_by');
 
-    expect(error).toBeNull();
-    expect(data).toEqual([{ deleted_by: null }]);
+    expect(softDelete.error).toBeNull();
+    expect(softDelete.data.deleted_by).toBe(a.userIds.member);
+    // The client sent a date in 2001; the server stored its own clock instead.
+    expect(new Date(softDelete.data.deleted_at).getTime()).toBeGreaterThan(before - 60_000);
+    expect(restore.error).toBeNull();
+    expect(restore.data).toEqual([{ deleted_at: null, deleted_by: null }]);
   });
 
   it("a member cannot change another family's expenses", async () => {

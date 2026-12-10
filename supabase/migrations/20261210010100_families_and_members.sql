@@ -28,6 +28,9 @@ create table if not exists public.family_members (
   updated_at timestamptz not null default now(),
   updated_by uuid references auth.users (id) on delete set null,
   constraint family_members_admin_is_active check (role <> 'admin' or is_active),
+  -- The admin keeps a user: deleting the admin's auth user fails until the role is handed over (#7),
+  -- so a family is never left without a working admin.
+  constraint family_members_admin_has_user check (role <> 'admin' or user_id is not null),
   constraint family_members_family_user_key unique (family_id, user_id),
   -- Target of composite foreign keys that keep a driver inside the expense's family.
   constraint family_members_family_id_id_key unique (family_id, id)
@@ -42,6 +45,12 @@ create unique index if not exists family_members_one_admin_idx
   where role = 'admin';
 
 create index if not exists family_members_user_id_idx on public.family_members (user_id);
+
+-- Audit foreign keys to auth.users: indexed so deleting a user does not scan the tables.
+create index if not exists families_created_by_idx on public.families (created_by);
+create index if not exists families_updated_by_idx on public.families (updated_by);
+create index if not exists family_members_created_by_idx on public.family_members (created_by);
+create index if not exists family_members_updated_by_idx on public.family_members (updated_by);
 
 drop trigger if exists set_audit_columns on public.families;
 create trigger set_audit_columns
@@ -98,7 +107,8 @@ revoke execute on function public.is_family_admin(uuid) from public;
 grant execute on function public.is_family_member(uuid) to authenticated, service_role;
 grant execute on function public.is_family_admin(uuid) to authenticated, service_role;
 
--- RLS: members see their own family; only the admin renames it or manages members.
+-- RLS: members see their own family; only the admin renames it or manages members; a member may
+-- change their own display name.
 
 alter table public.families enable row level security;
 alter table public.family_members enable row level security;
@@ -124,6 +134,42 @@ create policy family_members_update_admin on public.family_members
   for update to authenticated
   using (public.is_family_admin(family_id))
   with check (public.is_family_admin(family_id));
+
+-- An active member edits their own row; the trigger below limits that to display_name.
+drop policy if exists family_members_update_self on public.family_members;
+create policy family_members_update_self on public.family_members
+  for update to authenticated
+  using (user_id = (select auth.uid()) and is_active)
+  with check (user_id = (select auth.uid()) and is_active);
+
+-- Column grants cannot differ per policy: only the admin may change is_active, so a member editing
+-- their own name cannot (de)activate anyone. The service role and postgres (no auth.uid()) may.
+create or replace function public.check_family_member_update()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if new.is_active is distinct from old.is_active
+    and (select auth.uid()) is not null
+    and not public.is_family_admin(old.family_id) then
+    raise exception 'Only the family admin can activate or deactivate members'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+comment on function public.check_family_member_update() is
+  'Trigger: only the family admin changes is_active; members may only rename themselves.';
+
+revoke execute on function public.check_family_member_update() from public;
+
+drop trigger if exists check_family_member_update on public.family_members;
+create trigger check_family_member_update
+  before update on public.family_members
+  for each row execute function public.check_family_member_update();
 
 -- Grants. Column lists keep ids, family links, roles and audit columns out of the API's reach:
 -- the role only changes through the admin handover function (#7).
