@@ -11,6 +11,7 @@ export const DEFAULT_LANGUAGE = 'uk-UA';
 /** Translation namespaces: `common` plus one per feature. Each is a JSON file per language. */
 export const NAMESPACES = Object.freeze({
   COMMON: 'common',
+  AUTH: 'auth',
   HOME: 'home',
   INSTALL: 'install',
 });

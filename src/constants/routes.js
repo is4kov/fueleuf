@@ -5,6 +5,7 @@
  */
 export const ROUTES = Object.freeze({
   HOME: '/',
+  SIGN_IN: '/sign-in',
   INSTALL: '/install',
   NOT_FOUND: '*',
 });

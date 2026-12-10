@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <title>FueLeuf</title>
+  </head>
+  <body
+    style="
+      font-family:
+        system-ui,
+        -apple-system,
+        'Segoe UI',
+        Roboto,
+        Arial,
+        sans-serif;
+      color: #1a1d21;
+    "
+  >
+    <p>Ваш код для входу у FueLeuf:</p>
+    <p style="font-size: 32px; font-weight: 600; letter-spacing: 6px">{{ .Token }}</p>
+    <p>
+      Введіть його в застосунку. Код діє 10 хвилин. Якщо ви не входили у FueLeuf, просто
+      проігноруйте цей лист.
+    </p>
+    <hr />
+    <p lang="en">
+      Your FueLeuf sign-in code is <strong>{{ .Token }}</strong>. Enter it in the app. It is valid
+      for 10 minutes. If you did not try to sign in, ignore this email.
+    </p>
+  </body>
+</html>

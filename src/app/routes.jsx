@@ -23,6 +23,10 @@ export const routes = [
     children: [
       { index: true, lazy: lazyPage(() => import('../features/home/HomePage.jsx')) },
       {
+        path: ROUTES.SIGN_IN,
+        lazy: lazyPage(() => import('../features/auth/SignInPage.jsx')),
+      },
+      {
         path: ROUTES.INSTALL,
         lazy: lazyPage(() => import('../features/install/InstallPage.jsx')),
       },
