@@ -59,3 +59,4 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 - 2026-12-08: English added next to Ukrainian with lazy-loaded locales; `Intl` for date display instead of date-fns locales; routing conventions and page map; ESLint pinned to 9; Prettier skips Markdown; locales are full tags `uk-UA` and `en-US` so Ukrainian is never read as "UK"; shared components and lib grouped into scope folders (#2).
 - 2026-12-08: CI workflow, Dependabot for npm and GitHub Actions, secret scanning with push protection, Copilot review instructions; keep-alive dropped, DB backups move to a private repo after the MVP (#18) (#3).
 - 2026-12-09: Supabase CLI as a pinned dev dependency, `Integration` CI job, migrate workflow on merge to `main`, daily schema drift check; migrations idempotent where possible; local Storage off (#5).
+- 2026-12-09: No default privileges in `public` for API roles; every migration grants explicitly (#22).
