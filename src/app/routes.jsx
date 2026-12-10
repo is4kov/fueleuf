@@ -59,6 +59,10 @@ export const routes = [
                 element: <AppLayout />,
                 children: [
                   { index: true, lazy: lazyPage(() => import('../features/home/HomePage.jsx')) },
+                  {
+                    path: ROUTES.SETTINGS,
+                    lazy: lazyPage(() => import('../features/settings/SettingsPage.jsx')),
+                  },
                 ],
               },
             ],

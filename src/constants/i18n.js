@@ -15,4 +15,5 @@ export const NAMESPACES = Object.freeze({
   HOME: 'home',
   INSTALL: 'install',
   ONBOARDING: 'onboarding',
+  SETTINGS: 'settings',
 });

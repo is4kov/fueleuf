@@ -1,4 +1,4 @@
-import { House } from 'lucide-react';
+import { House, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
 
@@ -11,7 +11,10 @@ import styles from './AppLayout.module.css';
  * Bottom tabs, in order. Each issue adds the tab of the page it builds (see docs/ROUTES.md).
  * `labelKey` is in the `common` namespace.
  */
-const TABS = Object.freeze([{ to: ROUTES.HOME, labelKey: 'nav.home', Icon: House, end: true }]);
+const TABS = Object.freeze([
+  { to: ROUTES.HOME, labelKey: 'nav.home', Icon: House, end: true },
+  { to: ROUTES.SETTINGS, labelKey: 'nav.settings', Icon: Settings, end: false },
+]);
 
 /**
  * Layout of the signed-in app: a header with the family name, the page, and bottom tabs.
