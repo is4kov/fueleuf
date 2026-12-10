@@ -1,0 +1,32 @@
+.screen {
+  display: grid;
+  place-items: center;
+  gap: var(--space-3);
+  min-height: 60dvh;
+  color: var(--color-text-muted);
+}
+
+.spinner {
+  width: var(--space-8);
+  height: var(--space-8);
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+.text {
+  font-size: var(--font-size-sm);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

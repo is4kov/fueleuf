@@ -1,0 +1,50 @@
+import { House, Settings } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { NavLink, Outlet } from 'react-router';
+
+import { APP_NAME } from '../../constants/app.js';
+import { ROUTES } from '../../constants/routes.js';
+import { useMembership } from '../../lib/family/useMembership.js';
+import styles from './AppLayout.module.css';
+
+/**
+ * Bottom tabs, in order. Each issue adds the tab of the page it builds (see docs/ROUTES.md).
+ * `labelKey` is in the `common` namespace.
+ */
+const TABS = Object.freeze([
+  { to: ROUTES.HOME, labelKey: 'nav.home', Icon: House, end: true },
+  { to: ROUTES.SETTINGS, labelKey: 'nav.settings', Icon: Settings, end: false },
+]);
+
+/**
+ * Layout of the signed-in app: a header with the family name, the page, and bottom tabs.
+ * @returns {JSX.Element} the app shell
+ */
+export default function AppLayout() {
+  const { t } = useTranslation();
+  const { data: membership } = useMembership();
+
+  return (
+    <div className={styles.shell}>
+      <header className={styles.header}>
+        <span className={styles.brand}>{APP_NAME}</span>
+        <span className={styles.family}>{membership?.family.name}</span>
+      </header>
+      <div className={styles.content}>
+        <Outlet />
+      </div>
+      <nav className={styles.tabs} aria-label={t('nav.label')}>
+        <ul className={styles.tabList}>
+          {TABS.map(({ to, labelKey, Icon, end }) => (
+            <li key={to}>
+              <NavLink className={styles.tab} to={to} end={end}>
+                <Icon aria-hidden="true" size={24} />
+                <span>{t(labelKey)}</span>
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  );
+}

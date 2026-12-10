@@ -20,8 +20,6 @@ React + Vite (plain JavaScript), pure CSS (CSS Modules + custom properties), Sup
 
 ## Local setup
 
-> The app does not talk to Supabase yet (sign-in comes in #7), so `.env.local` is not needed for now.
-
 Requirements: Node 22 LTS, 22.22.2 or newer (see `.nvmrc`; some test tools need it), npm. Docker is optional: only for running the integration tests locally (CI runs them anyway). The [Supabase CLI](https://supabase.com/docs/guides/cli) is a dev dependency, so `npx supabase ...` works after `npm install` with no separate install.
 
 ```bash
@@ -41,13 +39,14 @@ npx supabase db reset         # rebuild the local database from the migrations
 npx supabase stop             # stop the containers
 ```
 
-`npx supabase start` prints the local API URL and publishable key; the integration tests read them by themselves.
+`npx supabase start` prints the local API URL and publishable key; the integration tests read them by themselves. To run the app against local Supabase, put those two values in `.env.local`. Sign-in emails do not leave your machine: open the local mail inbox at http://127.0.0.1:54324 to read the code.
 
 ## Scripts
 
 | Script | What it does |
 | --- | --- |
 | `npm run dev` | Start the Vite dev server |
+| `npm run size` | After a build: fail if the main JS chunk is over 200 KB gzipped (CI runs it) |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | ESLint |
@@ -87,7 +86,15 @@ Dependabot opens weekly update PRs for npm packages and GitHub Actions ([.github
 
 Every merge to `main` deploys the app to GitHub Pages: the `Deploy` workflow ([.github/workflows/deploy.yml](.github/workflows/deploy.yml)) builds it and publishes `dist/`. It can also be started by hand from the Actions tab (**Deploy → Run workflow**). The live app is at https://is4kov.github.io/fueleuf/.
 
-One-time repo setting: **Settings → Pages → Build and deployment → Source: GitHub Actions**. GitHub creates the `github-pages` environment on the first deploy.
+One-time repo settings:
+
+- **Settings → Pages → Build and deployment → Source: GitHub Actions**. GitHub creates the `github-pages` environment on the first deploy.
+- **Settings → Secrets and variables → Actions → Variables → New repository variable**, twice. They are public values (they ship in the app), so they are variables, not secrets. The build fails without them.
+
+  | Variable | Value |
+  | --- | --- |
+  | `VITE_SUPABASE_URL` | Supabase → **Project Settings → Data API → Project URL** (`https://<ref>.supabase.co`) |
+  | `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase → **Project Settings → API Keys → Publishable key** (`sb_publishable_...`) |
 
 Pages caches files for about 10 minutes, so a new version can take that long to reach phones. An installed app shows "New version available" when it next starts or comes back to the foreground.
 
@@ -107,6 +114,23 @@ One-time setup, **Settings → Secrets and variables → Actions → New reposit
 | `SUPABASE_PROJECT_REF` | The id in the project URL: `https://supabase.com/dashboard/project/<ref>` |
 
 GitHub turns off scheduled workflows in a public repo after 60 days without commits; re-enable the drift check from the Actions tab if that happens.
+
+## Sign-in setup (hosted Supabase)
+
+People sign in with a 6-digit code sent by email; there are no passwords and no links. Emails go out through a free Gmail account. These settings live in the Supabase dashboard (the migrate workflow only changes the database); the same values for local Supabase are in `supabase/config.jsonc`. One-time setup:
+
+1. **Gmail app password.** In the Gmail account that sends the codes: **Google Account → Security → 2-Step Verification** (turn on), then **Google Account → Security → App passwords** → create one named "FueLeuf". Copy the 16-character password.
+2. **SMTP.** Supabase → **Authentication → Emails → SMTP Settings** → **Enable custom SMTP**:
+   - Sender email: the Gmail address; sender name: `FueLeuf`
+   - Host `smtp.gmail.com`, port `587`, username: the Gmail address, password: the app password
+3. **Email templates.** Supabase → **Authentication → Emails → Templates**. For both **Confirm sign up** and **Magic Link**:
+   - Subject: `{{ .Token }} — ваш код для входу у FueLeuf`
+   - Body: paste [supabase/templates/sign-in-code.html](supabase/templates/sign-in-code.html)
+4. **Code settings.** Supabase → **Authentication → Sign In / Providers → Email**: keep **Enable email provider** and **Confirm email** on; **Email OTP length** `6`; **Email OTP expiration** `600` seconds (10 minutes).
+5. **Rate limits.** Supabase → **Authentication → Rate Limits**: **Emails sent per hour** about `30` (Gmail allows about 500 a day).
+6. **URL.** Supabase → **Authentication → URL Configuration → Site URL**: `https://is4kov.github.io/fueleuf/`.
+
+Check: open the app, enter your email, and the code should arrive within a minute with the code in the subject line.
 
 ## Resuming a paused Supabase project
 

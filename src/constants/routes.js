@@ -5,6 +5,10 @@
  */
 export const ROUTES = Object.freeze({
   HOME: '/',
+  SIGN_IN: '/sign-in',
+  ONBOARDING: '/onboarding',
+  SETTINGS: '/settings',
+  FAMILY: '/family',
   INSTALL: '/install',
   NOT_FOUND: '*',
 });

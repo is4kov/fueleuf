@@ -24,7 +24,7 @@ You are a professional full-stack developer (React + PostgreSQL/Supabase). Write
   - `src/lib/<scope>/` for shared logic and hooks, e.g. `lib/i18n/`, `lib/routing/`, later `lib/format/`, `lib/supabase/`.
   - A scope is a lowercase, kebab-case noun for one subject. Put a new file in the scope it belongs to; create a new scope folder rather than dropping a file at the top level of `components/` or `lib/`.
   - A component starts in its feature folder and moves to `components/<scope>/` once a second feature needs it.
-- **Server data:** supabase-js + TanStack Query. Small app state (current family, selected car) in React context. No Redux.
+- **Server data:** supabase-js + TanStack Query, called through `lib/<scope>/*Api.js` services and wrapped in hooks (`useMembership()` for the current user's family). Query keys are in `src/constants/queryKeys.js`. Small app state (session, selected car) in React context. No Redux.
 - **Forms:** React Hook Form + Zod; the Zod schema is the single source of validation rules.
 - **Routing:** React Router with hash routing (GitHub Pages); see [routing.md](routing.md).
 - **Icons:** Lucide, import only the icons you use.

@@ -1,0 +1,20 @@
+{
+  "title": "Settings",
+  "account": {
+    "title": "Account",
+    "name": "Name",
+    "email": "Email"
+  },
+  "family": {
+    "title": "Family",
+    "open": "Family members"
+  },
+  "language": {
+    "title": "Language"
+  },
+  "signOut": {
+    "title": "Sign out",
+    "text": "You sign out on this device only. To sign in again you will need a code from your email.",
+    "failed": "Could not sign out. Check the internet and try again."
+  }
+}

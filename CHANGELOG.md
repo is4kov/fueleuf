@@ -10,6 +10,10 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ### Added
 
+- Sign-in and registration with a 6-digit code sent by email; the session survives app restarts; sign out in Settings (#7).
+- Onboarding: the first person creates the family and becomes its admin; the admin can hand the role to another member on the Family page (#7).
+- CI fails when the main JS chunk is over the 200 KB gzipped budget (#7).
+- Signed-in app layout with bottom tabs, Settings page (account, family, language) and access guards on every route (#7).
 - Database schema for families, members, cars and their fuels, expenses and invites, with access rules so a family only sees its own data; overview in docs/DATABASE.md (#6).
 - CI fails when a PR changes migrations without updating docs/DATABASE.md; `npm run db:schema` dumps the full local schema to a git-ignored `supabase/schema.sql` (#6).
 - Repo ground rules and docs: README, CLAUDE.md, rules in .claude/rules/, docs/DECISIONS.md, CHANGELOG, .env.example, .editorconfig, .gitattributes, PR and issue templates (#1).

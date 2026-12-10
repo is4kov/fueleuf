@@ -31,8 +31,8 @@ All tables live in `public` and have RLS on. Ids are `uuid` (`gen_random_uuid()`
 
 | Table | Holds | Key columns | Notes |
 | --- | --- | --- | --- |
-| `families` | A family, the owner of everything else | `name` | Created by a function in #7 |
-| `family_members` | People in a family | `family_id`, `user_id`, `display_name`, `role` (`admin`/`member`), `is_active` | Exactly one admin per family; the admin is always active and always has a user (deleting the admin's auth user fails until the role is handed over). Deactivated, never deleted. Added by functions in #7 and #8 |
+| `families` | A family, the owner of everything else | `name` | Created only by `create_family()`, which makes the caller its admin. One active family per person for now |
+| `family_members` | People in a family | `family_id`, `user_id`, `display_name`, `role` (`admin`/`member`), `is_active` | Exactly one admin per family; at most one active membership per person (index `family_members_one_active_family_idx`, for every writer); the admin is always active and always has a user (deleting the admin's auth user fails until the role is handed over). Deactivated, never deleted. Added by `create_family()` (the admin) and a function in #8 (members). The role changes only through `transfer_family_admin()` |
 | `vehicles` | A family's cars | `family_id`, `name`, `make`, `model`, `year`, `plate`, `initial_odometer_km`, `is_archived` | Archived when sold, never deleted |
 | `fuel_types` | Fuel keys: `petrol`, `diesel`, `lpg`, `cng`, `electric` | `key`, `sort_order` | Read-only lookup; labels in the locale files |
 | `vehicle_fuel_types` | Fuels a car takes (a bi-fuel car has two rows) | `vehicle_id`, `fuel_type`, `family_id` | `family_id` copied from the car for RLS |
@@ -60,8 +60,8 @@ Every table except the lookups and `vehicle_fuel_types` has `created_at`, `creat
 
 | Table | Read | Add | Change | Delete |
 | --- | --- | --- | --- | --- |
-| `families` | Member | Function only (#7) | Admin: `name` | Never |
-| `family_members` | Member | Function only (#7, #8) | Admin: `display_name`, `is_active`. A member: their own `display_name` only. Role only by function (#7) | Never |
+| `families` | Member | `create_family()` only | Admin: `name` | Never |
+| `family_members` | Member | `create_family()`, a function in #8 | Admin: `display_name`, `is_active`. A member: their own `display_name` only. Role only by `transfer_family_admin()` | Never |
 | `vehicles` | Member | Admin | Admin: every field except `family_id` | Never (archive) |
 | `vehicle_fuel_types` | Member | Admin | n/a | Admin, unless an expense uses the fuel |
 | `fuel_types`, `expense_categories` | Any signed-in user | Migration only | Migration only | Migration only |
@@ -77,9 +77,13 @@ Every foreign key, including the audit columns to `auth.users`, has an index. Gr
 | `health_check()` | SQL, invoker | API and DB reachability check | `anon`, `authenticated`, `service_role` |
 | `is_family_member(family_id)` | SQL, `security definer` | RLS: is the current user an active member? | `authenticated`, `service_role` |
 | `is_family_admin(family_id)` | SQL, `security definer` | RLS: is the current user the family's admin? | `authenticated`, `service_role` |
+| `create_family(family_name, display_name)` | PL/pgSQL, `security definer` | Creates a family and makes the caller its admin; returns the family id. Refused (`23505`) if the caller is already an active member of a family; blank or too long names fail the table checks (`23514`) | `authenticated`, `service_role` |
+| `transfer_family_admin(member_id)` | PL/pgSQL, `security definer` | The admin hands the role to another active member with an account; locks the caller's admin row first, so two handovers at once cannot both go through; both rows change in one transaction. Not the admin (or another family's member): `42501`; target inactive, without an account or the admin: `22023` | `authenticated`, `service_role` |
 | `set_audit_columns()` | Trigger | Fills `created_*` and `updated_*` | Trigger only |
 | `set_deleted_by()` | Trigger | Stamps `deleted_at` and `deleted_by` on `expenses`, clears `deleted_by` on restore | Trigger only |
 | `check_family_member_update()` | Trigger | Only the admin changes `is_active` on `family_members` | Trigger only |
 | `set_invite_revoked_at()` | Trigger | Stamps `revoked_at` with the server time and makes revoking final | Trigger only |
 
 The two `is_family_*` helpers are `security definer` so that policies can read `family_members` without going through its own policies. They only return true or false.
+
+`create_family()` and `transfer_family_admin()` are `security definer` because the API has no INSERT on `families` and `family_members` and cannot write `role`. They check the caller themselves (`auth.uid()`, `is_family_admin()`), and their errors are the codes above so the app can show a matching message.

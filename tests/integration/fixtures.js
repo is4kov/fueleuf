@@ -7,6 +7,7 @@ export const PG = {
   FOREIGN_KEY_VIOLATION: '23503',
   CHECK_VIOLATION: '23514',
   INVALID_PARAMETER_VALUE: '22023',
+  UNIQUE_VIOLATION: '23505',
 };
 
 /**
@@ -25,7 +26,7 @@ export function must({ data, error }) {
  * @param {import('@supabase/supabase-js').SupabaseClient} admin
  * @param {string} label
  */
-async function createSignedInUser(admin, label) {
+export async function createSignedInUser(admin, label) {
   const email = `${label}-${randomUUID()}@example.com`;
   const password = randomBytes(18).toString('base64url');
   const { user } = must(

@@ -34,8 +34,18 @@ jobs:
       - name: Install
         run: npm ci --no-audit --no-fund
 
+      # The Supabase URL and publishable key are public (they ship in the app) and live in
+      # repository variables, not secrets. Without them the app cannot sign in, so fail early.
       - name: Build
-        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Set the repository variables VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (README → Deploy)."
+            exit 1
+          fi
+          npm run build
 
       - uses: actions/upload-pages-artifact@v5
         with:

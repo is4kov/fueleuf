@@ -1,0 +1,15 @@
+{
+  "title": "Family",
+  "members": {
+    "title": "Members",
+    "me": "(you)",
+    "admin": "Admin"
+  },
+  "handOver": {
+    "action": "Make admin",
+    "question": "Hand the admin role to {{name}}? You become a regular member and cannot take the role back yourself.",
+    "confirm": "Yes, hand over",
+    "done": "{{name}} is now the family admin.",
+    "hint": "A family has one admin. The role can go to a member who has an account."
+  }
+}

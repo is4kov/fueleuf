@@ -1,5 +1,10 @@
+import AppLayout from '../components/layout/AppLayout.jsx';
 import { ROUTES } from '../constants/routes.js';
 import RouteErrorPage from '../features/errors/RouteErrorPage.jsx';
+import RequireAuth from './guards/RequireAuth.jsx';
+import RequireFamily from './guards/RequireFamily.jsx';
+import RequireNoFamily from './guards/RequireNoFamily.jsx';
+import RequireSignedOut from './guards/RequireSignedOut.jsx';
 import RootLayout from './RootLayout.jsx';
 
 /**
@@ -13,6 +18,7 @@ const lazyPage = (load) => async () => ({ Component: (await load()).default });
 /**
  * The route table: the single place where routes are declared.
  * Shared by the app's hash router and by tests (memory router).
+ * Access is checked by the layout routes (guards), never by the pages: see docs/ROUTES.md.
  * @type {import('react-router').RouteObject[]}
  */
 export const routes = [
@@ -21,10 +27,51 @@ export const routes = [
     element: <RootLayout />,
     errorElement: <RouteErrorPage />,
     children: [
-      { index: true, lazy: lazyPage(() => import('../features/home/HomePage.jsx')) },
+      {
+        element: <RequireSignedOut />,
+        children: [
+          {
+            path: ROUTES.SIGN_IN,
+            lazy: lazyPage(() => import('../features/auth/SignInPage.jsx')),
+          },
+        ],
+      },
       {
         path: ROUTES.INSTALL,
         lazy: lazyPage(() => import('../features/install/InstallPage.jsx')),
+      },
+      {
+        element: <RequireAuth />,
+        children: [
+          {
+            element: <RequireNoFamily />,
+            children: [
+              {
+                path: ROUTES.ONBOARDING,
+                lazy: lazyPage(() => import('../features/onboarding/OnboardingPage.jsx')),
+              },
+            ],
+          },
+          {
+            element: <RequireFamily />,
+            children: [
+              {
+                element: <AppLayout />,
+                children: [
+                  { index: true, lazy: lazyPage(() => import('../features/home/HomePage.jsx')) },
+                  {
+                    path: ROUTES.FAMILY,
+                    lazy: lazyPage(() => import('../features/family/FamilyPage.jsx')),
+                  },
+                  {
+                    path: ROUTES.SETTINGS,
+                    lazy: lazyPage(() => import('../features/settings/SettingsPage.jsx')),
+                  },
+                ],
+              },
+            ],
+          },
+        ],
       },
       {
         path: ROUTES.NOT_FOUND,

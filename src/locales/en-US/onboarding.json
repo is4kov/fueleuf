@@ -1,0 +1,17 @@
+{
+  "title": "New family",
+  "heading": "Welcome to {{appName}}",
+  "lead": "Create your family: it holds your cars, drivers and every expense. You become its admin and can invite your relatives.",
+  "form": {
+    "displayName": "Your name",
+    "displayNameHint": "This is how others in the family see you.",
+    "displayNameRequired": "Enter your name.",
+    "familyName": "Family name",
+    "familyNameHint": "For example, your last name.",
+    "familyNameRequired": "Enter the family name.",
+    "tooLong": "At most {{max}} characters.",
+    "submit": "Create family",
+    "creating": "Creating…"
+  },
+  "account": "Signed in as {{email}}."
+}
