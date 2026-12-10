@@ -55,7 +55,7 @@ npx supabase stop             # stop the containers
 | `npm test` | Unit and component tests (Vitest + React Testing Library) |
 | `npm run test:watch` | Tests in watch mode while you code |
 | `npm run test:integration` | Integration tests against local Supabase (`tests/integration/`) |
-| `npm run db:schema` | Regenerate `supabase/schema.sql` from the local database (after a migration) |
+| `npm run db:schema` | Dump the full schema of the local database to `supabase/schema.sql` (git-ignored, for reading) |
 
 The dev server prints a local URL; the app lives under `/fueleuf/` with hash routes, e.g. `http://localhost:5173/fueleuf/#/`.
 
@@ -77,7 +77,8 @@ It usually takes a few seconds. If it fails, the commit is stopped; fix the prob
 Every push and every PR to `main` runs the `CI` workflow ([.github/workflows/ci.yml](.github/workflows/ci.yml)) with two jobs, on the Node version in `.nvmrc`:
 
 - `CI`: `npm ci`, lint, format check, unit tests and build. It is a required check: a PR cannot merge into `main` while it fails.
-- `Integration`: starts local Supabase in Docker with every migration applied, runs `npm run test:integration` and checks that `supabase/schema.sql` matches the migrations.
+- `Integration`: starts local Supabase in Docker with every migration applied, and runs `npm run test:integration`.
+- On a PR, `CI` fails when `supabase/migrations/` changed but `docs/DATABASE.md` did not.
  Run the same commands locally before pushing.
 
 Dependabot opens weekly update PRs for npm packages and GitHub Actions ([.github/dependabot.yml](.github/dependabot.yml)), minor and patch grouped. Secret scanning with push protection blocks pushes that contain known secret formats.
@@ -121,7 +122,7 @@ Data is kept while the project is paused.
 
 - [CLAUDE.md](CLAUDE.md): overview and index of the rules (for humans and Claude)
 - [docs/DECISIONS.md](docs/DECISIONS.md): engineering decisions
-- [docs/DATABASE.md](docs/DATABASE.md): database schema overview (tables, relations, access rules); exact schema in [supabase/schema.sql](supabase/schema.sql)
+- [docs/DATABASE.md](docs/DATABASE.md): database schema overview (tables, relations, access rules); `npm run db:schema` dumps the exact schema locally
 - [.claude/rules/](.claude/rules/): detailed rules (git workflow, code style, styling, a11y, i18n, testing, migrations)
 - [CHANGELOG.md](CHANGELOG.md): what changed
 - [.env.example](.env.example): environment variables

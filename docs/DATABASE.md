@@ -3,8 +3,8 @@
 The structure of the FueLeuf database: tables, relations, access rules and helper functions. Data itself is out of scope.
 
 - **Source of truth:** the migrations in [`supabase/migrations/`](../supabase/migrations/).
-- **Exact schema:** [`supabase/schema.sql`](../supabase/schema.sql), generated from the migrations with `npm run db:schema`. Never edit it by hand. CI fails when it is out of date.
-- **This file:** the overview for people. Every migration that changes the structure updates it in the same PR (see [migrations.md](../.claude/rules/migrations.md)).
+- **This file:** the overview for people. Every PR that changes the migrations updates it; CI fails otherwise (see [migrations.md](../.claude/rules/migrations.md)).
+- **Exact schema:** run `npm run db:schema` with local Supabase running. It writes `supabase/schema.sql`, which is git-ignored and only for reading.
 
 ## Relations
 

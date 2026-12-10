@@ -25,6 +25,21 @@ jobs:
         with:
           persist-credentials: false
 
+      # docs/DATABASE.md describes the database structure: a PR that adds or changes a migration
+      # must update it too. On a PR the checkout is the merge commit, so its diff against the base
+      # branch is exactly the PR's changes.
+      - name: Database docs updated with migrations
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          changed="$(git diff --name-only FETCH_HEAD HEAD)"
+          if grep -q '^supabase/migrations/' <<< "$changed" && ! grep -qx 'docs/DATABASE.md' <<< "$changed"; then
+            echo "::error file=docs/DATABASE.md::This PR changes supabase/migrations/ but not docs/DATABASE.md. Update the schema overview (tables, ER diagram, access rules, functions)."
+            exit 1
+          fi
+
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -69,18 +84,6 @@ jobs:
 
       - name: Integration tests
         run: npm run test:integration
-
-      # supabase/schema.sql is the schema built from the migrations, committed so every structure
-      # change shows up in the PR diff. Fails when a migration changed and the snapshot was not
-      # regenerated with `npm run db:schema`.
-      - name: Schema snapshot is up to date
-        run: |
-          npm run db:schema
-          if [ -n "$(git status --porcelain -- supabase/schema.sql)" ]; then
-            git diff -- supabase/schema.sql
-            echo "::error file=supabase/schema.sql::Schema snapshot is out of date. Run 'npm run db:schema' with local Supabase running and commit supabase/schema.sql."
-            exit 1
-          fi
 
       - name: Stop local Supabase
         if: always()

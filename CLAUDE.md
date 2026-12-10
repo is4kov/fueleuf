@@ -56,7 +56,7 @@ src/
   test/               test setup and helpers (axe)
 docs/ROUTES.md        page map
 docs/DATABASE.md      schema overview: tables, relations, access rules
-supabase/             CLI config (config.jsonc), SQL migrations, generated schema.sql
+supabase/             CLI config (config.jsonc) and SQL migrations
 tests/integration/    integration tests against local Supabase
 ```
 
@@ -86,4 +86,4 @@ tests/integration/    integration tests against local Supabase
 - `CHANGELOG.md`: add a line under **Unreleased** for every user-visible or tooling change.
 - `docs/DECISIONS.md` and the matching rule in `.claude/rules/`: when a tool or convention changes.
 - `README.md`: when setup, scripts or deploy steps change.
-- `supabase/schema.sql` (`npm run db:schema`) and `docs/DATABASE.md`: with every migration that changes the database structure.
+- `docs/DATABASE.md`: with every migration that changes the database structure (CI checks it).

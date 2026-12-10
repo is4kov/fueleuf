@@ -11,7 +11,7 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 ### Added
 
 - Database schema for families, members, cars and their fuels, expenses and invites, with access rules so a family only sees its own data; overview in docs/DATABASE.md (#6).
-- `supabase/schema.sql`, generated from the migrations (`npm run db:schema`) and checked by CI, so every structure change shows up in the PR (#6).
+- CI fails when a PR changes migrations without updating docs/DATABASE.md; `npm run db:schema` dumps the full local schema to a git-ignored `supabase/schema.sql` (#6).
 - Repo ground rules and docs: README, CLAUDE.md, rules in .claude/rules/, docs/DECISIONS.md, CHANGELOG, .env.example, .editorconfig, .gitattributes, PR and issue templates (#1).
 - App skeleton: Vite + React, ESLint + Prettier, Husky pre-commit with lint-staged, Vitest + React Testing Library + axe (#2).
 - Ukrainian (`uk-UA`) and English (`en-US`) UI with lazy-loaded translations and a language picker (#2).
