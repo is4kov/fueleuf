@@ -70,6 +70,18 @@ jobs:
       - name: Integration tests
         run: npm run test:integration
 
+      # supabase/schema.sql is the schema built from the migrations, committed so every structure
+      # change shows up in the PR diff. Fails when a migration changed and the snapshot was not
+      # regenerated with `npm run db:schema`.
+      - name: Schema snapshot is up to date
+        run: |
+          npm run db:schema
+          if [ -n "$(git status --porcelain -- supabase/schema.sql)" ]; then
+            git diff -- supabase/schema.sql
+            echo "::error file=supabase/schema.sql::Schema snapshot is out of date. Run 'npm run db:schema' with local Supabase running and commit supabase/schema.sql."
+            exit 1
+          fi
+
       - name: Stop local Supabase
         if: always()
         run: npx supabase stop --no-backup
