@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { supabase } from '../supabase/client.js';
-import { fetchMembership } from './familyApi.js';
+import { createFamily, fetchMembership } from './familyApi.js';
 
 /** A chainable stand-in for a supabase-js query that ends in `maybeSingle()`. */
 function mockQuery(result) {
@@ -46,5 +46,19 @@ describe('fetchMembership', () => {
     const error = new Error('denied');
     mockQuery({ data: null, error });
     await expect(fetchMembership('user-1')).rejects.toBe(error);
+  });
+});
+
+describe('createFamily', () => {
+  it('calls create_family() and returns the new id', async () => {
+    vi.spyOn(supabase, 'rpc').mockResolvedValue({ data: 'family-1', error: null });
+
+    await expect(createFamily({ familyName: 'Family', displayName: 'Driver' })).resolves.toBe(
+      'family-1',
+    );
+    expect(supabase.rpc).toHaveBeenCalledWith('create_family', {
+      p_family_name: 'Family',
+      p_display_name: 'Driver',
+    });
   });
 });

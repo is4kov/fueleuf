@@ -36,3 +36,14 @@ export async function fetchMembership(userId) {
   );
   return row && { id: row.id, displayName: row.display_name, role: row.role, family: row.family };
 }
+
+/**
+ * Creates a family with the caller as its admin (`create_family()`).
+ * @param {{ familyName: string, displayName: string }} names - the family's and the caller's name
+ * @returns {Promise<string>} the new family's id
+ */
+export async function createFamily({ familyName, displayName }) {
+  return unwrap(
+    await supabase.rpc('create_family', { p_family_name: familyName, p_display_name: displayName }),
+  );
+}

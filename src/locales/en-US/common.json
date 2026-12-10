@@ -1,12 +1,16 @@
 {
   "actions": {
-    "goHome": "Go to home"
+    "goHome": "Go to home",
+    "signOut": "Sign out"
   },
   "errors": {
     "unexpected": {
       "title": "Something went wrong",
       "text": "Try reloading the app. If the error comes back, let the developer know."
-    }
+    },
+    "alreadyInFamily": "You are already in a family. Reload the app.",
+    "notAllowed": "You are not allowed to do this.",
+    "saveFailed": "Could not save. Check the internet and try again."
   },
   "language": {
     "label": "Language"

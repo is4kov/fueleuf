@@ -3,6 +3,7 @@ import { ROUTES } from '../constants/routes.js';
 import RouteErrorPage from '../features/errors/RouteErrorPage.jsx';
 import RequireAuth from './guards/RequireAuth.jsx';
 import RequireFamily from './guards/RequireFamily.jsx';
+import RequireNoFamily from './guards/RequireNoFamily.jsx';
 import RequireSignedOut from './guards/RequireSignedOut.jsx';
 import RootLayout from './RootLayout.jsx';
 
@@ -42,6 +43,15 @@ export const routes = [
       {
         element: <RequireAuth />,
         children: [
+          {
+            element: <RequireNoFamily />,
+            children: [
+              {
+                path: ROUTES.ONBOARDING,
+                lazy: lazyPage(() => import('../features/onboarding/OnboardingPage.jsx')),
+              },
+            ],
+          },
           {
             element: <RequireFamily />,
             children: [
