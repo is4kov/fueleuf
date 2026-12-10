@@ -43,5 +43,10 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, 'tests/integration/**'],
     css: { modules: { classNameStrategy: 'non-scoped' } },
     restoreMocks: true,
+    // Made-up values so the Supabase client can be created; tests mock every call to it.
+    env: {
+      VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
+      VITE_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
+    },
   },
 });
