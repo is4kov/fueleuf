@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integration.config.js",
+    "db:schema": "supabase db dump --schema public -f supabase/schema.sql",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

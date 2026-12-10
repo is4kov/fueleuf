@@ -13,7 +13,7 @@ Closes #
 - [ ] Tests added or updated, and passing
 - [ ] No hardcoded UI text: every string is in the locale files, for every language
 - [ ] Accessibility checked (labels, keyboard, contrast)
-- [ ] Migration added in `supabase/migrations/` if the schema changed (with RLS tests)
+- [ ] Migration added in `supabase/migrations/` if the schema changed (with RLS tests and `docs/DATABASE.md` updated)
 - [ ] Tested on a phone (iPhone or Android), if UI changed
 - [ ] Screenshots below, if UI changed (made-up data only)
 - [ ] CHANGELOG updated

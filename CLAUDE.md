@@ -55,6 +55,7 @@ src/
   styles/             tokens.css (design tokens), global.css
   test/               test setup and helpers (axe)
 docs/ROUTES.md        page map
+docs/DATABASE.md      schema overview: tables, relations, access rules
 supabase/             CLI config (config.jsonc) and SQL migrations
 tests/integration/    integration tests against local Supabase
 ```
@@ -85,3 +86,4 @@ tests/integration/    integration tests against local Supabase
 - `CHANGELOG.md`: add a line under **Unreleased** for every user-visible or tooling change.
 - `docs/DECISIONS.md` and the matching rule in `.claude/rules/`: when a tool or convention changes.
 - `README.md`: when setup, scripts or deploy steps change.
+- `docs/DATABASE.md`: with every migration that changes the database structure (CI checks it).
