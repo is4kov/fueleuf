@@ -1,6 +1,7 @@
 -- Creating a family (#7). The API has no INSERT on families or family_members, so the first person
 -- creates the family through this function and becomes its admin in the same transaction.
--- One family per person for now: a caller who is already an active member somewhere is refused.
+-- One family per person for now (index family_members_one_active_family_idx): a caller who is
+-- already an active member somewhere is refused.
 
 create or replace function public.create_family(p_family_name text, p_display_name text)
 returns uuid
@@ -17,9 +18,9 @@ begin
     raise exception 'Sign in to create a family' using errcode = '42501';
   end if;
 
-  -- Serialises calls of the same user, so two taps at once cannot create two families.
-  perform pg_advisory_xact_lock(hashtextextended('create_family:' || v_user_id::text, 0));
-
+  -- A clear error for the usual case. Two calls at once both pass this check, but the unique index
+  -- family_members_one_active_family_idx then refuses the second member row (also 23505), which
+  -- rolls back its family too.
   if exists (
     select 1 from public.family_members m where m.user_id = v_user_id and m.is_active
   ) then

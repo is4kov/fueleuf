@@ -46,6 +46,18 @@ describe('transfer_family_admin()', () => {
     expect(again.error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
   });
 
+  it('two handovers at once: only one goes through, and one admin remains', async () => {
+    const results = await Promise.all([
+      a.as.admin.rpc('transfer_family_admin', { p_member_id: a.members.member }),
+      a.as.admin.rpc('transfer_family_admin', { p_member_id: a.members.member }),
+    ]);
+
+    expect(results.filter(({ error }) => !error)).toHaveLength(1);
+    expect(results.find(({ error }) => error)?.error.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
+    expect(Object.values(await roles(a)).filter((role) => role === 'admin')).toHaveLength(1);
+    expect((await roles(a))[a.members.member]).toBe('admin');
+  });
+
   it('a member cannot take the role', async () => {
     const { error } = await a.as.member.rpc('transfer_family_admin', {
       p_member_id: a.members.member,

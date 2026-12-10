@@ -46,6 +46,7 @@ npx supabase stop             # stop the containers
 | Script | What it does |
 | --- | --- |
 | `npm run dev` | Start the Vite dev server |
+| `npm run size` | After a build: fail if the main JS chunk is over 200 KB gzipped (CI runs it) |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | ESLint |

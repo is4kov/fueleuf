@@ -69,6 +69,39 @@ describe('create_family()', () => {
     expect(error?.code).toBe(PG.UNIQUE_VIOLATION);
   });
 
+  it('the database itself refuses a second active membership, for any writer', async () => {
+    const { userId, client } = await newUser('cf-index');
+    const { data: familyId } = await client.rpc('create_family', {
+      p_family_name: 'First',
+      p_display_name: 'X',
+    });
+    familyIds.push(familyId);
+
+    const { error } = await admin.from('family_members').insert({
+      family_id: existing.family.id,
+      user_id: userId,
+      display_name: 'X',
+      role: 'member',
+      is_active: true,
+    });
+
+    expect(error?.code).toBe(PG.UNIQUE_VIOLATION);
+  });
+
+  it('two calls at once create one family', async () => {
+    const { client } = await newUser('cf-race');
+    const results = await Promise.all(
+      ['One', 'Two'].map((name) =>
+        client.rpc('create_family', { p_family_name: name, p_display_name: 'X' }),
+      ),
+    );
+    results.filter(({ data }) => data).forEach(({ data }) => familyIds.push(data));
+
+    expect(results.filter(({ error }) => !error)).toHaveLength(1);
+    expect(results.find(({ error }) => error)?.error.code).toBe(PG.UNIQUE_VIOLATION);
+    expect(must(await client.from('families').select('id'))).toHaveLength(1);
+  });
+
   it('lets a deactivated member start a new family', async () => {
     const { data, error } = await existing.as.inactive.rpc('create_family', {
       p_family_name: 'Fresh start',
