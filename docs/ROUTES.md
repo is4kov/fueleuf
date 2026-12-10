@@ -33,9 +33,9 @@ Access: **public** = anyone; **no family** = signed in, not in a family yet; **m
 | `/cars/new` | Add a car | admin | #9 |
 | `/cars/:carId` | Car details and fuel types | member | #9 |
 | `/cars/:carId/edit` | Edit or archive a car | admin | #9 |
-| `/family` | Members; the admin deactivates members and hands over the admin role | member | #7, #8 |
+| `/family` | Members; the admin hands over the admin role (#7) and deactivates members (#8) | member | #7, #8 |
 | `/family/invite` | Create, copy and revoke invite links | admin | #8 |
-| `/settings` | Language, sign out | member | #7 |
+| `/settings` | Account, link to the family, language, sign out | member | #7 |
 
 ## Always
 
@@ -50,4 +50,6 @@ Bottom tabs on phones: **Home** (`/`) · **Expenses** (`/expenses`) · **Add** (
 
 ## Built so far
 
-`/`, `*` and the error page (#2); `/install` (#4). Everything else is a plan; the issue that builds a route also updates this file if the route changes.
+`/`, `*` and the error page (#2); `/install` (#4); `/sign-in`, `/onboarding`, `/settings` and `/family` (#7). Everything else is a plan; the issue that builds a route also updates this file if the route changes.
+
+Tabs built so far: **Home** and **Settings**; each issue adds the tab of the page it builds.
