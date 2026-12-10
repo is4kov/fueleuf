@@ -123,6 +123,14 @@ describe('expenses RLS', () => {
     expect(fuelTheCarDoesNotTake.error?.code).toBe(PG.FOREIGN_KEY_VIOLATION);
   });
 
+  it('only UAH is accepted', async () => {
+    const { error } = await a.as.member
+      .from('expenses')
+      .insert({ ...fuelExpense(), currency: 'USD' });
+
+    expect(error?.code).toBe(PG.CHECK_VIOLATION);
+  });
+
   it('fuel fields belong to fuel expenses only', async () => {
     const fuelWithoutType = await a.as.member
       .from('expenses')

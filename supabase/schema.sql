@@ -171,7 +171,7 @@ CREATE TABLE IF NOT EXISTS "public"."expenses" (
     "deleted_at" timestamp with time zone,
     "deleted_by" "uuid",
     CONSTRAINT "expenses_amount_kop_positive" CHECK (("amount_kop" > 0)),
-    CONSTRAINT "expenses_currency_format" CHECK (("currency" ~ '^[A-Z]{3}$'::"text")),
+    CONSTRAINT "expenses_currency_supported" CHECK (("currency" = 'UAH'::"bpchar")),
     CONSTRAINT "expenses_description_length" CHECK (("char_length"("description") <= 500)),
     CONSTRAINT "expenses_fuel_fields" CHECK (
 CASE
@@ -191,7 +191,7 @@ COMMENT ON TABLE "public"."expenses" IS 'Car expenses. Soft-deleted with deleted
 
 
 
-COMMENT ON COLUMN "public"."expenses"."amount_kop" IS 'Total paid, in minor units (kopiyky) of currency.';
+COMMENT ON COLUMN "public"."expenses"."amount_kop" IS 'Total paid, in minor units of currency (kopiyky for UAH).';
 
 
 

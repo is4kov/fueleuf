@@ -45,7 +45,7 @@ Every table except the lookups and `vehicle_fuel_types` has `created_at`, `creat
 ### Expenses
 
 - `created_by` is who typed the entry in. `driver_member_id` is the member responsible for it. There is no "paid by".
-- `amount_kop` is the total paid in kopiyky and is the truth. `price_per_liter_kop × liters` may differ slightly.
+- `amount_kop` is the total paid in kopiyky and is the truth. `currency` accepts only `UAH` for now; another currency needs a migration that widens the check. `price_per_liter_kop × liters` may differ slightly.
 - Fuel fields (`fuel_type`, `liters`, `price_per_liter_kop`, `is_full_tank`) are set only for the `fuel` category, and `fuel_type` is required there (check `expenses_fuel_fields`).
 - Composite foreign keys keep an expense inside one family:
   - `(family_id, vehicle_id)` → `vehicles (family_id, id)`

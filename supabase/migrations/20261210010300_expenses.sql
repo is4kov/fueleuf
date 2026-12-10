@@ -31,7 +31,8 @@ create table if not exists public.expenses (
   category_key text not null references public.expense_categories (key),
   expense_date date not null default current_date,
   amount_kop bigint not null constraint expenses_amount_kop_positive check (amount_kop > 0),
-  currency char(3) not null default 'UAH' constraint expenses_currency_format check (currency ~ '^[A-Z]{3}$'),
+  -- UAH only for now. The code column keeps more currencies a one-line migration (widen this check).
+  currency char(3) not null default 'UAH' constraint expenses_currency_supported check (currency = 'UAH'),
   odometer_km integer constraint expenses_odometer_km_non_negative check (odometer_km >= 0),
   fuel_type text,
   liters numeric(7, 2) constraint expenses_liters_positive check (liters > 0),
@@ -61,7 +62,7 @@ create table if not exists public.expenses (
 );
 
 comment on table public.expenses is 'Car expenses. Soft-deleted with deleted_at; the total amount is the truth.';
-comment on column public.expenses.amount_kop is 'Total paid, in minor units (kopiyky) of currency.';
+comment on column public.expenses.amount_kop is 'Total paid, in minor units of currency (kopiyky for UAH).';
 comment on column public.expenses.price_per_liter_kop is 'Price per liter in minor units; may not match amount/liters exactly.';
 comment on column public.expenses.driver_member_id is 'Member responsible for the expense (the driver).';
 
