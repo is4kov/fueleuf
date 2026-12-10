@@ -1,0 +1,165 @@
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createAdminClient, createPublicClient } from './supabaseClient.js';
+
+/** Postgres error codes the RLS tests expect. */
+export const PG = {
+  INSUFFICIENT_PRIVILEGE: '42501',
+  FOREIGN_KEY_VIOLATION: '23503',
+  CHECK_VIOLATION: '23514',
+};
+
+/**
+ * Throws when a setup query failed, so a broken fixture never looks like a passing check.
+ * @template T
+ * @param {{ data: T, error: unknown }} result
+ * @returns {T}
+ */
+export function must({ data, error }) {
+  if (error) throw new Error(`Fixture query failed: ${JSON.stringify(error)}`);
+  return data;
+}
+
+/**
+ * Creates a confirmed user with made-up credentials and returns a client signed in as them.
+ * @param {import('@supabase/supabase-js').SupabaseClient} admin
+ * @param {string} label
+ */
+async function createSignedInUser(admin, label) {
+  const email = `${label}-${randomUUID()}@example.com`;
+  const password = randomBytes(18).toString('base64url');
+  const { user } = must(
+    await admin.auth.admin.createUser({ email, password, email_confirm: true }),
+  );
+  const client = createPublicClient();
+  must(await client.auth.signInWithPassword({ email, password }));
+  return { userId: user.id, client };
+}
+
+/**
+ * Hex literal of a random invite token's SHA-256, in the form PostgREST accepts for `bytea`.
+ * @returns {string}
+ */
+export function randomTokenHash() {
+  return `\\x${createHash('sha256').update(randomBytes(32)).digest('hex')}`;
+}
+
+/**
+ * A made-up family: an admin, an active member and a deactivated member (each signed in), one
+ * bi-fuel car (petrol + lpg), one fuel expense and one invite. Data is created with the secret key.
+ * @param {string} label short tag used in names and emails, e.g. 'a'
+ */
+export async function createFamily(label) {
+  const admin = createAdminClient();
+  const users = {
+    admin: await createSignedInUser(admin, `${label}-admin`),
+    member: await createSignedInUser(admin, `${label}-member`),
+    inactive: await createSignedInUser(admin, `${label}-inactive`),
+  };
+
+  const family = must(
+    await admin
+      .from('families')
+      .insert({ name: `Family ${label}`, created_by: users.admin.userId })
+      .select()
+      .single(),
+  );
+
+  const memberRows = must(
+    await admin
+      .from('family_members')
+      // Every row lists every column: a bulk insert sends null for a missing one, not the default.
+      .insert(
+        [
+          { userId: users.admin.userId, name: `Admin ${label}`, role: 'admin', isActive: true },
+          { userId: users.member.userId, name: `Member ${label}`, role: 'member', isActive: true },
+          {
+            userId: users.inactive.userId,
+            name: `Former ${label}`,
+            role: 'member',
+            isActive: false,
+          },
+        ].map(({ userId, name, role, isActive }) => ({
+          family_id: family.id,
+          user_id: userId,
+          display_name: name,
+          role,
+          is_active: isActive,
+        })),
+      )
+      .select(),
+  );
+  const memberId = (userId) => memberRows.find((row) => row.user_id === userId).id;
+
+  const vehicle = must(
+    await admin
+      .from('vehicles')
+      .insert({ family_id: family.id, name: `Car ${label}`, initial_odometer_km: 100_000 })
+      .select()
+      .single(),
+  );
+  must(
+    await admin.from('vehicle_fuel_types').insert([
+      { family_id: family.id, vehicle_id: vehicle.id, fuel_type: 'petrol' },
+      { family_id: family.id, vehicle_id: vehicle.id, fuel_type: 'lpg' },
+    ]),
+  );
+
+  const expense = must(
+    await admin
+      .from('expenses')
+      .insert({
+        family_id: family.id,
+        vehicle_id: vehicle.id,
+        category_key: 'fuel',
+        amount_kop: 150_000,
+        fuel_type: 'lpg',
+        liters: 40,
+        price_per_liter_kop: 3_750,
+        is_full_tank: true,
+        driver_member_id: memberId(users.member.userId),
+      })
+      .select()
+      .single(),
+  );
+
+  const invite = must(
+    await admin
+      .from('invites')
+      .insert({ family_id: family.id, token_hash: randomTokenHash() })
+      .select()
+      .single(),
+  );
+
+  return {
+    family,
+    vehicle,
+    expense,
+    invite,
+    members: {
+      admin: memberId(users.admin.userId),
+      member: memberId(users.member.userId),
+      inactive: memberId(users.inactive.userId),
+    },
+    userIds: {
+      admin: users.admin.userId,
+      member: users.member.userId,
+      inactive: users.inactive.userId,
+    },
+    as: { admin: users.admin.client, member: users.member.client, inactive: users.inactive.client },
+  };
+}
+
+/**
+ * Removes the families (their rows cascade) and their users.
+ * @param {Array<Awaited<ReturnType<typeof createFamily>>>} families
+ */
+export async function removeFamilies(families) {
+  const admin = createAdminClient();
+  for (const fixture of families.filter(Boolean)) {
+    must(await admin.from('expenses').delete().eq('family_id', fixture.family.id));
+    must(await admin.from('families').delete().eq('id', fixture.family.id));
+    for (const userId of Object.values(fixture.userIds)) {
+      must(await admin.auth.admin.deleteUser(userId));
+    }
+  }
+}
