@@ -1,0 +1,118 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+
+import Button from '../../components/button/Button.jsx';
+import FormAlert from '../../components/form/FormAlert.jsx';
+import TextField from '../../components/form/TextField.jsx';
+import { NAMESPACES } from '../../constants/i18n.js';
+import {
+  ODOMETER_MAX_KM,
+  VEHICLE_PLATE_MAX_LENGTH,
+  VEHICLE_TEXT_MAX_LENGTH,
+  VEHICLE_YEAR_MIN,
+} from '../../constants/limits.js';
+import { carSchema, EMPTY_CAR_VALUES } from './carSchema.js';
+import styles from './CarForm.module.css';
+import FuelTypeFieldset from './FuelTypeFieldset.jsx';
+
+/**
+ * The car form for adding and editing: name, make, model, year, plate, starting odometer and
+ * fuels. Only the name and one fuel are required; values are checked by `carSchema`.
+ * @param {object} props
+ * @param {import('../../lib/vehicles/vehicleApi.js').FuelType[]} props.fuelTypes - fuels to offer
+ * @param {typeof EMPTY_CAR_VALUES} [props.defaultValues] - starting values (an existing car)
+ * @param {string} props.submitLabel - text of the save button (translated)
+ * @param {string} props.pendingLabel - text of the save button while saving (translated)
+ * @param {boolean} props.isPending - the car is being saved
+ * @param {string} [props.error] - why saving failed (translated)
+ * @param {(values: import('../../lib/vehicles/vehicleApi.js').VehicleValues) => void} props.onSubmit
+ *   - called with the checked values
+ * @returns {JSX.Element} the form
+ */
+export default function CarForm({
+  fuelTypes,
+  defaultValues = EMPTY_CAR_VALUES,
+  submitLabel,
+  pendingLabel,
+  isPending,
+  error,
+  onSubmit,
+}) {
+  const { t } = useTranslation(NAMESPACES.CARS);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({ resolver: zodResolver(carSchema), defaultValues });
+
+  /** Translated message of a field's error, with the limits it may mention. */
+  const fieldError = (name, max = VEHICLE_TEXT_MAX_LENGTH) =>
+    errors[name] &&
+    t(errors[name].message, {
+      max,
+      minYear: VEHICLE_YEAR_MIN,
+      maxYear: new Date().getFullYear() + 1,
+      maxKm: ODOMETER_MAX_KM,
+    });
+
+  return (
+    <form className={styles.form} noValidate onSubmit={handleSubmit(onSubmit)}>
+      <TextField
+        label={t('form.name')}
+        hint={t('form.nameHint')}
+        autoComplete="off"
+        maxLength={VEHICLE_TEXT_MAX_LENGTH}
+        error={fieldError('name')}
+        {...register('name')}
+      />
+      <FuelTypeFieldset
+        fuelTypes={fuelTypes}
+        error={fieldError('fuelTypes')}
+        {...register('fuelTypes')}
+      />
+      <TextField
+        label={t('form.make')}
+        autoComplete="off"
+        maxLength={VEHICLE_TEXT_MAX_LENGTH}
+        error={fieldError('make')}
+        {...register('make')}
+      />
+      <TextField
+        label={t('form.model')}
+        autoComplete="off"
+        maxLength={VEHICLE_TEXT_MAX_LENGTH}
+        error={fieldError('model')}
+        {...register('model')}
+      />
+      <TextField
+        label={t('form.year')}
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={4}
+        error={fieldError('year')}
+        {...register('year')}
+      />
+      <TextField
+        label={t('form.plate')}
+        autoComplete="off"
+        autoCapitalize="characters"
+        maxLength={VEHICLE_PLATE_MAX_LENGTH}
+        error={fieldError('plate', VEHICLE_PLATE_MAX_LENGTH)}
+        {...register('plate')}
+      />
+      <TextField
+        label={t('form.initialOdometer')}
+        hint={t('form.initialOdometerHint')}
+        inputMode="numeric"
+        autoComplete="off"
+        error={fieldError('initialOdometerKm')}
+        {...register('initialOdometerKm')}
+      />
+      <FormAlert>{error}</FormAlert>
+      <Button type="submit" disabled={isPending}>
+        {isPending ? pendingLabel : submitLabel}
+      </Button>
+    </form>
+  );
+}

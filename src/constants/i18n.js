@@ -12,6 +12,7 @@ export const DEFAULT_LANGUAGE = 'uk-UA';
 export const NAMESPACES = Object.freeze({
   COMMON: 'common',
   AUTH: 'auth',
+  CARS: 'cars',
   FAMILY: 'family',
   HOME: 'home',
   INSTALL: 'install',
