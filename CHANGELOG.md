@@ -11,6 +11,7 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ### Added
 
+- New expense category "Tires & wheels" (tires, wheels, seasonal changes and storage), right after maintenance (#48).
 - Free expenses: a "Free" tick box on any expense (e.g. a warranty service) saves it with 0 ₴; the history and the car page show "Free", and totals count the entry without adding to the sum. 0 ₴ without it asks to tick "Free" (or bonuses, on fuel) (#47).
 - Approximate values: "Approximately" tick boxes under the odometer and the liters mark rough numbers, shown with ≈ in the history and on the car page (the price per liter too, when the liters are rough). An odometer out of order with another entry asks to confirm instead of blocking when either reading is approximate (#43).
 - Fuel paid with gas station bonuses: a "paid with bonuses" tick box on fuel entries records how much the bonuses covered, and the money paid may then be 0. History shows the bonuses under the amount and in the details; the price per liter counts money plus bonuses; each car's total is money paid, with bonuses on a separate line (#36).
