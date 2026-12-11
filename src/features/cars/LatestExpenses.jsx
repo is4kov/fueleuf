@@ -58,7 +58,11 @@ export default function LatestExpenses({ familyId, vehicle, categories, returnTo
                         : formatKm(entry.odometerKm, language)}
                     </span>
                   )}
-                  <span>{formatMoney(entry.amountKop, entry.currency, language)}</span>
+                  <span>
+                    {entry.isFree
+                      ? t('expenses:history.item.free')
+                      : formatMoney(entry.amountKop, entry.currency, language)}
+                  </span>
                   {entry.bonusKop !== null && entry.bonusKop !== undefined && (
                     <span>
                       {t('expenses:history.item.bonusLine', {

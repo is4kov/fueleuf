@@ -56,6 +56,7 @@ const expense = (id, overrides = {}) => ({
   expenseDate: '2026-12-05',
   amountKop: 350_000,
   bonusKop: null,
+  isFree: false,
   currency: 'UAH',
   odometerKm: 120_500,
   odometerIsApprox: false,
@@ -300,7 +301,7 @@ describe('ExpensesPage', () => {
           updatedAt: '2026-12-06T08:30:00Z',
           updatedBy: 'user-1',
         }),
-        expense('e-2', { createdBy: null, isDriverActive: false }),
+        expense('e-2', { createdBy: null, isDriverActive: false, amountKop: 0, isFree: true }),
       ],
       hasMore: false,
     });
@@ -334,6 +335,8 @@ describe('ExpensesPage', () => {
     expect(plain(repair.textContent)).not.toContain('Змінено');
     expect(plain(repair.textContent)).not.toContain('бонусами');
     expect(plain(repair.textContent)).not.toContain('≈');
+    expect(plain(repair.textContent)).toContain('Безкоштовно');
+    expect(plain(repair.textContent)).not.toContain('0,00 ₴');
 
     await user.click(within(fuel).getByRole('link', { name: 'Змінити' }));
     // The edit page loads lazily: the location changes once it has loaded.

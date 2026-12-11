@@ -7,8 +7,9 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @property {string} vehicleId - the car
  * @property {string} categoryKey - category key, e.g. `fuel`, `repair`
  * @property {string} expenseDate - ISO date, `YYYY-MM-DD`
- * @property {number} amountKop - money paid, in kopiyky; the truth (0 only when bonuses paid it all)
+ * @property {number} amountKop - money paid, in kopiyky; the truth (0 only for a free entry or when bonuses paid it all)
  * @property {number | null} bonusKop - value of station bonuses spent, in kopiyky; fuel only
+ * @property {boolean} isFree - the expense cost nothing (`amountKop` 0, no bonuses)
  * @property {number | null} odometerKm - odometer, in km
  * @property {boolean} odometerIsApprox - the odometer is a rough number
  * @property {string | null} fuelType - fuel key; fuel expenses only
@@ -50,11 +51,12 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @property {boolean} odometerIsApprox - the odometer is a rough number
  * @property {number} amountKop - money paid
  * @property {number | null} bonusKop - bonuses spent (fuel only), null when none
+ * @property {boolean} isFree - the expense cost nothing
  * @property {string} currency
  */
 
 const EXPENSE_COLUMNS =
-  'id, vehicle_id, category_key, expense_date, amount_kop, bonus_kop, currency, odometer_km, odometer_is_approx, ' +
+  'id, vehicle_id, category_key, expense_date, amount_kop, bonus_kop, is_free, currency, odometer_km, odometer_is_approx, ' +
   'fuel_type, quantity, quantity_is_approx, price_per_unit_kop, is_full_tank, description, driver_member_id, ' +
   'created_at, created_by, updated_at, updated_by, ' +
   'driver:family_members!expenses_driver_fkey (display_name, is_active)';
@@ -67,6 +69,7 @@ function toRow(values) {
     expense_date: values.expenseDate,
     amount_kop: values.amountKop,
     bonus_kop: values.bonusKop,
+    is_free: values.isFree,
     odometer_km: values.odometerKm,
     odometer_is_approx: values.odometerIsApprox,
     fuel_type: values.fuelType,
@@ -88,6 +91,7 @@ function toExpense(row) {
     expenseDate: row.expense_date,
     amountKop: row.amount_kop,
     bonusKop: row.bonus_kop,
+    isFree: row.is_free,
     currency: row.currency,
     odometerKm: row.odometer_km,
     odometerIsApprox: row.odometer_is_approx,
@@ -247,6 +251,7 @@ export async function fetchLatestExpenses(vehicleId) {
     odometerIsApprox: row.odometer_is_approx,
     amountKop: row.amount_kop,
     bonusKop: row.bonus_kop,
+    isFree: row.is_free,
     currency: row.currency,
   }));
 }
