@@ -161,7 +161,8 @@
       "unknownMember": "Former member",
       "edit": "Edit",
       "bonus": "Paid with bonuses",
-      "bonusLine": "+ {{amount}} in bonuses"
+      "bonusLine": "+ {{amount}} in bonuses",
+      "free": "Free"
     }
   }
 }

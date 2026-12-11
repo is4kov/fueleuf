@@ -141,8 +141,9 @@ describe('CarPage', () => {
         categoryKey: 'repair',
         expenseDate: '2026-11-20',
         odometerKm: null,
-        amountKop: 350_000,
+        amountKop: 0,
         bonusKop: null,
+        isFree: true,
         currency: 'UAH',
       },
       {
@@ -166,6 +167,7 @@ describe('CarPage', () => {
     );
     expect(entries[1]).toHaveTextContent(/Ремонт/);
     expect(entries[1]).not.toHaveTextContent(/бонусами/);
+    expect(entries[1]).toHaveTextContent(/Ремонт.*Безкоштовно/);
     expect(
       within(section)
         .getAllByRole('link')

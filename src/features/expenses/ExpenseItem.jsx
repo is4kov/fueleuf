@@ -13,7 +13,8 @@ import styles from './ExpensesPage.module.css';
 import { fuelValueKop, paidPerUnitKop } from './odometerCheck.js';
 
 /**
- * One entry of the history list: date, category, car, money paid (and bonuses, if used) and driver. Tapping it opens the rest
+ * One entry of the history list: date, category, car, money paid ("Free" for a free entry; bonuses,
+ * if used) and driver. Tapping it opens the rest
  * in place: fuel details, odometer, description, who added it and who last edited it, and "Edit".
  * @param {object} props
  * @param {import('../../lib/expenses/expenseApi.js').Expense} props.expense - the entry
@@ -86,7 +87,9 @@ export default function ExpenseItem({ expense, vehicle, members, fuelUnits, retu
         <summary className={styles.itemSummary}>
           <span className={styles.itemTitle}>
             {t(`common:expenseCategories.${expense.categoryKey}`)}
-            <span className={styles.amount}>{money(expense.amountKop)}</span>
+            <span className={styles.amount}>
+              {expense.isFree ? t('history.item.free') : money(expense.amountKop)}
+            </span>
             <ChevronDown className={styles.chevron} aria-hidden="true" size={20} />
           </span>
           <span className={styles.itemFacts}>
