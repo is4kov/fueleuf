@@ -145,7 +145,12 @@ export default function ExpenseForm({
   const unit = t(`common:fuelUnits.${unitKey}`);
   // The fuel's price counts the bonuses too, so a fill-up paid with bonuses is not "cheaper".
   const paidMinor = paidPerUnitMinor(
-    isFree ? null : fuelValueMinor(parseMoney(amount), withBonuses ? parseMoney(bonus) : null),
+    isFree
+      ? null
+      : fuelValueMinor(
+          parseMoney(amount, DEFAULT_CURRENCY),
+          withBonuses ? parseMoney(bonus, DEFAULT_CURRENCY) : null,
+        ),
     parseDecimal(quantity, FUEL_QUANTITY_FRACTION_DIGITS),
   );
   const neighbors = useOdometerNeighbors(familyId, vehicleId, expenseDate, expenseId);
@@ -178,8 +183,11 @@ export default function ExpenseForm({
     if (isQuestionCurrent) questionRef.current?.focus();
   }, [isQuestionCurrent]);
 
-  /** Symbol of the expense's currency for the money field labels, e.g. "Total paid, $". */
-  const currency = currencySymbol(DEFAULT_CURRENCY, language);
+  /**
+   * Symbol for the money field labels, e.g. "Total paid, $". The form saves no currency, so every
+   * entry it writes is in the default one (the database accepts only that one for now).
+   */
+  const currencySign = currencySymbol(DEFAULT_CURRENCY, language);
 
   /** Message parameters of each field's errors (limits shown in the user's language). */
   const errorParams = {
@@ -297,7 +305,9 @@ export default function ExpenseForm({
       {/* A free entry has no money: the amount (and bonuses) are hidden and saved as 0. */}
       {!isFree && (
         <TextField
-          label={t(withBonuses ? 'form.amountWithBonuses' : 'form.amount', { currency })}
+          label={t(withBonuses ? 'form.amountWithBonuses' : 'form.amount', {
+            currency: currencySign,
+          })}
           hint={t(withBonuses ? 'form.amountWithBonusesHint' : 'form.amountHint')}
           inputMode="decimal"
           autoComplete="off"
@@ -311,7 +321,7 @@ export default function ExpenseForm({
       )}
       {withBonuses && (
         <TextField
-          label={t('form.bonus', { currency })}
+          label={t('form.bonus', { currency: currencySign })}
           hint={t('form.bonusHint')}
           inputMode="decimal"
           autoComplete="off"
@@ -357,7 +367,7 @@ export default function ExpenseForm({
           </div>
           {!isFree && (
             <TextField
-              label={t('form.pricePerUnit', { unit, currency })}
+              label={t('form.pricePerUnit', { unit, currency: currencySign })}
               hint={t('form.pricePerUnitHint')}
               inputMode="decimal"
               autoComplete="off"

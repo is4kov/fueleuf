@@ -36,7 +36,7 @@
     "amountWithBonusesHint": "Money paid, without the bonuses. Can be 0.",
     "paidWithBonuses": "Paid partly or fully with bonuses",
     "bonus": "Bonuses used, {{currency}}",
-    "bonusHint": "How many hryvnias the bonuses covered (from the receipt).",
+    "bonusHint": "How much the bonuses covered (from the receipt).",
     "fuel": "Fuel",
     "fuelType": "Fuel type",
     "quantity": "Quantity, {{unit}}",

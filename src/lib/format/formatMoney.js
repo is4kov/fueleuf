@@ -1,5 +1,4 @@
-/** Minor units in one major unit (e.g. cents in a dollar). */
-const MINOR_PER_MAJOR = 100;
+import { currencyDigits } from '../number/decimal.js';
 
 /**
  * How `Intl` shows the currency: the short symbol, the same in every language (e.g. `$`, not
@@ -19,7 +18,7 @@ export function formatMoney(minorUnits, currency, language) {
     style: 'currency',
     currency,
     currencyDisplay: CURRENCY_DISPLAY,
-  }).format(minorUnits / MINOR_PER_MAJOR);
+  }).format(minorUnits / 10 ** currencyDigits(currency));
 }
 
 /**
