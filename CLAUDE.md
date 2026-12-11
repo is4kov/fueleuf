@@ -69,6 +69,7 @@ tests/integration/    integration tests against local Supabase
 - Records keep `created_by`, `updated_by` and timestamps; delete means soft delete. Members are deactivated, never deleted.
 - Wrong data blocks saving, with a message that says why: an odometer lower than the car's previous record or higher than its next one (by date), a future date, a missing total or (for fuel) quantity. Unusual but possible values ask to confirm, e.g. a jump over 2,000 km since the previous record.
 - The total paid is the truth. Fuel is entered as total + quantity; the pump price per unit is optional and never compared with them (discounts are almost always applied). The app shows what was really paid per unit (total ÷ quantity).
+- Fuel may be paid partly or fully with gas station bonuses (`bonus_kop`, fuel only): the total is then the money paid (may be 0) and the bonuses are stored apart. Totals count money only and show bonuses on their own line; the price per unit counts money + bonuses.
 
 ## Photos and privacy
 
