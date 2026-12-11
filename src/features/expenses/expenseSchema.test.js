@@ -197,6 +197,10 @@ describe('toExpenseValues', () => {
     expect(
       toExpenseValues({ ...fuel, isFree: true, amount: '99', paidWithBonuses: true, bonus: '5' }),
     ).toMatchObject({ amountKop: 0, bonusKop: null, isFree: true });
+    expect(toExpenseValues({ ...fuel, isFree: true, pricePerUnit: '52' })).toMatchObject({
+      pricePerUnitKop: null,
+    });
+    expect(errorsOf({ ...fuel, isFree: true, pricePerUnit: 'junk' })).toEqual({});
   });
 
   it('keeps the bonuses only when ticked', () => {

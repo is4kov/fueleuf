@@ -156,6 +156,7 @@ describe('ExpenseForm', () => {
     const user = userEvent.setup();
     const { container, onSubmit } = await renderForm({ vehicleId: 'car-1', categoryKey: 'repair' });
 
+    await user.type(screen.getByLabelText('Сплачено всього, ₴'), '500');
     await user.click(screen.getByRole('checkbox', { name: 'Безкоштовно' }));
     expect(screen.queryByLabelText('Сплачено всього, ₴')).not.toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Безкоштовно' })).toHaveAccessibleDescription(
@@ -168,16 +169,27 @@ describe('ExpenseForm', () => {
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ amountKop: 0, bonusKop: null, isFree: true });
 
     await user.click(screen.getByRole('checkbox', { name: 'Безкоштовно' }));
-    expect(screen.getByLabelText('Сплачено всього, ₴')).toBeInTheDocument();
+    expect(screen.getByLabelText('Сплачено всього, ₴')).toHaveValue('');
   });
 
-  it('hides the bonuses on a free fill-up', async () => {
+  it('hides the bonuses and pump price on a free fill-up, and clears them', async () => {
     const user = userEvent.setup();
     await renderForm({ vehicleId: 'car-1', categoryKey: 'fuel' });
+    const bonusBox = () =>
+      screen.getByRole('checkbox', { name: 'Частково або повністю оплачено бонусами' });
 
+    await user.click(bonusBox());
+    await user.type(screen.getByLabelText('Оплачено бонусами, ₴'), '300');
+    await user.type(screen.getByLabelText(/Ціна на колонці/), '52');
     await user.click(screen.getByRole('checkbox', { name: 'Безкоштовно' }));
 
     expect(screen.queryByRole('checkbox', { name: /бонусами/ })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Ціна на колонці/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Безкоштовно' }));
+    expect(bonusBox()).not.toBeChecked();
+    expect(screen.queryByLabelText('Оплачено бонусами, ₴')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Ціна на колонці/)).toHaveValue('');
   });
 
   it('offers bonuses only for fuel', async () => {

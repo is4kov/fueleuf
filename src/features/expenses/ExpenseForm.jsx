@@ -162,6 +162,15 @@ export default function ExpenseForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [carFuelsKey, setValue]);
 
+  // Ticking "Free" clears what was paid, so unticking starts from an empty amount and no bonuses.
+  useEffect(() => {
+    if (!isFree) return;
+    setValue('amount', '');
+    setValue('paidWithBonuses', false);
+    setValue('bonus', '');
+    setValue('pricePerUnit', '');
+  }, [isFree, setValue]);
+
   useEffect(() => {
     if (isQuestionCurrent) questionRef.current?.focus();
   }, [isQuestionCurrent]);
@@ -340,14 +349,16 @@ export default function ExpenseForm({
                 })}
             </p>
           </div>
-          <TextField
-            label={t('form.pricePerUnit', { unit })}
-            hint={t('form.pricePerUnitHint')}
-            inputMode="decimal"
-            autoComplete="off"
-            error={fieldError('pricePerUnit')}
-            {...register('pricePerUnit')}
-          />
+          {!isFree && (
+            <TextField
+              label={t('form.pricePerUnit', { unit })}
+              hint={t('form.pricePerUnitHint')}
+              inputMode="decimal"
+              autoComplete="off"
+              error={fieldError('pricePerUnit')}
+              {...register('pricePerUnit')}
+            />
+          )}
           <CheckboxField
             label={t('form.fullTank')}
             hint={t('form.fullTankHint')}

@@ -126,7 +126,8 @@ export function findExpenseErrors(form, today = todayIsoDate()) {
     else if (!isPositiveUpTo(quantity, FUEL_QUANTITY_MAX))
       errors.push(['quantity', 'form.errors.quantityInvalid']);
 
-    const priceKop = parseMinorUnits(form.pricePerUnit);
+    // A free fill-up has no price: the pump price is neither asked for nor saved.
+    const priceKop = form.isFree ? null : parseMinorUnits(form.pricePerUnit);
     if (priceKop !== null && !isPositiveUpTo(priceKop, FUEL_PRICE_PER_UNIT_MAX_KOP))
       errors.push(['pricePerUnit', 'form.errors.priceInvalid']);
   }
@@ -168,7 +169,7 @@ export function toExpenseValues(form) {
     fuelType: isFuel ? form.fuelType : null,
     quantity: isFuel ? parseDecimal(form.quantity, FUEL_QUANTITY_FRACTION_DIGITS) : null,
     quantityIsApprox: isFuel && form.quantityIsApprox,
-    pricePerUnitKop: isFuel ? parseMinorUnits(form.pricePerUnit) : null,
+    pricePerUnitKop: isFuel && !form.isFree ? parseMinorUnits(form.pricePerUnit) : null,
     isFullTank: isFuel ? form.isFullTank : null,
     description: description === '' ? null : description,
     driverMemberId: form.driverMemberId,

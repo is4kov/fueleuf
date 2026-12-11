@@ -7,7 +7,7 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @property {string} vehicleId - the car
  * @property {string} categoryKey - category key, e.g. `fuel`, `repair`
  * @property {string} expenseDate - ISO date, `YYYY-MM-DD`
- * @property {number} amountKop - money paid, in kopiyky; the truth (0 only when bonuses paid it all)
+ * @property {number} amountKop - money paid, in kopiyky; the truth (0 only for a free entry or when bonuses paid it all)
  * @property {number | null} bonusKop - value of station bonuses spent, in kopiyky; fuel only
  * @property {boolean} isFree - the expense cost nothing (`amountKop` 0, no bonuses)
  * @property {number | null} odometerKm - odometer, in km
