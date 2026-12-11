@@ -291,6 +291,7 @@ export async function fetchExpenseTotals({ vehicleId, from, to }) {
     categoryKey: row.category_key,
     currency: row.currency,
     amountKop: row.amount_kop,
+    bonusKop: row.bonus_kop,
     entryCount: row.entry_count,
   }));
 }

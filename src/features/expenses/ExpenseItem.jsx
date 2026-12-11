@@ -10,10 +10,10 @@ import { formatDateTime } from '../../lib/format/formatDateTime.js';
 import { formatKm } from '../../lib/format/formatKm.js';
 import { formatMoney } from '../../lib/format/formatMoney.js';
 import styles from './ExpensesPage.module.css';
-import { paidPerUnitKop } from './odometerCheck.js';
+import { fuelValueKop, paidPerUnitKop } from './odometerCheck.js';
 
 /**
- * One entry of the history list: date, category, car, amount and driver. Tapping it opens the rest
+ * One entry of the history list: date, category, car, money paid (and bonuses, if used) and driver. Tapping it opens the rest
  * in place: fuel details, odometer, description, who added it and who last edited it, and "Edit".
  * @param {object} props
  * @param {import('../../lib/expenses/expenseApi.js').Expense} props.expense - the entry
@@ -37,12 +37,18 @@ export default function ExpenseItem({ expense, vehicle, members, fuelUnits, retu
   };
   const isFuel = expense.categoryKey === EXPENSE_CATEGORY_KEYS.FUEL;
   const unit = t(`common:fuelUnits.${fuelUnits.get(expense.fuelType) ?? DEFAULT_FUEL_UNIT}`);
-  const paidKop = paidPerUnitKop(expense.amountKop, expense.quantity);
+  const hasBonus = expense.bonusKop !== null && expense.bonusKop !== undefined;
+  // The fuel's price counts the bonuses too, so a fill-up paid with bonuses is not "cheaper".
+  const paidKop = paidPerUnitKop(
+    fuelValueKop(expense.amountKop, expense.bonusKop),
+    expense.quantity,
+  );
   // The database stamps both times at once on insert, so they differ only after a change.
   const isEdited = expense.updatedAt !== expense.createdAt;
 
   const facts = [
     isFuel && [t('history.item.fuel'), t(`common:fuelTypes.${expense.fuelType}`)],
+    hasBonus && [t('history.item.bonus'), money(expense.bonusKop)],
     isFuel &&
       expense.quantity !== null && [
         t('history.item.quantity'),
@@ -75,6 +81,9 @@ export default function ExpenseItem({ expense, vehicle, members, fuelUnits, retu
             <ChevronDown className={styles.chevron} aria-hidden="true" size={20} />
           </span>
           <span className={styles.itemFacts}>
+            {hasBonus && (
+              <span>{t('history.item.bonusLine', { amount: money(expense.bonusKop) })}</span>
+            )}
             <span>{formatDate(expense.expenseDate, language)}</span>
             <span>{vehicle?.name}</span>
             <span>

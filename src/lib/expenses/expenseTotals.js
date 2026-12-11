@@ -4,7 +4,8 @@
  * @property {number} year
  * @property {string} categoryKey
  * @property {string} currency
- * @property {number} amountKop - sum, in kopiyky
+ * @property {number} amountKop - money paid, in kopiyky
+ * @property {number} bonusKop - bonuses spent, in kopiyky (0 when none)
  * @property {number} entryCount - number of entries
  */
 
@@ -12,7 +13,8 @@
  * @typedef {object} CarTotal - what one car cost in the chosen period
  * @property {import('../vehicles/vehicleApi.js').Vehicle} vehicle
  * @property {string} currency
- * @property {number} amountKop - total of the car
+ * @property {number} amountKop - money paid for the car
+ * @property {number} bonusKop - bonuses spent on its fuel, shown apart (not part of `amountKop`)
  * @property {number} entryCount - number of entries
  * @property {Array<{ year: number, amountKop: number, entryCount: number }>} years - newest first
  * @property {Array<{ categoryKey: string, amountKop: number, entryCount: number }>} categories -
@@ -61,6 +63,7 @@ export function summarizeTotals(rows, vehicles, categoryOrder) {
         // A second currency must be grouped here first, or its sums would be added to UAH.
         currency: own[0].currency,
         amountKop: own.reduce((sum, row) => sum + row.amountKop, 0),
+        bonusKop: own.reduce((sum, row) => sum + (row.bonusKop ?? 0), 0),
         entryCount: own.reduce((sum, row) => sum + row.entryCount, 0),
         years: [...years.values()].sort((a, b) => b.year - a.year),
         categories: [...categories.values()].sort(

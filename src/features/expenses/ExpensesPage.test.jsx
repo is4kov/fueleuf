@@ -40,12 +40,13 @@ const GREY = {
   fuelTypes: ['petrol', 'lpg'],
 };
 const OLD = { ...GREY, id: 'car-3', name: 'Стара', isArchived: true, fuelTypes: ['petrol'] };
-const totalsRow = (vehicleId, year, categoryKey, amountKop, entryCount = 1) => ({
+const totalsRow = (vehicleId, year, categoryKey, amountKop, entryCount = 1, bonusKop = 0) => ({
   vehicleId,
   year,
   categoryKey,
   currency: 'UAH',
   amountKop,
+  bonusKop,
   entryCount,
 });
 const expense = (id, overrides = {}) => ({
@@ -54,6 +55,7 @@ const expense = (id, overrides = {}) => ({
   categoryKey: 'repair',
   expenseDate: '2026-12-05',
   amountKop: 350_000,
+  bonusKop: null,
   currency: 'UAH',
   odometerKm: 120_500,
   fuelType: null,
@@ -106,7 +108,7 @@ beforeEach(() => {
   fetchExpenseCategories.mockResolvedValue(['fuel', 'repair', 'wash']);
   fetchExpenseTotals.mockResolvedValue([
     totalsRow('car-1', 2026, 'repair', 350_000),
-    totalsRow('car-1', 2026, 'fuel', 150_000, 2),
+    totalsRow('car-1', 2026, 'fuel', 150_000, 2, 50_000),
     totalsRow('car-3', 2026, 'wash', 20_000),
   ]);
   fetchExpenseHistory.mockResolvedValue({ expenses: [expense('e-1')], hasMore: false });
@@ -134,6 +136,8 @@ describe('ExpensesPage', () => {
     expect(plain(cars[0].textContent)).toContain('Сіра');
     expect(plain(cars[0].textContent)).toContain('5 000,00 ₴');
     expect(plain(cars[0].textContent)).toContain('3 записи');
+    expect(plain(cars[0].textContent)).toContain('Оплачено бонусами: 500,00 ₴');
+    expect(plain(cars[1].textContent)).not.toContain('бонусами');
     expect(within(cars[1]).getByText('В архіві')).toBeInTheDocument();
     expect(plain(cars[1].textContent)).toContain('200,00 ₴');
     expect(plain(totals.textContent)).not.toContain('5 200,00');
@@ -282,6 +286,7 @@ describe('ExpensesPage', () => {
         expense('e-1', {
           categoryKey: 'fuel',
           amountKop: 200_000,
+          bonusKop: 40_000,
           fuelType: 'lpg',
           quantity: 40,
           pricePerUnitKop: 5_299,
@@ -308,7 +313,10 @@ describe('ExpensesPage', () => {
     const text = plain(fuel.textContent);
     expect(text).toContain('Газ (LPG)');
     expect(text).toContain('40 л');
-    expect(text).toContain('Сплачено за л50,00 ₴');
+    expect(text).toContain('+ 400,00 ₴ бонусами');
+    expect(text).toContain('Оплачено бонусами400,00 ₴');
+    // Money + bonuses per liter: (2 000 + 400) / 40.
+    expect(text).toContain('Сплачено за л60,00 ₴');
     expect(text).toContain('Ціна на колонці за л52,99 ₴');
     expect(text).toContain('Повний бакТак');
     expect(text).toContain('Додано: Сусід (колишній учасник)');
@@ -319,6 +327,7 @@ describe('ExpensesPage', () => {
     expect(plain(repair.textContent)).toContain('Водій: Водій Два (колишній учасник)');
     expect(plain(repair.textContent)).toContain('Додано: Колишній учасник');
     expect(plain(repair.textContent)).not.toContain('Змінено');
+    expect(plain(repair.textContent)).not.toContain('бонусами');
 
     await user.click(within(fuel).getByRole('link', { name: 'Змінити' }));
     // The edit page loads lazily: the location changes once it has loaded.
