@@ -8,4 +8,8 @@ export const QUERY_KEYS = Object.freeze({
   activeInvites: (familyId) => ['activeInvites', familyId],
   /** The family and status behind an invite token. */
   invite: (token) => ['invite', token],
+  /** Every fuel the app knows. */
+  fuelTypes: () => ['fuelTypes'],
+  /** Cars of a family, archived ones included. */
+  vehicles: (familyId) => ['vehicles', familyId],
 });
