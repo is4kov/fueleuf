@@ -29,8 +29,8 @@ Access: **public** = anyone; **signed in** = any signed-in user; **no family** =
 | `/expenses/:expenseId` | Expense details, who added and who last edited | member | #11 |
 | `/expenses/:expenseId/edit` | Edit or delete (soft delete) | member | #10 |
 | `/insights` | Consumption and cost per car (`?car=`) | member | #14 |
-| `/cars` | Cars list (archived ones behind a filter) | member | #9 |
-| `/cars/new` | Add a car | admin | #9 |
+| `/cars` | Cars list (archived ones in a collapsed "Archived (N)" section) | member | #9 |
+| `/cars/new` | Add a car; also the skippable first-car step of onboarding (`state.fromOnboarding`) | admin | #9 |
 | `/cars/:carId` | Car details and fuel types | member | #9 |
 | `/cars/:carId/edit` | Edit or archive a car | admin | #9 |
 | `/family` | Members; the admin hands over the admin role (#7) and deactivates members (#8) | member | #7, #8 |
@@ -50,6 +50,6 @@ Bottom tabs on phones: **Home** (`/`) · **Expenses** (`/expenses`) · **Add** (
 
 ## Built so far
 
-`/`, `*` and the error page (#2); `/install` (#4); `/sign-in`, `/onboarding`, `/settings` and `/family` (#7); `/invite/:token` and `/family/invite` (#8). Everything else is a plan; the issue that builds a route also updates this file if the route changes.
+`/`, `*` and the error page (#2); `/install` (#4); `/sign-in`, `/onboarding`, `/settings` and `/family` (#7); `/invite/:token` and `/family/invite` (#8); `/cars`, `/cars/new`, `/cars/:carId` and `/cars/:carId/edit` (#9). Everything else is a plan; the issue that builds a route also updates this file if the route changes.
 
-Tabs built so far: **Home** and **Settings**; each issue adds the tab of the page it builds.
+Tabs built so far: **Home**, **Cars** and **Settings**; each issue adds the tab of the page it builds.

@@ -11,6 +11,7 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ### Added
 
+- Cars: the admin adds and edits the family's cars (name, make, model, year, plate, starting odometer) with one or more fuels (petrol, diesel, LPG, CNG, electric), so a bi-fuel petrol + LPG car is one car; sold cars are archived with their history and kept in a collapsed "Archived" section; every member sees the cars in the new Cars tab. Onboarding gets a skippable "first car" step before the invite step (#9).
 - Invite by link: the admin creates a single-use link that works for 1 day, sends it through the phone's share sheet (or copies it) and can revoke it; the invited person signs in, enters their name and joins the family. Onboarding goes on to the invite step after the family is created (#8).
 - The admin removes (deactivates) members on the Family page; their records stay, and a new invite brings them back on their old member row (#8).
 - Sign-in and registration with a 6-digit code sent by email; the session survives app restarts; sign out in Settings (#7).
