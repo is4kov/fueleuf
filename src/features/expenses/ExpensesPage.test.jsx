@@ -58,8 +58,10 @@ const expense = (id, overrides = {}) => ({
   bonusKop: null,
   currency: 'UAH',
   odometerKm: 120_500,
+  odometerIsApprox: false,
   fuelType: null,
   quantity: null,
+  quantityIsApprox: false,
   pricePerUnitKop: null,
   isFullTank: null,
   description: 'Колодки',
@@ -289,6 +291,8 @@ describe('ExpensesPage', () => {
           bonusKop: 40_000,
           fuelType: 'lpg',
           quantity: 40,
+          quantityIsApprox: true,
+          odometerIsApprox: true,
           pricePerUnitKop: 5_299,
           isFullTank: true,
           description: null,
@@ -312,11 +316,12 @@ describe('ExpensesPage', () => {
     expect(fuelDetails).toHaveAttribute('open');
     const text = plain(fuel.textContent);
     expect(text).toContain('Газ (LPG)');
-    expect(text).toContain('40 л');
+    expect(text).toContain('≈ 40 л');
+    expect(text).toContain('Одометр≈ 120 500 км');
     expect(text).toContain('+ 400,00 ₴ бонусами');
     expect(text).toContain('Оплачено бонусами400,00 ₴');
     // Money + bonuses per liter: (2 000 + 400) / 40.
-    expect(text).toContain('Сплачено за л60,00 ₴');
+    expect(text).toContain('Сплачено за л≈ 60,00 ₴');
     expect(text).toContain('Ціна на колонці за л52,99 ₴');
     expect(text).toContain('Повний бакТак');
     expect(text).toContain('Додано: Сусід (колишній учасник)');
@@ -328,6 +333,7 @@ describe('ExpensesPage', () => {
     expect(plain(repair.textContent)).toContain('Додано: Колишній учасник');
     expect(plain(repair.textContent)).not.toContain('Змінено');
     expect(plain(repair.textContent)).not.toContain('бонусами');
+    expect(plain(repair.textContent)).not.toContain('≈');
 
     await user.click(within(fuel).getByRole('link', { name: 'Змінити' }));
     // The edit page loads lazily: the location changes once it has loaded.

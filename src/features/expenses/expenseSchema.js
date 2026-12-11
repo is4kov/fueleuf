@@ -26,10 +26,12 @@ import {
  * @property {boolean} paidWithBonuses - fuel paid partly or fully with station bonuses
  * @property {string} bonus - value of the bonuses spent, e.g. "320"
  * @property {string} odometerKm - e.g. "120 500"
+ * @property {boolean} odometerIsApprox - the odometer is a rough number
  * @property {string} driverMemberId
  * @property {string} description
  * @property {string} fuelType
  * @property {string} quantity - e.g. "45,5"
+ * @property {boolean} quantityIsApprox - the quantity is a rough number
  * @property {string} pricePerUnit - pump price, e.g. "52,99"
  * @property {boolean} isFullTank
  */
@@ -43,10 +45,12 @@ export const EMPTY_EXPENSE_VALUES = Object.freeze({
   paidWithBonuses: false,
   bonus: '',
   odometerKm: '',
+  odometerIsApprox: false,
   driverMemberId: '',
   description: '',
   fuelType: '',
   quantity: '',
+  quantityIsApprox: false,
   pricePerUnit: '',
   isFullTank: false,
 });
@@ -135,15 +139,19 @@ export function findExpenseErrors(form, today = todayIsoDate()) {
 export function toExpenseValues(form) {
   const isFuel = form.categoryKey === EXPENSE_CATEGORY_KEYS.FUEL;
   const description = form.description.trim();
+  const odometerKm = parseKm(form.odometerKm);
   return {
     vehicleId: form.vehicleId,
     categoryKey: form.categoryKey,
     expenseDate: form.expenseDate,
     amountKop: parseMinorUnits(form.amount),
     bonusKop: isFuel && form.paidWithBonuses ? parseMinorUnits(form.bonus) : null,
-    odometerKm: parseKm(form.odometerKm),
+    odometerKm,
+    // Only a value that is there can be rough (the database refuses it otherwise).
+    odometerIsApprox: odometerKm !== null && form.odometerIsApprox,
     fuelType: isFuel ? form.fuelType : null,
     quantity: isFuel ? parseDecimal(form.quantity, FUEL_QUANTITY_FRACTION_DIGITS) : null,
+    quantityIsApprox: isFuel && form.quantityIsApprox,
     pricePerUnitKop: isFuel ? parseMinorUnits(form.pricePerUnit) : null,
     isFullTank: isFuel ? form.isFullTank : null,
     description: description === '' ? null : description,
@@ -164,10 +172,12 @@ export const expenseSchema = z
     paidWithBonuses: z.boolean(),
     bonus: z.string(),
     odometerKm: z.string(),
+    odometerIsApprox: z.boolean(),
     driverMemberId: z.string(),
     description: z.string(),
     fuelType: z.string(),
     quantity: z.string(),
+    quantityIsApprox: z.boolean(),
     pricePerUnit: z.string(),
     isFullTank: z.boolean(),
   })
@@ -209,5 +219,7 @@ export function toExpenseFormValues(values, language) {
   if (has('pricePerUnitKop'))
     form.pricePerUnit = minorUnitsToInput(values.pricePerUnitKop, language);
   if (has('isFullTank')) form.isFullTank = values.isFullTank;
+  if (has('odometerIsApprox')) form.odometerIsApprox = values.odometerIsApprox;
+  if (has('quantityIsApprox')) form.quantityIsApprox = values.quantityIsApprox;
   return form;
 }

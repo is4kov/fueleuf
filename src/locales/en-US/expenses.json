@@ -78,13 +78,20 @@
     },
     "fuelPickCarFirst": "Choose a car first.",
     "odometerStart": "The car's starting odometer: {{km}}.",
-    "amountWithBonuses": "Money paid, ₴"
+    "amountWithBonuses": "Money paid, ₴",
+    "approx": "Approximately",
+    "odometerApprox": "Approximately (odometer)",
+    "quantityApprox": "Approximately (quantity)",
+    "paidPerUnitApprox": "You paid ≈ {{price}} per {{unit}}."
   },
   "jump": {
     "question": "That's {{distance}} since the previous entry on {{date}}. Is that right?",
     "confirm": "Yes, save",
     "fix": "No, fix it",
-    "questionFromStart": "That's {{distance}} more than the car's starting odometer. Is that right?"
+    "questionFromStart": "That's {{distance}} more than the car's starting odometer. Is that right?",
+    "approxBelow": "The odometer is lower than {{km}} (entry of {{date}}), but one of the values is approximate. Save it like this?",
+    "approxAbove": "The odometer is higher than {{km}} (entry of {{date}}), but one of the values is approximate. Save it like this?",
+    "approxBelowStart": "The odometer is lower than the car's starting odometer ({{km}}), but the value is approximate. Save it like this?"
   },
   "errors": {
     "carArchived": "This car was archived. Choose another car.",

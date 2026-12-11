@@ -16,23 +16,41 @@ export const ODOMETER_ISSUES = Object.freeze({
  * earlier entry, the car's starting odometer stands in for it; a start of 0 means "not given" (the
  * car form's default), so it is not compared. A jump over
  * {@link ODOMETER_JUMP_CONFIRM_KM} from the previous entry is allowed after a confirmation.
+ * When the reading or the entry it is compared with is approximate, an out-of-order reading may be
+ * saved after a confirmation too (`canConfirm`): rough numbers can overlap.
  * @param {number | null} odometerKm - the reading being saved; null skips the check
  * @param {{
  *   previous: import('../../lib/expenses/expenseApi.js').OdometerEntry | null,
  *   next: import('../../lib/expenses/expenseApi.js').OdometerEntry | null,
  * }} neighbors - the closest entries with a reading on each side of the date
  * @param {number} [startKm=0] - the car's starting odometer (`initialOdometerKm`)
+ * @param {boolean} [isApprox=false] - the reading being saved is approximate
  * @returns {{ issue: string, entry?: { expenseDate: string | null, odometerKm: number },
- *   distanceKm?: number } | null} the problem found, or null when the reading fits; `entry` is the
- *   record it was compared with, with a null date for the starting odometer
+ *   distanceKm?: number, canConfirm?: boolean } | null} the problem found, or null when the
+ *   reading fits; `entry` is the record it was compared with, with a null date for the starting
+ *   odometer; `canConfirm` when an out-of-order reading may be saved after a confirmation
  */
-export function checkOdometer(odometerKm, { previous, next }, startKm = 0) {
+export function checkOdometer(odometerKm, { previous, next }, startKm = 0, isApprox = false) {
   if (odometerKm === null) return null;
   const before = previous ?? (startKm > 0 ? { expenseDate: null, odometerKm: startKm } : null);
-  if (before && odometerKm < before.odometerKm)
-    return { issue: ODOMETER_ISSUES.BELOW_PREVIOUS, entry: before };
-  if (next && odometerKm > next.odometerKm)
-    return { issue: ODOMETER_ISSUES.ABOVE_NEXT, entry: next };
+  const isRough = (entry) => isApprox || entry.isApprox === true;
+  // Both sides are checked: once rough entries exist, the neighbours themselves may overlap, and
+  // an exact side that is out of order still blocks even when the other side could be confirmed.
+  const outOfOrder = [
+    before &&
+      odometerKm < before.odometerKm && {
+        issue: ODOMETER_ISSUES.BELOW_PREVIOUS,
+        entry: before,
+        canConfirm: isRough(before),
+      },
+    next &&
+      odometerKm > next.odometerKm && {
+        issue: ODOMETER_ISSUES.ABOVE_NEXT,
+        entry: next,
+        canConfirm: isRough(next),
+      },
+  ].filter(Boolean);
+  if (outOfOrder.length > 0) return outOfOrder.find((found) => !found.canConfirm) ?? outOfOrder[0];
   if (before && odometerKm - before.odometerKm > ODOMETER_JUMP_CONFIRM_KM)
     return {
       issue: ODOMETER_ISSUES.BIG_JUMP,

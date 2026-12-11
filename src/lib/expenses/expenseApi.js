@@ -10,8 +10,10 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @property {number} amountKop - money paid, in kopiyky; the truth (0 only when bonuses paid it all)
  * @property {number | null} bonusKop - value of station bonuses spent, in kopiyky; fuel only
  * @property {number | null} odometerKm - odometer, in km
+ * @property {boolean} odometerIsApprox - the odometer is a rough number
  * @property {string | null} fuelType - fuel key; fuel expenses only
  * @property {number | null} quantity - fuel bought, in the fuel's unit; fuel expenses only
+ * @property {boolean} quantityIsApprox - the quantity is a rough number; fuel only
  * @property {number | null} pricePerUnitKop - pump price per unit, before discounts; fuel only
  * @property {boolean | null} isFullTank - filled until the pump clicked off; fuel only
  * @property {string | null} description - what was done
@@ -36,6 +38,7 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @typedef {object} OdometerEntry - an expense with an odometer reading, for the order check
  * @property {string} expenseDate - ISO date
  * @property {number} odometerKm - odometer, in km
+ * @property {boolean} isApprox - the reading is a rough number
  */
 
 /**
@@ -44,14 +47,15 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @property {string} categoryKey
  * @property {string} expenseDate - ISO date
  * @property {number | null} odometerKm
+ * @property {boolean} odometerIsApprox - the odometer is a rough number
  * @property {number} amountKop - money paid
  * @property {number | null} bonusKop - bonuses spent (fuel only), null when none
  * @property {string} currency
  */
 
 const EXPENSE_COLUMNS =
-  'id, vehicle_id, category_key, expense_date, amount_kop, bonus_kop, currency, odometer_km, fuel_type, ' +
-  'quantity, price_per_unit_kop, is_full_tank, description, driver_member_id, ' +
+  'id, vehicle_id, category_key, expense_date, amount_kop, bonus_kop, currency, odometer_km, odometer_is_approx, ' +
+  'fuel_type, quantity, quantity_is_approx, price_per_unit_kop, is_full_tank, description, driver_member_id, ' +
   'created_at, created_by, updated_at, updated_by, ' +
   'driver:family_members!expenses_driver_fkey (display_name, is_active)';
 
@@ -64,8 +68,10 @@ function toRow(values) {
     amount_kop: values.amountKop,
     bonus_kop: values.bonusKop,
     odometer_km: values.odometerKm,
+    odometer_is_approx: values.odometerIsApprox,
     fuel_type: values.fuelType,
     quantity: values.quantity,
+    quantity_is_approx: values.quantityIsApprox,
     price_per_unit_kop: values.pricePerUnitKop,
     is_full_tank: values.isFullTank,
     description: values.description,
@@ -84,9 +90,11 @@ function toExpense(row) {
     bonusKop: row.bonus_kop,
     currency: row.currency,
     odometerKm: row.odometer_km,
+    odometerIsApprox: row.odometer_is_approx,
     fuelType: row.fuel_type,
     // PostgREST returns numeric as a number; Number() keeps a string from older clients safe.
     quantity: row.quantity === null ? null : Number(row.quantity),
+    quantityIsApprox: row.quantity_is_approx,
     pricePerUnitKop: row.price_per_unit_kop,
     isFullTank: row.is_full_tank,
     description: row.description,
@@ -183,7 +191,7 @@ async function fetchOdometerNeighbor(vehicleId, date, excludeId, side) {
   const isBefore = side === 'before';
   let query = supabase
     .from('expenses')
-    .select('expense_date, odometer_km')
+    .select('expense_date, odometer_km, odometer_is_approx')
     .eq('vehicle_id', vehicleId)
     .is('deleted_at', null)
     .not('odometer_km', 'is', null);
@@ -196,7 +204,13 @@ async function fetchOdometerNeighbor(vehicleId, date, excludeId, side) {
       .limit(1),
   );
   const [row] = rows;
-  return row ? { expenseDate: row.expense_date, odometerKm: row.odometer_km } : null;
+  return row
+    ? {
+        expenseDate: row.expense_date,
+        odometerKm: row.odometer_km,
+        isApprox: row.odometer_is_approx,
+      }
+    : null;
 }
 
 /**
@@ -230,6 +244,7 @@ export async function fetchLatestExpenses(vehicleId) {
     categoryKey: row.category_key,
     expenseDate: row.expense_date,
     odometerKm: row.odometer_km,
+    odometerIsApprox: row.odometer_is_approx,
     amountKop: row.amount_kop,
     bonusKop: row.bonus_kop,
     currency: row.currency,
