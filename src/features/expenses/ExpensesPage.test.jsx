@@ -1,0 +1,248 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { routes } from '../../app/routes.jsx';
+import {
+  fetchExpenseCategories,
+  fetchExpenseHistory,
+  fetchExpenseTotals,
+} from '../../lib/expenses/expenseApi.js';
+import { fetchMemberDirectory, fetchMembership } from '../../lib/family/familyApi.js';
+import { fetchVehicles } from '../../lib/vehicles/vehicleApi.js';
+import { getA11yViolations } from '../../test/axe.js';
+import { renderWithProviders } from '../../test/renderWithProviders.jsx';
+
+vi.mock('../../lib/family/familyApi.js', () => ({
+  fetchMembership: vi.fn(),
+  fetchMemberDirectory: vi.fn(),
+}));
+vi.mock('../../lib/vehicles/vehicleApi.js', () => ({
+  fetchVehicles: vi.fn(),
+}));
+vi.mock('../../lib/expenses/expenseApi.js', () => ({
+  fetchExpenseCategories: vi.fn(),
+  fetchExpenseHistory: vi.fn(),
+  fetchExpenseTotals: vi.fn(),
+}));
+
+const SESSION = { user: { id: 'user-1', email: 'driver@example.com' } };
+const GREY = {
+  id: 'car-1',
+  name: 'Сіра',
+  make: null,
+  model: null,
+  year: null,
+  plate: null,
+  initialOdometerKm: 0,
+  isArchived: false,
+  fuelTypes: ['petrol', 'lpg'],
+};
+const OLD = { ...GREY, id: 'car-3', name: 'Стара', isArchived: true, fuelTypes: ['petrol'] };
+const totalsRow = (vehicleId, year, categoryKey, amountKop, entryCount = 1) => ({
+  vehicleId,
+  year,
+  categoryKey,
+  currency: 'UAH',
+  amountKop,
+  entryCount,
+});
+const expense = (id, overrides = {}) => ({
+  id,
+  vehicleId: 'car-1',
+  categoryKey: 'repair',
+  expenseDate: '2026-12-05',
+  amountKop: 350_000,
+  currency: 'UAH',
+  odometerKm: 120_500,
+  fuelType: null,
+  quantity: null,
+  pricePerUnitKop: null,
+  isFullTank: null,
+  description: 'Колодки',
+  driverMemberId: 'member-2',
+  driverName: 'Водій Два',
+  isDriverActive: true,
+  createdAt: '2026-12-05T10:00:00Z',
+  createdBy: 'user-2',
+  updatedAt: '2026-12-05T10:00:00Z',
+  updatedBy: 'user-2',
+  ...overrides,
+});
+
+/** Renders the real routes at `path` (the Expenses tab with a query) for a member. */
+async function renderAt(path = '/expenses') {
+  const result = renderWithProviders({ routes, path, session: SESSION });
+  await screen.findByRole('heading', { level: 1, name: 'Витрати' });
+  return result;
+}
+
+/** Normalizes the narrow no-break spaces Intl puts in numbers, for text matching. */
+const plain = (text) => text.replace(/[\u00a0\u202f]/g, ' ');
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 11, 11, 12, 0));
+  fetchMembership.mockResolvedValue({
+    id: 'member-1',
+    displayName: 'Водій Один',
+    role: 'member',
+    family: { id: 'family-1', name: 'Test family' },
+  });
+  fetchMemberDirectory.mockResolvedValue(new Map());
+  fetchVehicles.mockResolvedValue([GREY, OLD]);
+  fetchExpenseCategories.mockResolvedValue(['fuel', 'repair', 'wash']);
+  fetchExpenseTotals.mockResolvedValue([
+    totalsRow('car-1', 2026, 'repair', 350_000),
+    totalsRow('car-1', 2026, 'fuel', 150_000, 2),
+    totalsRow('car-3', 2026, 'wash', 20_000),
+  ]);
+  fetchExpenseHistory.mockResolvedValue({ expenses: [expense('e-1')], hasMore: false });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('ExpensesPage', () => {
+  it('is the Expenses tab: the last 30 days, car by car, archived cars marked', async () => {
+    const { container } = await renderAt();
+    const totals = await screen.findByRole('region', { name: 'Витрачено' });
+
+    expect(screen.getByRole('link', { name: 'Витрати' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByLabelText('Авто')).toHaveValue('');
+    expect(screen.getByLabelText('Період')).toHaveValue('last30');
+    expect(fetchExpenseTotals).toHaveBeenCalledWith({
+      vehicleId: null,
+      from: '2026-11-12',
+      to: '2026-12-11',
+    });
+    const cars = within(totals).getAllByRole('listitem');
+    expect(cars).toHaveLength(2);
+    expect(plain(cars[0].textContent)).toContain('Сіра');
+    expect(plain(cars[0].textContent)).toContain('5 000,00 ₴');
+    expect(plain(cars[0].textContent)).toContain('3 записи');
+    expect(within(cars[1]).getByText('В архіві')).toBeInTheDocument();
+    expect(plain(cars[1].textContent)).toContain('200,00 ₴');
+    expect(plain(totals.textContent)).not.toContain('5 200,00');
+    expect(within(screen.getByRole('region', { name: 'Записи' })).getByText('Водій Два'));
+    expect(await getA11yViolations(container)).toEqual([]);
+  });
+
+  it('shows the sum per category on request, and per year when the period spans years', async () => {
+    const user = userEvent.setup();
+    fetchExpenseTotals.mockResolvedValue([
+      totalsRow('car-1', 2026, 'repair', 350_000),
+      totalsRow('car-1', 2025, 'fuel', 100_000),
+    ]);
+    await renderAt('/expenses?period=all');
+    const totals = await screen.findByRole('region', { name: 'Витрачено' });
+
+    expect(fetchExpenseTotals).toHaveBeenCalledWith({ vehicleId: null, from: null, to: null });
+    const byYear = within(totals).getByLabelText('За роками');
+    expect(plain(byYear.textContent)).toBe('20263 500,00 ₴20251 000,00 ₴');
+    expect(within(totals).queryByText('Ремонт')).not.toBeInTheDocument();
+
+    const toggle = within(totals).getByRole('button', { name: 'Показати за категоріями' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveTextContent('Сховати категорії');
+    expect(within(totals).getByText('Пальне')).toBeInTheDocument();
+    expect(within(totals).getByText('Ремонт')).toBeInTheDocument();
+  });
+
+  it('filters by car and keeps the choice in the link', async () => {
+    const user = userEvent.setup();
+    const { router } = await renderAt();
+
+    await user.selectOptions(screen.getByLabelText('Авто'), 'car-3');
+
+    expect(router.state.location.search).toBe('?car=car-3');
+    expect(fetchExpenseHistory).toHaveBeenLastCalledWith(
+      { vehicleId: 'car-3', from: '2026-11-12', to: '2026-12-11' },
+      0,
+    );
+  });
+
+  it('takes custom dates and refuses them in the wrong order', async () => {
+    const user = userEvent.setup();
+    const { router } = await renderAt('/expenses?period=month');
+
+    await user.selectOptions(screen.getByLabelText('Період'), 'custom');
+
+    expect(screen.getByLabelText('З')).toHaveValue('2026-12-01');
+    expect(screen.getByLabelText('По')).toHaveValue('2026-12-11');
+    expect(router.state.location.search).toBe('?period=custom&from=2026-12-01&to=2026-12-11');
+
+    fetchExpenseTotals.mockClear();
+    await user.clear(screen.getByLabelText('По'));
+    await user.type(screen.getByLabelText('По'), '2026-11-30');
+
+    expect(screen.getByLabelText('По')).toHaveAccessibleDescription(
+      'Дата початку пізніша за дату кінця.',
+    );
+    expect(screen.queryByRole('region', { name: 'Витрачено' })).not.toBeInTheDocument();
+    expect(fetchExpenseTotals).not.toHaveBeenCalledWith(
+      expect.objectContaining({ to: '2026-11-30' }),
+    );
+  });
+
+  it('loads 10 more entries with "Show more"', async () => {
+    const user = userEvent.setup();
+    fetchExpenseHistory
+      .mockResolvedValueOnce({ expenses: [expense('e-1')], hasMore: true })
+      .mockResolvedValueOnce({
+        expenses: [expense('e-2', { driverName: 'Водій Три' })],
+        hasMore: false,
+      });
+    await renderAt();
+
+    await user.click(await screen.findByRole('button', { name: 'Показати ще' }));
+
+    expect(await screen.findByText('Водій Три')).toBeInTheDocument();
+    expect(fetchExpenseHistory).toHaveBeenLastCalledWith(expect.any(Object), 1);
+    expect(screen.queryByRole('button', { name: 'Показати ще' })).not.toBeInTheDocument();
+  });
+
+  it('offers to show everything when the car and period have no entries', async () => {
+    const user = userEvent.setup();
+    fetchExpenseTotals.mockResolvedValue([]);
+    fetchExpenseHistory.mockResolvedValue({ expenses: [], hasMore: false });
+    const { router } = await renderAt('/expenses?car=car-1');
+
+    expect(await screen.findByText('Немає витрат для цього авто й періоду.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Показати все' }));
+
+    expect(router.state.location.search).toBe('?period=all');
+    expect(await screen.findByText('Витрат ще немає.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Додати витрату' })).toHaveAttribute(
+      'href',
+      '/expenses/new',
+    );
+  });
+
+  it('explains a failed load and tries again', async () => {
+    const user = userEvent.setup();
+    fetchExpenseTotals.mockRejectedValueOnce(new Error('offline'));
+    await renderAt();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Не вдалося завантажити витрати. Перевірте з'єднання і спробуйте ще раз.",
+    );
+    await user.click(screen.getByRole('button', { name: 'Спробувати ще' }));
+
+    expect(await screen.findByRole('region', { name: 'Витрачено' })).toBeInTheDocument();
+  });
+
+  it('shows all cars when the link names a car the family does not have', async () => {
+    await renderAt('/expenses?car=gone');
+
+    expect(await screen.findByRole('region', { name: 'Витрачено' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Авто')).toHaveValue('');
+    expect(fetchExpenseTotals).toHaveBeenLastCalledWith(
+      expect.objectContaining({ vehicleId: null }),
+    );
+  });
+});

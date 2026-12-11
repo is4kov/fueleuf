@@ -49,7 +49,8 @@
   justify-items: center;
   min-width: var(--touch-target);
   min-height: var(--touch-target);
-  padding: var(--space-2) var(--space-3);
+  /* Narrow sides keep five tabs within a 360 px wide phone, even with the long Ukrainian labels. */
+  padding: var(--space-2) var(--space-1);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   text-decoration: none;
