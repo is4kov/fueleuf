@@ -32,13 +32,13 @@ All tables live in `public` and have RLS on. Ids are `uuid` (`gen_random_uuid()`
 | Table | Holds | Key columns | Notes |
 | --- | --- | --- | --- |
 | `families` | A family, the owner of everything else | `name` | Created only by `create_family()`, which makes the caller its admin. One active family per person for now |
-| `family_members` | People in a family | `family_id`, `user_id`, `display_name`, `role` (`admin`/`member`), `is_active` | Exactly one admin per family; at most one active membership per person (index `family_members_one_active_family_idx`, for every writer); the admin is always active and always has a user (deleting the admin's auth user fails until the role is handed over). Deactivated, never deleted. Added by `create_family()` (the admin) and a function in #8 (members). The role changes only through `transfer_family_admin()` |
+| `family_members` | People in a family | `family_id`, `user_id`, `display_name`, `role` (`admin`/`member`), `is_active` | Exactly one admin per family; at most one active membership per person (index `family_members_one_active_family_idx`, for every writer); the admin is always active and always has a user (deleting the admin's auth user fails until the role is handed over). Deactivated, never deleted. Added by `create_family()` (the admin) and `accept_invite()` (members; a former member comes back on their old row). The role changes only through `transfer_family_admin()` |
 | `vehicles` | A family's cars | `family_id`, `name`, `make`, `model`, `year`, `plate`, `initial_odometer_km`, `is_archived` | Archived when sold, never deleted |
 | `fuel_types` | Fuel keys: `petrol`, `diesel`, `lpg`, `cng`, `electric` | `key`, `sort_order` | Read-only lookup; labels in the locale files |
 | `vehicle_fuel_types` | Fuels a car takes (a bi-fuel car has two rows) | `vehicle_id`, `fuel_type`, `family_id` | `family_id` copied from the car for RLS |
 | `expense_categories` | Category keys: `fuel`, `maintenance`, `repair`, `parts`, `wash`, `parking`, `insurance`, `tax`, `other` | `key`, `sort_order` | Read-only lookup; labels in the locale files |
 | `expenses` | Every cost of a car | `family_id`, `vehicle_id`, `category_key`, `expense_date`, `amount_kop`, `currency`, `odometer_km`, `fuel_type`, `quantity`, `price_per_unit_kop`, `is_full_tank`, `description`, `driver_member_id`, `deleted_at` | See below |
-| `invites` | Invite links | `family_id`, `token_hash`, `expires_at`, `revoked_at` | SHA-256 of the token only; at most 7 days; redeemed by a function in #8 |
+| `invites` | Invite links | `family_id`, `token_hash`, `expires_at`, `revoked_at`, `used_at`, `used_by` | SHA-256 of the token only; created only by `create_invite()`; at most 1 day; single use (`accept_invite()` sets `used_at`/`used_by`) |
 
 Every table except the lookups and `vehicle_fuel_types` has `created_at`, `created_by`, `updated_at`, `updated_by`, filled by the `set_audit_columns` trigger. `vehicle_fuel_types` has `created_at` and `created_by` from column defaults.
 
@@ -61,12 +61,12 @@ Every table except the lookups and `vehicle_fuel_types` has `created_at`, `creat
 | Table | Read | Add | Change | Delete |
 | --- | --- | --- | --- | --- |
 | `families` | Member | `create_family()` only | Admin: `name` | Never |
-| `family_members` | Member | `create_family()`, a function in #8 | Admin: `display_name`, `is_active`. A member: their own `display_name` only. Role only by `transfer_family_admin()` | Never |
+| `family_members` | Member | `create_family()`, `accept_invite()` | Admin: `display_name`, `is_active`. A member: their own `display_name` only. Role only by `transfer_family_admin()` | Never |
 | `vehicles` | Member | Admin | Admin: every field except `family_id` | Never (archive) |
 | `vehicle_fuel_types` | Member | Admin | n/a | Admin, unless an expense uses the fuel |
 | `fuel_types`, `expense_categories` | Any signed-in user | Migration only | Migration only | Migration only |
 | `expenses` | Member | Member, for any car and driver of the family | Member: every field except `id` and `family_id` | Never (soft delete) |
-| `invites` | Admin | Admin | Admin: revoke once (`revoked_at` is stamped with the server time and cannot be changed or cleared) | Never |
+| `invites` | Admin | `create_invite()` only (admin) | Admin: revoke once (`revoked_at` is stamped with the server time and cannot be changed or cleared) | Never |
 
 Every foreign key, including the audit columns to `auth.users`, has an index. Grants are per column, so the API can never set ids of another family, roles or audit columns. `service_role` has full table access for scripts and test setup. Every policy has an integration test in [`tests/integration/`](../tests/integration/).
 
@@ -79,11 +79,15 @@ Every foreign key, including the audit columns to `auth.users`, has an index. Gr
 | `is_family_admin(family_id)` | SQL, `security definer` | RLS: is the current user the family's admin? | `authenticated`, `service_role` |
 | `create_family(family_name, display_name)` | PL/pgSQL, `security definer` | Creates a family and makes the caller its admin; returns the family id. Refused (`23505`) if the caller is already an active member of a family; blank or too long names fail the table checks (`23514`) | `authenticated`, `service_role` |
 | `transfer_family_admin(member_id)` | PL/pgSQL, `security definer` | The admin hands the role to another active member with an account; locks the caller's admin row first, so two handovers at once cannot both go through; both rows change in one transaction. Not the admin (or another family's member): `42501`; target inactive, without an account or the admin: `22023` | `authenticated`, `service_role` |
+| `create_invite(family_id)` | PL/pgSQL, `security definer` | The admin creates a single-use link that works for 1 day; returns the invite `id`, the token (43 URL-safe characters, from `pgcrypto`) and `expires_at`. The token is returned once and only its SHA-256 is stored. Not the admin: `42501` | `authenticated`, `service_role` |
+| `get_invite(token)` | SQL, `security definer` | Family name and status (`valid`, `used`, `revoked`, `expired`) of a link, shown before joining; no row for an unknown token | `authenticated`, `service_role` |
+| `accept_invite(token, display_name)` | PL/pgSQL, `security definer` | Joins the caller to the link's family as a member and marks the link used; locks the invite row, so two people cannot use one link. Link unknown, used, revoked or expired: `22023`; caller already in a family: `23505`; blank or too long name: `23514` | `authenticated`, `service_role` |
+| `invite_token_hash(token)` | SQL helper | SHA-256 of a token, used by the invite functions | Nobody (internal) |
 | `set_audit_columns()` | Trigger | Fills `created_*` and `updated_*` | Trigger only |
 | `set_deleted_by()` | Trigger | Stamps `deleted_at` and `deleted_by` on `expenses`, clears `deleted_by` on restore | Trigger only |
-| `check_family_member_update()` | Trigger | Only the admin changes `is_active` on `family_members` | Trigger only |
+| `check_family_member_update()` | Trigger | Through the API (`authenticated`) only the admin changes `is_active` on `family_members`; `accept_invite()` re-activates a returning member | Trigger only |
 | `set_invite_revoked_at()` | Trigger | Stamps `revoked_at` with the server time and makes revoking final | Trigger only |
 
 The two `is_family_*` helpers are `security definer` so that policies can read `family_members` without going through its own policies. They only return true or false.
 
-`create_family()` and `transfer_family_admin()` are `security definer` because the API has no INSERT on `families` and `family_members` and cannot write `role`. They check the caller themselves (`auth.uid()`, `is_family_admin()`), and their errors are the codes above so the app can show a matching message.
+`create_family()`, `transfer_family_admin()` and the invite functions are `security definer` because the API has no INSERT on `families`, `family_members` and `invites` and cannot write `role`. They check the caller themselves (`auth.uid()`, `is_family_admin()`), and their errors are the codes above so the app can show a matching message.

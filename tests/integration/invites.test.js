@@ -29,24 +29,22 @@ describe('invites RLS', () => {
     expect(anon.error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
   });
 
-  it('the admin creates an invite that expires within 7 days', async () => {
-    const { data, error } = await a.as.admin
+  it('nobody inserts invites directly, not even the admin', async () => {
+    const { error } = await a.as.admin
       .from('invites')
-      .insert({ family_id: a.family.id, token_hash: randomTokenHash() })
-      .select('created_at, expires_at, created_by')
-      .single();
+      .insert({ family_id: a.family.id, token_hash: randomTokenHash() });
 
-    expect(error).toBeNull();
-    expect(data.created_by).toBe(a.userIds.admin);
-    expect(new Date(data.expires_at) - new Date(data.created_at)).toBe(7 * 24 * 60 * 60 * 1000);
+    expect(error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
   });
 
-  it('an invite cannot live longer than 7 days', async () => {
-    const { error } = await a.as.admin.from('invites').insert({
-      family_id: a.family.id,
-      token_hash: randomTokenHash(),
-      expires_at: new Date(Date.now() + 8 * 24 * 60 * 60 * 1000).toISOString(),
-    });
+  it('an invite cannot live longer than 1 day', async () => {
+    const { error } = await createAdminClient()
+      .from('invites')
+      .insert({
+        family_id: a.family.id,
+        token_hash: randomTokenHash(),
+        expires_at: new Date(Date.now() + 25 * 60 * 60 * 1000).toISOString(),
+      });
 
     expect(error?.code).toBe(PG.CHECK_VIOLATION);
   });
@@ -93,32 +91,24 @@ describe('invites RLS', () => {
     expect(unrevoke.error?.code).toBe(PG.INVALID_PARAMETER_VALUE);
   });
 
-  it('a member cannot create or revoke invites', async () => {
-    const insert = await a.as.member
-      .from('invites')
-      .insert({ family_id: a.family.id, token_hash: randomTokenHash() });
+  it('a member cannot revoke invites', async () => {
     const revoke = await a.as.member
       .from('invites')
       .update({ revoked_at: new Date().toISOString() })
       .eq('id', a.invite.id)
       .select();
 
-    expect(insert.error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
     expect(revoke.error).toBeNull();
     expect(revoke.data).toEqual([]);
   });
 
-  it("an admin cannot create or revoke another family's invites", async () => {
-    const insert = await a.as.admin
-      .from('invites')
-      .insert({ family_id: b.family.id, token_hash: randomTokenHash() });
+  it("an admin cannot revoke another family's invites", async () => {
     const revoke = await a.as.admin
       .from('invites')
       .update({ revoked_at: new Date().toISOString() })
       .eq('id', b.invite.id)
       .select();
 
-    expect(insert.error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
     expect(revoke.error).toBeNull();
     expect(revoke.data).toEqual([]);
   });
