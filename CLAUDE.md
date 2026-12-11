@@ -70,6 +70,7 @@ tests/integration/    integration tests against local Supabase
 - Wrong data blocks saving, with a message that says why: an odometer lower than the car's previous record or higher than its next one (by date), a future date, a missing total or (for fuel) quantity. Unusual but possible values ask to confirm, e.g. a jump over 2,000 km since the previous record. An odometer reading or a fuel quantity can be marked approximate (shown with ≈); an out-of-order odometer then asks to confirm instead of blocking when either of the two readings is approximate.
 - The total paid is the truth. Fuel is entered as total + quantity; the pump price per unit is optional and never compared with them (discounts are almost always applied). The app shows what was really paid per unit (total ÷ quantity).
 - Fuel may be paid partly or fully with gas station bonuses (`bonus_kop`, fuel only): the total is then the money paid (may be 0) and the bonuses are stored apart. Totals count money only and show bonuses on their own line; the price per unit counts money + bonuses.
+- An expense that cost nothing (e.g. a warranty service) is marked free (`is_free`): 0 money, no bonuses, shown as "Free". Otherwise 0 money is refused (except fuel paid fully with bonuses).
 
 ## Photos and privacy
 
