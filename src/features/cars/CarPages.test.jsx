@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { routes } from '../../app/routes.jsx';
+import { fetchExpenseCategories, fetchLatestExpenses } from '../../lib/expenses/expenseApi.js';
 import { fetchMembership } from '../../lib/family/familyApi.js';
 import {
   createVehicle,
@@ -22,6 +23,10 @@ vi.mock('../../lib/family/inviteApi.js', () => ({
   createInvite: vi.fn(),
   fetchActiveInvites: vi.fn(async () => []),
   revokeInvite: vi.fn(),
+}));
+vi.mock('../../lib/expenses/expenseApi.js', () => ({
+  fetchExpenseCategories: vi.fn(),
+  fetchLatestExpenses: vi.fn(),
 }));
 vi.mock('../../lib/vehicles/vehicleApi.js', () => ({
   fetchFuelTypes: vi.fn(),
@@ -73,6 +78,8 @@ async function renderAt(path, { role = 'admin' } = {}) {
 }
 
 beforeEach(() => {
+  fetchExpenseCategories.mockResolvedValue(['fuel', 'repair', 'other']);
+  fetchLatestExpenses.mockResolvedValue([]);
   fetchFuelTypes.mockResolvedValue(FUEL_TYPES);
   fetchVehicles.mockResolvedValue([GREY, OLD]);
   createVehicle.mockResolvedValue('car-3');
@@ -125,6 +132,47 @@ describe('CarPage', () => {
     expect(screen.getByText(/Це авто в архіві/)).toBeInTheDocument();
     expect(screen.queryByText('Номер')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Редагувати' })).not.toBeInTheDocument();
+  });
+
+  it('lists the newest entry of each category, each opening for editing', async () => {
+    fetchLatestExpenses.mockResolvedValue([
+      {
+        id: 'expense-2',
+        categoryKey: 'repair',
+        expenseDate: '2026-11-20',
+        odometerKm: null,
+        amountKop: 350_000,
+        currency: 'UAH',
+      },
+      {
+        id: 'expense-1',
+        categoryKey: 'fuel',
+        expenseDate: '2026-12-05',
+        odometerKm: 120_500,
+        amountKop: 200_050,
+        currency: 'UAH',
+      },
+    ]);
+    const { container } = await renderAt('/cars/car-1', { role: 'member' });
+
+    const section = screen.getByRole('region', { name: 'Останні за категоріями' });
+    await within(section).findByRole('link', { name: /Пальне/ });
+    const links = within(section).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/expenses/expense-1/edit',
+      '/expenses/expense-2/edit',
+      '/expenses/new?car=car-1',
+    ]);
+    expect(links[0]).toHaveTextContent(/Пальне.*120\s500\sкм.*2\s000,50\s₴/);
+    expect(fetchLatestExpenses).toHaveBeenCalledWith('car-1');
+    expect(await getA11yViolations(container)).toEqual([]);
+  });
+
+  it('offers no new expense for an archived car', async () => {
+    await renderAt('/cars/car-2');
+
+    expect(await screen.findByText('Ще немає жодної витрати.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Додати витрату' })).not.toBeInTheDocument();
   });
 
   it('explains an unknown car', async () => {

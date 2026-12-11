@@ -1,10 +1,11 @@
-import { Car, House, Settings } from 'lucide-react';
+import { Car, CirclePlus, House, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
 
 import { APP_NAME } from '../../constants/app.js';
 import { ROUTES } from '../../constants/routes.js';
 import { useMembership } from '../../lib/family/useMembership.js';
+import RouteNotice from '../feedback/RouteNotice.jsx';
 import styles from './AppLayout.module.css';
 
 /**
@@ -13,12 +14,14 @@ import styles from './AppLayout.module.css';
  */
 const TABS = Object.freeze([
   { to: ROUTES.HOME, labelKey: 'nav.home', Icon: House, end: true },
+  { to: ROUTES.EXPENSE_NEW, labelKey: 'nav.add', Icon: CirclePlus, end: true },
   { to: ROUTES.CARS, labelKey: 'nav.cars', Icon: Car, end: false },
   { to: ROUTES.SETTINGS, labelKey: 'nav.settings', Icon: Settings, end: false },
 ]);
 
 /**
- * Layout of the signed-in app: a header with the family name, the page, and bottom tabs.
+ * Layout of the signed-in app: a header with the family name, a confirmation left by the previous
+ * page (e.g. "Expense saved."), the page, and bottom tabs.
  * @returns {JSX.Element} the app shell
  */
 export default function AppLayout() {
@@ -32,6 +35,7 @@ export default function AppLayout() {
         <span className={styles.family}>{membership?.family.name}</span>
       </header>
       <div className={styles.content}>
+        <RouteNotice />
         <Outlet />
       </div>
       <nav className={styles.tabs} aria-label={t('nav.label')}>

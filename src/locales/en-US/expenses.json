@@ -73,11 +73,6 @@
     "confirm": "Yes, save",
     "fix": "No, fix it"
   },
-  "latest": {
-    "title": "Latest by category",
-    "empty": "No expenses yet.",
-    "add": "Add expense"
-  },
   "errors": {
     "carArchived": "This car was archived. Choose another car.",
     "dataChanged": "The car or the family has changed. Reload the app and try again.",

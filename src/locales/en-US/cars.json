@@ -19,6 +19,11 @@
     "archived": "This car is archived. Its history stays.",
     "notFound": "This car does not exist in your family."
   },
+  "latest": {
+    "title": "Latest by category",
+    "empty": "No expenses yet.",
+    "add": "Add expense"
+  },
   "new": {
     "title": "Add car",
     "submit": "Add car",

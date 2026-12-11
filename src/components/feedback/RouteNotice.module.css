@@ -1,0 +1,12 @@
+.notice {
+  margin: var(--space-4) max(var(--space-4), (100% - var(--content-max-width)) / 2) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-weight: var(--font-weight-bold);
+}
+
+.notice:empty {
+  display: none;
+}
