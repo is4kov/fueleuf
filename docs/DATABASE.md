@@ -53,6 +53,8 @@ Every table except the lookups and `vehicle_fuel_types` has `created_at`, `creat
   - `(family_id, vehicle_id)` → `vehicles (family_id, id)`
   - `(family_id, driver_member_id)` → `family_members (family_id, id)`
   - `(vehicle_id, fuel_type)` → `vehicle_fuel_types`, so the fuel is one the car takes.
+- A fuel expense needs the odometer (check `expenses_fuel_needs_odometer`). No expense is dated after today in Kyiv: insert or a date change fails with `22023`, hint `expense_date_in_future` (trigger `expenses_date_not_future`).
+- An archived car takes no new expenses: adding one, or moving an expense onto it, fails with `22023`, hint `vehicle_archived` (trigger `expenses_need_active_vehicle`). Its existing expenses can still be edited, deleted and restored.
 - Soft delete: setting `deleted_at` stores the server's time (not the phone's) and fills `deleted_by` (trigger `set_deleted_by`); clearing it restores the entry. Deleted rows stay readable to members, and the app hides them.
 
 ## Access rules (RLS)
@@ -66,7 +68,7 @@ Every table except the lookups and `vehicle_fuel_types` has `created_at`, `creat
 | `vehicles` | Member | Admin, together with at least one fuel in the same transaction (the app uses `create_vehicle()`) | Admin: every field except `family_id` (the app uses `update_vehicle()`; archiving is a plain update of `is_archived`) | Never (archive) |
 | `vehicle_fuel_types` | Member | Admin (the app uses `create_vehicle()` / `update_vehicle()`) | n/a | Admin, unless an expense uses the fuel or it is the car's last fuel |
 | `fuel_types`, `expense_categories` | Any signed-in user | Migration only | Migration only | Migration only |
-| `expenses` | Member | Member, for any car and driver of the family | Member: every field except `id` and `family_id` | Never (soft delete) |
+| `expenses` | Member | Member, for any active (not archived) car and any driver of the family | Member: every field except `id` and `family_id`; never onto an archived car | Never (soft delete) |
 | `invites` | Admin | `create_invite()` only (admin) | Admin: revoke once (`revoked_at` is stamped with the server time and cannot be changed or cleared) | Never |
 
 Every foreign key, including the audit columns to `auth.users`, has an index. Grants are per column, so the API can never set ids of another family, roles or audit columns. `service_role` has full table access for scripts and test setup. Every policy has an integration test in [`tests/integration/`](../tests/integration/).
@@ -86,9 +88,12 @@ Every foreign key, including the audit columns to `auth.users`, has an index. Gr
 | `create_vehicle(family_id, name, make, model, year, plate, initial_odometer_km, fuel_types)` | PL/pgSQL, invoker | The admin adds a car and its fuels in one transaction; returns the car id. Text is trimmed, blank optional fields become null, the odometer defaults to 0. No fuel: `22023` with hint `vehicle_without_fuel`; unknown fuel: `22023` with hint `unknown_fuel_type`; not the admin (RLS): `42501`; blank or too long values: `23514` | `authenticated`, `service_role` |
 | `update_vehicle(vehicle_id, name, make, model, year, plate, initial_odometer_km, fuel_types)` | PL/pgSQL, invoker | The admin edits a car and sets its fuels (adds new ones, removes the rest) in one transaction. No or unknown fuel: `22023` (hints as above); not the admin or another family's car: `42501`; a removed fuel is used by an expense: `23503`, nothing changes | `authenticated`, `service_role` |
 | `check_vehicle_fuel_types(fuel_types)` | PL/pgSQL helper, invoker | Refuses an empty fuel list or an unknown key (`22023`, hint `vehicle_without_fuel` or `unknown_fuel_type`); used by the two functions above | `authenticated`, `service_role` (harmless: it only checks) |
+| `latest_expenses_by_category(vehicle_id)` | SQL, invoker | The newest non-deleted expense of each category of a car (`id`, `category_key`, `expense_date`, `odometer_km`, `amount_kop`, `currency`), for the car page; RLS shows only the caller's family | `authenticated`, `service_role` |
 | `invite_token_hash(token)` | SQL helper | SHA-256 of a token, used by the invite functions | Nobody (internal) |
 | `set_audit_columns()` | Trigger | Fills `created_*` and `updated_*` | Trigger only |
 | `set_deleted_by()` | Trigger | Stamps `deleted_at` and `deleted_by` on `expenses`, clears `deleted_by` on restore | Trigger only |
+| `check_expense_vehicle_active()` | Trigger (`expenses_need_active_vehicle`), invoker | Refuses a new expense, or one moved, onto an archived car (`22023`, hint `vehicle_archived`) | Trigger only |
+| `check_expense_date_not_future()` | Trigger (`expenses_date_not_future`), invoker | Refuses an expense dated after today in Kyiv, on insert or when the date changes (`22023`, hint `expense_date_in_future`) | Trigger only |
 | `check_family_member_update()` | Trigger | Through the API (`authenticated`) only the admin changes `is_active` on `family_members`; `accept_invite()` re-activates a returning member | Trigger only |
 | `set_invite_revoked_at()` | Trigger | Stamps `revoked_at` with the server time and makes revoking final | Trigger only |
 | `check_vehicle_has_fuel()` | Constraint trigger, `security definer`, deferred | At commit, a car that still exists must have at least one fuel (`22023`, hint `vehicle_without_fuel`); fires after a car is inserted and after a fuel is deleted. Definer, so it sees every fuel row of the car | Trigger only |

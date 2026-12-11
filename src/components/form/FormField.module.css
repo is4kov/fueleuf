@@ -12,7 +12,7 @@
   color: var(--color-text-muted);
 }
 
-.input {
+.control {
   min-height: var(--touch-target);
   padding-inline: var(--space-3);
   border: var(--border-width) solid var(--color-border);
@@ -20,7 +20,12 @@
   background: var(--color-surface);
 }
 
-.input[aria-invalid='true'] {
+textarea.control {
+  padding-block: var(--space-2);
+  resize: vertical;
+}
+
+.control[aria-invalid='true'] {
   border-color: var(--color-danger);
   border-width: 2px;
 }

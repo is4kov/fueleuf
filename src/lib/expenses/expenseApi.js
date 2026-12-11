@@ -1,0 +1,221 @@
+import { supabase } from '../supabase/client.js';
+import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
+
+/**
+ * @typedef {object} ExpenseValues - what the expense form saves
+ * @property {string} vehicleId - the car
+ * @property {string} categoryKey - category key, e.g. `fuel`, `repair`
+ * @property {string} expenseDate - ISO date, `YYYY-MM-DD`
+ * @property {number} amountKop - total paid, in kopiyky; the truth
+ * @property {number | null} odometerKm - odometer, in km
+ * @property {string | null} fuelType - fuel key; fuel expenses only
+ * @property {number | null} quantity - fuel bought, in the fuel's unit; fuel expenses only
+ * @property {number | null} pricePerUnitKop - pump price per unit, before discounts; fuel only
+ * @property {boolean | null} isFullTank - filled until the pump clicked off; fuel only
+ * @property {string | null} description - what was done
+ * @property {string} driverMemberId - member responsible for the expense
+ */
+
+/**
+ * @typedef {ExpenseValues & {
+ *   id: string,
+ *   currency: string,
+ *   driverName: string,
+ *   isDriverActive: boolean,
+ * }} Expense - a saved expense, with the driver's name for display
+ */
+
+/**
+ * @typedef {object} OdometerEntry - an expense with an odometer reading, for the order check
+ * @property {string} expenseDate - ISO date
+ * @property {number} odometerKm - odometer, in km
+ */
+
+/**
+ * @typedef {object} LatestExpense - the newest expense of one category of a car
+ * @property {string} id
+ * @property {string} categoryKey
+ * @property {string} expenseDate - ISO date
+ * @property {number | null} odometerKm
+ * @property {number} amountKop
+ * @property {string} currency
+ */
+
+const EXPENSE_COLUMNS =
+  'id, vehicle_id, category_key, expense_date, amount_kop, currency, odometer_km, fuel_type, ' +
+  'quantity, price_per_unit_kop, is_full_tank, description, driver_member_id, ' +
+  'driver:family_members!expenses_driver_fkey (display_name, is_active)';
+
+/** Maps {@link ExpenseValues} to the columns of `expenses`. */
+function toRow(values) {
+  return {
+    vehicle_id: values.vehicleId,
+    category_key: values.categoryKey,
+    expense_date: values.expenseDate,
+    amount_kop: values.amountKop,
+    odometer_km: values.odometerKm,
+    fuel_type: values.fuelType,
+    quantity: values.quantity,
+    price_per_unit_kop: values.pricePerUnitKop,
+    is_full_tank: values.isFullTank,
+    description: values.description,
+    driver_member_id: values.driverMemberId,
+  };
+}
+
+/** Maps an `expenses` row with its driver to an {@link Expense}. */
+function toExpense(row) {
+  return {
+    id: row.id,
+    vehicleId: row.vehicle_id,
+    categoryKey: row.category_key,
+    expenseDate: row.expense_date,
+    amountKop: row.amount_kop,
+    currency: row.currency,
+    odometerKm: row.odometer_km,
+    fuelType: row.fuel_type,
+    // PostgREST returns numeric as a number; Number() keeps a string from older clients safe.
+    quantity: row.quantity === null ? null : Number(row.quantity),
+    pricePerUnitKop: row.price_per_unit_kop,
+    isFullTank: row.is_full_tank,
+    description: row.description,
+    driverMemberId: row.driver_member_id,
+    driverName: row.driver.display_name,
+    isDriverActive: row.driver.is_active,
+  };
+}
+
+/**
+ * Every expense category key, in display order.
+ * @returns {Promise<string[]>}
+ */
+export async function fetchExpenseCategories() {
+  const rows = unwrap(await supabase.from('expense_categories').select('key').order('sort_order'));
+  return rows.map((row) => row.key);
+}
+
+/**
+ * One expense of the family, or null when there is no such expense or it was deleted.
+ * @param {string} expenseId - the expense
+ * @returns {Promise<Expense | null>}
+ */
+export async function fetchExpense(expenseId) {
+  const row = unwrap(
+    await supabase
+      .from('expenses')
+      .select(EXPENSE_COLUMNS)
+      .eq('id', expenseId)
+      .is('deleted_at', null)
+      .maybeSingle(),
+  );
+  return row && toExpense(row);
+}
+
+/**
+ * Adds an expense. Who added it is stamped by the database.
+ * @param {string} familyId - the family
+ * @param {ExpenseValues} values - the checked form values
+ * @returns {Promise<string>} the new expense's id
+ */
+export async function createExpense(familyId, values) {
+  const row = unwrap(
+    await supabase
+      .from('expenses')
+      .insert({ family_id: familyId, ...toRow(values) })
+      .select('id')
+      .single(),
+  );
+  return row.id;
+}
+
+/**
+ * Saves changes to an expense. Who changed it is stamped by the database.
+ * @param {string} expenseId - the expense
+ * @param {ExpenseValues} values - the checked form values
+ * @returns {Promise<void>}
+ * @throws when the change was refused, also when the expense is gone (deleted meanwhile)
+ */
+export async function updateExpense(expenseId, values) {
+  unwrapChanged(
+    await supabase
+      .from('expenses')
+      .update(toRow(values))
+      .eq('id', expenseId)
+      .is('deleted_at', null)
+      .select('id'),
+  );
+}
+
+/**
+ * Deletes an expense (soft delete): it is hidden, but stays in the database. The database stamps
+ * the time and who deleted it.
+ * @param {string} expenseId - the expense
+ * @returns {Promise<void>}
+ */
+export async function deleteExpense(expenseId) {
+  unwrapChanged(
+    await supabase
+      .from('expenses')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('id', expenseId)
+      .is('deleted_at', null)
+      .select('id'),
+  );
+}
+
+/** One odometer entry of a car on the given side of a date, closest first. */
+async function fetchOdometerNeighbor(vehicleId, date, excludeId, side) {
+  const isBefore = side === 'before';
+  let query = supabase
+    .from('expenses')
+    .select('expense_date, odometer_km')
+    .eq('vehicle_id', vehicleId)
+    .is('deleted_at', null)
+    .not('odometer_km', 'is', null);
+  query = isBefore ? query.lt('expense_date', date) : query.gt('expense_date', date);
+  if (excludeId) query = query.neq('id', excludeId);
+  const rows = unwrap(
+    await query
+      .order('expense_date', { ascending: !isBefore })
+      .order('odometer_km', { ascending: !isBefore })
+      .limit(1),
+  );
+  const [row] = rows;
+  return row ? { expenseDate: row.expense_date, odometerKm: row.odometer_km } : null;
+}
+
+/**
+ * The odometer readings of a car just before and just after a date, for the order check. Entries
+ * of the same day are left out: their order within the day is unknown. Of several entries on the
+ * nearest day, the highest reading before and the lowest after count.
+ * @param {string} vehicleId - the car
+ * @param {string} date - ISO date of the expense being saved
+ * @param {string} [excludeId] - the expense being edited, so it is not compared with itself
+ * @returns {Promise<{ previous: OdometerEntry | null, next: OdometerEntry | null }>}
+ */
+export async function fetchOdometerNeighbors(vehicleId, date, excludeId) {
+  const [previous, next] = await Promise.all([
+    fetchOdometerNeighbor(vehicleId, date, excludeId, 'before'),
+    fetchOdometerNeighbor(vehicleId, date, excludeId, 'after'),
+  ]);
+  return { previous, next };
+}
+
+/**
+ * The newest expense of each category of a car (`latest_expenses_by_category()`).
+ * @param {string} vehicleId - the car
+ * @returns {Promise<LatestExpense[]>} one per category that has an entry
+ */
+export async function fetchLatestExpenses(vehicleId) {
+  const rows = unwrap(
+    await supabase.rpc('latest_expenses_by_category', { p_vehicle_id: vehicleId }),
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    categoryKey: row.category_key,
+    expenseDate: row.expense_date,
+    odometerKm: row.odometer_km,
+    amountKop: row.amount_kop,
+    currency: row.currency,
+  }));
+}

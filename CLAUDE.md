@@ -67,8 +67,8 @@ tests/integration/    integration tests against local Supabase
 - Distance in km only.
 - Number inputs accept both `45,67` and `45.67`.
 - Records keep `created_by`, `updated_by` and timestamps; delete means soft delete. Members are deactivated, never deleted.
-- Odometer must sit between the previous and next records of the car by date; warn (never block) on suspicious values.
-- The total paid is the truth; a liters × price mismatch only shows a hint.
+- Wrong data blocks saving, with a message that says why: an odometer lower than the car's previous record or higher than its next one (by date), a future date, a missing total or (for fuel) quantity. Unusual but possible values ask to confirm, e.g. a jump over 2,000 km since the previous record.
+- The total paid is the truth. Fuel is entered as total + quantity; the pump price per unit is optional and never compared with them (discounts are almost always applied). The app shows what was really paid per unit (total ÷ quantity).
 
 ## Photos and privacy
 

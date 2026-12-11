@@ -12,6 +12,8 @@ export const ROUTES = Object.freeze({
   CAR_NEW: '/cars/new',
   CAR: '/cars/:carId',
   CAR_EDIT: '/cars/:carId/edit',
+  EXPENSE_NEW: '/expenses/new',
+  EXPENSE_EDIT: '/expenses/:expenseId/edit',
   FAMILY: '/family',
   FAMILY_INVITE: '/family/invite',
   INVITE: '/invite/:token',

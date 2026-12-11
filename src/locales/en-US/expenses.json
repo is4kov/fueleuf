@@ -1,0 +1,86 @@
+{
+  "new": {
+    "title": "Add expense",
+    "submit": "Save expense",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "noCarsAdmin": "No cars yet. Add a car first.",
+    "noCarsMember": "No cars yet. The family admin adds them.",
+    "addCar": "Add car"
+  },
+  "edit": {
+    "title": "Edit expense",
+    "submit": "Save",
+    "saving": "Saving…",
+    "back": "Back",
+    "archivedCar": "This car is archived. You can still fix this entry or delete it."
+  },
+  "delete": {
+    "title": "Delete",
+    "action": "Delete expense",
+    "question": "Delete this expense? It disappears from the history and totals.",
+    "confirm": "Delete"
+  },
+  "notFound": "This expense does not exist or was deleted.",
+  "notices": {
+    "saved": "Expense saved.",
+    "deleted": "Expense deleted."
+  },
+  "form": {
+    "choose": "Choose…",
+    "car": "Car",
+    "category": "Category",
+    "date": "Date",
+    "amount": "Total paid, ₴",
+    "amountHint": "The total from the receipt, discounts included.",
+    "fuel": "Fuel",
+    "fuelType": "Fuel type",
+    "quantity": "Quantity, {{unit}}",
+    "paidPerUnit": "You paid {{price}} per {{unit}}.",
+    "pricePerUnit": "Pump price per {{unit}}, ₴ (optional)",
+    "pricePerUnitHint": "The price on the pump, before discounts.",
+    "fullTank": "Full tank",
+    "fullTankHint": "Tick it if you filled until the pump clicked off. It is used to count consumption.",
+    "odometer": "Odometer, km",
+    "odometerOptional": "Odometer, km (optional)",
+    "odometerPrevious": "Previous entry: {{km}} on {{date}}.",
+    "driver": "Driver",
+    "driverHint": "Who was responsible for this expense.",
+    "formerMember": "{{name}} (former member)",
+    "description": "What was done (optional)",
+    "descriptionHint": "For example: oil change and filters.",
+    "errors": {
+      "carRequired": "Choose a car.",
+      "categoryRequired": "Choose a category.",
+      "dateRequired": "Choose a date.",
+      "dateInFuture": "The date can't be in the future.",
+      "amountRequired": "Enter the amount paid.",
+      "amountInvalid": "Enter an amount above 0 and up to {{max}}, for example 1250.50.",
+      "fuelTypeRequired": "Choose the fuel.",
+      "quantityRequired": "Enter how much fuel you bought.",
+      "quantityInvalid": "Enter a quantity above 0 and up to {{max}}, with at most 2 decimals, for example 45.5.",
+      "priceInvalid": "Enter a price above 0 and up to {{max}}, for example 52.99.",
+      "odometerRequired": "Enter the odometer reading.",
+      "odometerInvalid": "Enter whole kilometers, from 0 to {{maxKm}}.",
+      "odometerBelowPrevious": "The odometer can't be lower than {{km}} (entry of {{date}}).",
+      "odometerAboveNext": "The odometer can't be higher than {{km}} (entry of {{date}}).",
+      "driverRequired": "Choose the driver.",
+      "descriptionTooLong": "Too long: at most {{max}} characters.",
+      "odometerBelowStart": "The odometer can't be lower than {{km}}, the car's starting odometer."
+    },
+    "fuelPickCarFirst": "Choose a car first.",
+    "odometerStart": "The car's starting odometer: {{km}}."
+  },
+  "jump": {
+    "question": "That's {{distance}} since the previous entry on {{date}}. Is that right?",
+    "confirm": "Yes, save",
+    "fix": "No, fix it",
+    "questionFromStart": "That's {{distance}} more than the car's starting odometer. Is that right?"
+  },
+  "errors": {
+    "carArchived": "This car was archived. Choose another car.",
+    "dataChanged": "The car or the family has changed. Reload the app and try again.",
+    "notSaved": "Could not save: the expense was deleted, or you are no longer in the family.",
+    "dateInFuture": "The date can't be in the future. Check the date and try again."
+  }
+}

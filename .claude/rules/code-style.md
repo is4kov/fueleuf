@@ -49,7 +49,7 @@ You are a professional full-stack developer (React + PostgreSQL/Supabase). Write
 
 - Essential values live in named constants, never as magic numbers or strings in the code:
   - routes and paths: `src/constants/routes.js`
-  - business numbers and limits (e.g. invite link lifetime, odometer jump warning in km, mismatch tolerance in kopiyky): `src/constants/limits.js`
+  - business numbers and limits (e.g. invite link lifetime, odometer jump confirmation in km, highest amount): `src/constants/limits.js`
   - storage keys, query keys, table names, enum keys (categories, fuel types): `src/constants/`
 - Constants are `UPPER_SNAKE_CASE`, exported, grouped by subject, frozen objects where it fits (`Object.freeze`).
 - User-visible text is not a constant: it goes in the locale files (see [i18n.md](i18n.md)). The brand name `APP_NAME` is the one exception.

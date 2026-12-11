@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  EMPTY_EXPENSE_VALUES,
+  expenseSchema,
+  findExpenseErrors,
+  toExpenseFormValues,
+  toExpenseValues,
+} from './expenseSchema.js';
+
+const TODAY = '2026-12-11';
+
+/** A valid fuel entry, as typed. */
+const fuel = {
+  ...EMPTY_EXPENSE_VALUES,
+  vehicleId: 'car-1',
+  categoryKey: 'fuel',
+  expenseDate: '2026-12-05',
+  amount: '2 000,50',
+  odometerKm: '120 500',
+  driverMemberId: 'member-1',
+  fuelType: 'lpg',
+  quantity: '45,5',
+  isFullTank: true,
+};
+
+/** A valid repair, as typed. */
+const repair = {
+  ...EMPTY_EXPENSE_VALUES,
+  vehicleId: 'car-1',
+  categoryKey: 'repair',
+  expenseDate: TODAY,
+  amount: '3500',
+  driverMemberId: 'member-1',
+  description: '  Brake pads ',
+};
+
+/** The message keys found for the given form, by field. */
+const errorsOf = (form) => Object.fromEntries(findExpenseErrors(form, TODAY));
+
+describe('findExpenseErrors', () => {
+  it('accepts valid fuel and repair entries', () => {
+    expect(errorsOf(fuel)).toEqual({});
+    expect(errorsOf(repair)).toEqual({});
+  });
+
+  it('asks for every required field of an empty form', () => {
+    expect(errorsOf(EMPTY_EXPENSE_VALUES)).toEqual({
+      vehicleId: 'form.errors.carRequired',
+      categoryKey: 'form.errors.categoryRequired',
+      expenseDate: 'form.errors.dateRequired',
+      amount: 'form.errors.amountRequired',
+      driverMemberId: 'form.errors.driverRequired',
+    });
+  });
+
+  it('allows today and past dates, never future ones', () => {
+    expect(errorsOf({ ...repair, expenseDate: '2020-01-31' })).toEqual({});
+    expect(errorsOf({ ...repair, expenseDate: '2026-12-12' })).toEqual({
+      expenseDate: 'form.errors.dateInFuture',
+    });
+  });
+
+  it.each(['0', '0,00', 'abc', '-5', '12,345', '1000000'])('refuses the amount %j', (amount) => {
+    expect(errorsOf({ ...repair, amount })).toEqual({ amount: 'form.errors.amountInvalid' });
+  });
+
+  it('accepts amounts with a comma or a dot and group spaces', () => {
+    for (const amount of ['1250,50', '1250.50', '1 250,5', '999999,99', '0,01']) {
+      expect(errorsOf({ ...repair, amount })).toEqual({});
+    }
+  });
+
+  it('needs the fuel type, quantity and odometer for fuel', () => {
+    expect(errorsOf({ ...fuel, fuelType: '', quantity: '', odometerKm: '' })).toEqual({
+      fuelType: 'form.errors.fuelTypeRequired',
+      quantity: 'form.errors.quantityRequired',
+      odometerKm: 'form.errors.odometerRequired',
+    });
+  });
+
+  it.each(['0', '1000', '45,555', 'many'])('refuses the quantity %j', (quantity) => {
+    expect(errorsOf({ ...fuel, quantity })).toEqual({ quantity: 'form.errors.quantityInvalid' });
+  });
+
+  it('takes the pump price as optional, but checks it when given', () => {
+    expect(errorsOf({ ...fuel, pricePerUnit: '52,99' })).toEqual({});
+    expect(errorsOf({ ...fuel, pricePerUnit: '0' })).toEqual({
+      pricePerUnit: 'form.errors.priceInvalid',
+    });
+    expect(errorsOf({ ...fuel, pricePerUnit: '1000' })).toEqual({
+      pricePerUnit: 'form.errors.priceInvalid',
+    });
+  });
+
+  it('keeps the odometer optional outside fuel, but checks it when given', () => {
+    expect(errorsOf({ ...repair, odometerKm: '' })).toEqual({});
+    expect(errorsOf({ ...repair, odometerKm: '0' })).toEqual({});
+    for (const odometerKm of ['12,5', '-1', '10000000', 'km']) {
+      expect(errorsOf({ ...repair, odometerKm })).toEqual({
+        odometerKm: 'form.errors.odometerInvalid',
+      });
+    }
+  });
+
+  it('ignores fuel fields outside fuel', () => {
+    expect(errorsOf({ ...repair, quantity: 'junk', pricePerUnit: 'junk' })).toEqual({});
+  });
+
+  it('limits the description to 500 characters', () => {
+    expect(errorsOf({ ...repair, description: 'a'.repeat(500) })).toEqual({});
+    expect(errorsOf({ ...repair, description: 'a'.repeat(501) })).toEqual({
+      description: 'form.errors.descriptionTooLong',
+    });
+  });
+});
+
+describe('toExpenseValues', () => {
+  it('converts a fuel entry', () => {
+    expect(toExpenseValues({ ...fuel, pricePerUnit: '52,99' })).toEqual({
+      vehicleId: 'car-1',
+      categoryKey: 'fuel',
+      expenseDate: '2026-12-05',
+      amountKop: 200_050,
+      odometerKm: 120_500,
+      fuelType: 'lpg',
+      quantity: 45.5,
+      pricePerUnitKop: 5_299,
+      isFullTank: true,
+      description: null,
+      driverMemberId: 'member-1',
+    });
+  });
+
+  it('drops fuel fields outside fuel and trims the description', () => {
+    expect(
+      toExpenseValues({ ...repair, fuelType: 'lpg', quantity: '10', isFullTank: true }),
+    ).toMatchObject({
+      odometerKm: null,
+      fuelType: null,
+      quantity: null,
+      pricePerUnitKop: null,
+      isFullTank: null,
+      description: 'Brake pads',
+    });
+  });
+});
+
+describe('expenseSchema', () => {
+  it('reports errors on their fields with locale keys', () => {
+    const result = expenseSchema.safeParse({ ...fuel, quantity: '' });
+
+    expect(result.success).toBe(false);
+    expect(result.error.issues).toEqual([
+      expect.objectContaining({ path: ['quantity'], message: 'form.errors.quantityRequired' }),
+    ]);
+  });
+
+  it('outputs the values to save', () => {
+    expect(expenseSchema.parse(repair)).toMatchObject({
+      amountKop: 350_000,
+      categoryKey: 'repair',
+    });
+  });
+});
+
+describe('toExpenseFormValues', () => {
+  it('writes saved values as form text in the language', () => {
+    const saved = toExpenseValues({ ...fuel, pricePerUnit: '52,99' });
+
+    expect(toExpenseFormValues(saved, 'uk-UA')).toEqual({
+      vehicleId: 'car-1',
+      categoryKey: 'fuel',
+      expenseDate: '2026-12-05',
+      amount: '2000,50',
+      odometerKm: '120500',
+      driverMemberId: 'member-1',
+      fuelType: 'lpg',
+      quantity: '45,5',
+      pricePerUnit: '52,99',
+      isFullTank: true,
+    });
+    expect(toExpenseFormValues(saved, 'en-US')).toMatchObject({
+      amount: '2000.50',
+      quantity: '45.5',
+    });
+  });
+
+  it('fills only what a partial draft knows', () => {
+    expect(toExpenseFormValues({ amountKop: 125_000, quantity: 25 }, 'uk-UA')).toEqual({
+      amount: '1250',
+      quantity: '25',
+    });
+  });
+});

@@ -1,0 +1,360 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+
+import Button from '../../components/button/Button.jsx';
+import CheckboxField from '../../components/form/CheckboxField.jsx';
+import ChoiceFieldset from '../../components/form/ChoiceFieldset.jsx';
+import FormAlert from '../../components/form/FormAlert.jsx';
+import SelectField from '../../components/form/SelectField.jsx';
+import TextAreaField from '../../components/form/TextAreaField.jsx';
+import TextField from '../../components/form/TextField.jsx';
+import { DEFAULT_CURRENCY, EXPENSE_CATEGORY_KEYS } from '../../constants/expenses.js';
+import { NAMESPACES } from '../../constants/i18n.js';
+import {
+  EXPENSE_AMOUNT_MAX_KOP,
+  EXPENSE_DESCRIPTION_MAX_LENGTH,
+  FUEL_PRICE_PER_UNIT_MAX_KOP,
+  FUEL_QUANTITY_FRACTION_DIGITS,
+  FUEL_QUANTITY_MAX,
+  ODOMETER_MAX_KM,
+} from '../../constants/limits.js';
+import { todayIsoDate } from '../../lib/date/isoDate.js';
+import { odometerNeighborsQuery, useOdometerNeighbors } from '../../lib/expenses/useExpenses.js';
+import { formatDate } from '../../lib/format/formatDate.js';
+import { formatKm } from '../../lib/format/formatKm.js';
+import { formatMoney } from '../../lib/format/formatMoney.js';
+import { parseDecimal, parseMinorUnits } from '../../lib/number/decimal.js';
+import styles from './ExpenseForm.module.css';
+import { expenseSchema } from './expenseSchema.js';
+import { checkOdometer, ODOMETER_ISSUES, paidPerUnitKop } from './odometerCheck.js';
+
+/** Unit shown before a fuel is picked. */
+const DEFAULT_FUEL_UNIT = 'l';
+
+/** Error type of an odometer that does not fit the car's other entries; its message is ready text. */
+const ODOMETER_ORDER_ERROR = 'odometerOrder';
+
+/** Locale keys of the odometer issues that block saving. */
+const BLOCKING_ODOMETER_KEYS = Object.freeze({
+  [ODOMETER_ISSUES.BELOW_PREVIOUS]: 'form.errors.odometerBelowPrevious',
+  [ODOMETER_ISSUES.ABOVE_NEXT]: 'form.errors.odometerAboveNext',
+});
+
+/**
+ * The expense form for adding and editing. The fuel fields show for the fuel category only. Values
+ * are checked by `expenseSchema`; on save, the odometer is also checked against the car's entries
+ * just before and after the date: out of order blocks, a jump over 2,000 km asks to confirm.
+ * @param {object} props
+ * @param {string} props.familyId - the family
+ * @param {import('../../lib/vehicles/vehicleApi.js').Vehicle[]} props.vehicles - cars to offer
+ * @param {string[]} props.categories - category keys, in order
+ * @param {import('../../lib/vehicles/vehicleApi.js').FuelType[]} props.fuelTypes - every fuel, for units
+ * @param {Array<{ value: string, label: string }>} props.drivers - members to offer as the driver
+ * @param {import('./expenseSchema.js').ExpenseFormValues} props.defaultValues - starting values
+ * @param {string} [props.expenseId] - the expense being edited, left out of the odometer check
+ * @param {string} props.submitLabel - text of the save button (translated)
+ * @param {string} props.pendingLabel - text of the save button while saving (translated)
+ * @param {boolean} props.isPending - the expense is being saved
+ * @param {string} [props.error] - why saving failed (translated)
+ * @param {(values: import('../../lib/expenses/expenseApi.js').ExpenseValues) => void} props.onSubmit
+ *   - called with the checked values
+ * @returns {JSX.Element} the form
+ */
+export default function ExpenseForm({
+  familyId,
+  vehicles,
+  categories,
+  fuelTypes,
+  drivers,
+  defaultValues,
+  expenseId,
+  submitLabel,
+  pendingLabel,
+  isPending,
+  error,
+  onSubmit,
+}) {
+  const { t, i18n } = useTranslation(NAMESPACES.EXPENSES);
+  const language = i18n.resolvedLanguage;
+  const queryClient = useQueryClient();
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    setError,
+    setFocus,
+    formState: { errors, isSubmitting },
+  } = useForm({ resolver: zodResolver(expenseSchema), defaultValues });
+  const [vehicleId, categoryKey, expenseDate, fuelType, amount, quantity, odometerKm] = useWatch({
+    control,
+    name: [
+      'vehicleId',
+      'categoryKey',
+      'expenseDate',
+      'fuelType',
+      'amount',
+      'quantity',
+      'odometerKm',
+    ],
+  });
+  /** A jump the user is asked to confirm, with the inputs it was found for. */
+  const [jump, setJump] = useState(null);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const jumpRef = useRef(null);
+
+  const isFuel = categoryKey === EXPENSE_CATEGORY_KEYS.FUEL;
+  const vehicle = vehicles.find((car) => car.id === vehicleId);
+  const carFuels = vehicle?.fuelTypes ?? [];
+  const startKm = vehicle?.initialOdometerKm ?? 0;
+  const carFuelsKey = carFuels.join(',');
+  const unitKey =
+    fuelTypes.find((fuel) => fuel.key === (fuelType || carFuels[0]))?.unit ?? DEFAULT_FUEL_UNIT;
+  const unit = t(`common:fuelUnits.${unitKey}`);
+  const paidKop = paidPerUnitKop(
+    parseMinorUnits(amount),
+    parseDecimal(quantity, FUEL_QUANTITY_FRACTION_DIGITS),
+  );
+  const neighbors = useOdometerNeighbors(familyId, vehicleId, expenseDate, expenseId);
+  const previous = neighbors.data?.previous;
+  const isJumpCurrent =
+    jump?.odometerKm === odometerKm &&
+    jump.vehicleId === vehicleId &&
+    jump.expenseDate === expenseDate;
+
+  // A car with one fuel gets it picked; a fuel the newly picked car does not take is cleared.
+  useEffect(() => {
+    const fuels = carFuelsKey ? carFuelsKey.split(',') : [];
+    if (fuels.length === 1) setValue('fuelType', fuels[0]);
+    else if (!fuels.includes(fuelType)) setValue('fuelType', '');
+    // Runs when the car changes, not on every fuel pick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carFuelsKey, setValue]);
+
+  useEffect(() => {
+    if (isJumpCurrent) jumpRef.current?.focus();
+  }, [isJumpCurrent]);
+
+  /** Message parameters of each field's errors (limits shown in the user's language). */
+  const errorParams = {
+    amount: { max: formatMoney(EXPENSE_AMOUNT_MAX_KOP, DEFAULT_CURRENCY, language) },
+    quantity: { max: new Intl.NumberFormat(language).format(FUEL_QUANTITY_MAX) },
+    pricePerUnit: { max: formatMoney(FUEL_PRICE_PER_UNIT_MAX_KOP, DEFAULT_CURRENCY, language) },
+    odometerKm: { maxKm: formatKm(ODOMETER_MAX_KM, language) },
+    description: { max: EXPENSE_DESCRIPTION_MAX_LENGTH },
+  };
+
+  /** Translated message of a field's error. */
+  const fieldError = (name) => {
+    const fieldErrorValue = errors[name];
+    if (!fieldErrorValue) return undefined;
+    if (fieldErrorValue.type === ODOMETER_ORDER_ERROR) return fieldErrorValue.message;
+    return t(fieldErrorValue.message, errorParams[name]);
+  };
+
+  /**
+   * Message key of a blocking odometer issue. An entry without a date is the car's starting
+   * odometer, which has its own wording.
+   */
+  const blockingKey = ({ issue, entry }) =>
+    entry.expenseDate === null ? 'form.errors.odometerBelowStart' : BLOCKING_ODOMETER_KEYS[issue];
+
+  /** Describes another entry of the car for a message: its reading and date. */
+  const entryParams = (entry) => ({
+    km: formatKm(entry.odometerKm, language),
+    date: entry.expenseDate && formatDate(entry.expenseDate, language),
+  });
+
+  /** Checks the odometer against the car's other entries, then saves (or asks about a jump). */
+  const checkAndSave = async (values) => {
+    setCheckFailed(false);
+    if (values.odometerKm !== null) {
+      let around;
+      try {
+        around = await queryClient.fetchQuery({
+          ...odometerNeighborsQuery(familyId, values.vehicleId, values.expenseDate, expenseId),
+          staleTime: 0,
+        });
+      } catch {
+        setCheckFailed(true);
+        return;
+      }
+      const found = checkOdometer(values.odometerKm, around, startKm);
+      if (found && BLOCKING_ODOMETER_KEYS[found.issue]) {
+        setError(
+          'odometerKm',
+          {
+            type: ODOMETER_ORDER_ERROR,
+            message: t(blockingKey(found), entryParams(found.entry)),
+          },
+          { shouldFocus: true },
+        );
+        return;
+      }
+      if (found?.issue === ODOMETER_ISSUES.BIG_JUMP && !isJumpCurrent) {
+        setJump({
+          odometerKm,
+          vehicleId,
+          expenseDate,
+          distanceKm: found.distanceKm,
+          entry: found.entry,
+        });
+        return;
+      }
+    }
+    setJump(null);
+    onSubmit(values);
+  };
+
+  const submit = handleSubmit(checkAndSave);
+
+  return (
+    <form className={styles.form} noValidate onSubmit={submit}>
+      <SelectField
+        label={t('form.car')}
+        placeholder={t('form.choose')}
+        options={vehicles.map((vehicle) => ({ value: vehicle.id, label: vehicle.name }))}
+        error={fieldError('vehicleId')}
+        {...register('vehicleId')}
+      />
+      <SelectField
+        label={t('form.category')}
+        placeholder={t('form.choose')}
+        options={categories.map((key) => ({
+          value: key,
+          label: t(`common:expenseCategories.${key}`),
+        }))}
+        error={fieldError('categoryKey')}
+        {...register('categoryKey')}
+      />
+      <TextField
+        label={t('form.date')}
+        type="date"
+        max={todayIsoDate()}
+        error={fieldError('expenseDate')}
+        {...register('expenseDate')}
+      />
+      <TextField
+        label={t('form.amount')}
+        hint={t('form.amountHint')}
+        inputMode="decimal"
+        autoComplete="off"
+        error={fieldError('amount')}
+        {...register('amount')}
+      />
+
+      {isFuel && (
+        <>
+          {carFuels.length > 0 ? (
+            <ChoiceFieldset
+              legend={t('form.fuelType')}
+              type="radio"
+              options={carFuels.map((key) => ({ value: key, label: t(`common:fuelTypes.${key}`) }))}
+              error={fieldError('fuelType')}
+              {...register('fuelType')}
+            />
+          ) : (
+            <p className={styles.info}>{t('form.fuelPickCarFirst')}</p>
+          )}
+          <div className={styles.group}>
+            <TextField
+              label={t('form.quantity', { unit })}
+              inputMode="decimal"
+              autoComplete="off"
+              error={fieldError('quantity')}
+              {...register('quantity')}
+            />
+            {/* Always present while fuel is shown, so screen readers announce the price as it changes. */}
+            <p className={styles.info} role="status">
+              {paidKop !== null &&
+                t('form.paidPerUnit', {
+                  price: formatMoney(paidKop, DEFAULT_CURRENCY, language),
+                  unit,
+                })}
+            </p>
+          </div>
+          <TextField
+            label={t('form.pricePerUnit', { unit })}
+            hint={t('form.pricePerUnitHint')}
+            inputMode="decimal"
+            autoComplete="off"
+            error={fieldError('pricePerUnit')}
+            {...register('pricePerUnit')}
+          />
+          <CheckboxField
+            label={t('form.fullTank')}
+            hint={t('form.fullTankHint')}
+            {...register('isFullTank')}
+          />
+        </>
+      )}
+
+      <TextField
+        label={t(isFuel ? 'form.odometer' : 'form.odometerOptional')}
+        hint={
+          previous
+            ? t('form.odometerPrevious', entryParams(previous))
+            : startKm > 0
+              ? t('form.odometerStart', { km: formatKm(startKm, language) })
+              : undefined
+        }
+        inputMode="numeric"
+        autoComplete="off"
+        error={fieldError('odometerKm')}
+        {...register('odometerKm')}
+      />
+      <SelectField
+        label={t('form.driver')}
+        hint={t('form.driverHint')}
+        placeholder={t('form.choose')}
+        options={drivers}
+        error={fieldError('driverMemberId')}
+        {...register('driverMemberId')}
+      />
+      <TextAreaField
+        label={t('form.description')}
+        hint={t('form.descriptionHint')}
+        maxLength={EXPENSE_DESCRIPTION_MAX_LENGTH}
+        error={fieldError('description')}
+        {...register('description')}
+      />
+
+      {isJumpCurrent && (
+        <div className={styles.confirm}>
+          <p ref={jumpRef} tabIndex={-1}>
+            {jump.entry.expenseDate === null
+              ? t('jump.questionFromStart', { distance: formatKm(jump.distanceKm, language) })
+              : t('jump.question', {
+                  distance: formatKm(jump.distanceKm, language),
+                  date: formatDate(jump.entry.expenseDate, language),
+                })}
+          </p>
+          <div className={styles.actions}>
+            <Button disabled={isPending || isSubmitting} onClick={handleSubmit(onSubmit)}>
+              {t('jump.confirm')}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setJump(null);
+                setFocus('odometerKm');
+              }}
+            >
+              {t('jump.fix')}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <FormAlert>{error ?? (checkFailed ? t('common:errors.saveFailed') : undefined)}</FormAlert>
+      {!isJumpCurrent && (
+        <Button type="submit" disabled={isPending || isSubmitting}>
+          {isPending ? pendingLabel : submitLabel}
+        </Button>
+      )}
+    </form>
+  );
+}

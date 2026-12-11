@@ -12,4 +12,21 @@ export const QUERY_KEYS = Object.freeze({
   fuelTypes: () => ['fuelTypes'],
   /** Cars of a family, archived ones included. */
   vehicles: (familyId) => ['vehicles', familyId],
+  /** Expense category keys. */
+  expenseCategories: () => ['expenseCategories'],
+  /** Root of every expense query of a family: invalidate it after an expense changes. */
+  expenses: (familyId) => ['expenses', familyId],
+  /** One expense. */
+  expense: (familyId, expenseId) => ['expenses', familyId, 'one', expenseId],
+  /** The odometer entries of a car just before and after a date, leaving one expense out. */
+  odometerNeighbors: (familyId, vehicleId, date, excludeId) => [
+    'expenses',
+    familyId,
+    'odometerNeighbors',
+    vehicleId,
+    date,
+    excludeId ?? null,
+  ],
+  /** The latest expense of each category of a car. */
+  latestExpenses: (familyId, vehicleId) => ['expenses', familyId, 'latest', vehicleId],
 });

@@ -11,6 +11,7 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ### Added
 
+- Expenses: any member adds, edits and deletes an expense (fuel, maintenance, repair, parts, wash, parking, insurance, taxes, other) for any active car, with date, total, odometer, driver and a note; fuel entries take the fuel of the car, quantity, an optional pump price and a full-tank tick, and show the price really paid per liter. Numbers take a comma or a dot. An odometer out of order with the car's other entries is refused, a jump over 2,000 km asks to confirm, and archived cars take no new entries. New Add tab; each car page shows the newest entry of each category (#10).
 - Cars: the admin adds and edits the family's cars (name, make, model, year, plate, starting odometer) with one or more fuels (petrol, diesel, LPG, CNG, electric), so a bi-fuel petrol + LPG car is one car; sold cars are archived with their history and kept in a collapsed "Archived" section; every member sees the cars in the new Cars tab. Onboarding gets a skippable "first car" step before the invite step (#9).
 - Invite by link: the admin creates a single-use link that works for 1 day, sends it through the phone's share sheet (or copies it) and can revoke it; the invited person signs in, enters their name and joins the family. Onboarding goes on to the invite step after the family is created (#8).
 - The admin removes (deactivates) members on the Family page; their records stay, and a new invite brings them back on their old member row (#8).

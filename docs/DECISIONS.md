@@ -19,6 +19,8 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 | Currency and units | UAH and km only; amounts stored as integer kopiyky + currency code | More currencies need no data migration |
 | Backups | CSV export in the app for now; after the MVP, a daily encrypted `pg_dump` in a separate private repo (#18), never in this repo | Free plan has no automatic backups; artifacts of a public repo can be downloaded by anyone signed in to GitHub |
 | No Cloudflare | Not used | Fewest accounts |
+| Expense checks ★ | Wrong data blocks saving (odometer out of order with the car's other records, future date, missing total or fuel quantity, odometer missing on fuel); a jump over 2,000 km asks to confirm. Fuel = total paid + quantity; the pump price is optional and never compared, no mismatch hint; the app shows total ÷ quantity. All 9 categories in a drop-down. Full-tank tick box, off by default | A "save anyway" lets wrong data in; Ukrainian fuel receipts almost always carry a discount, so liters × price never matches the total |
+| Expense form pre-fill | The new expense page takes a `draft` of known values in the navigation state; the photo screen (#13) will fill the same form | One form for typed and recognized entries, no feature flag |
 
 ## Tooling
 
@@ -70,3 +72,4 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 - 2026-12-10: Sign-in details (code in the subject, 10-minute expiry, paste-friendly field), one family per person, route guards; TanStack Query, React Hook Form + Zod and Lucide installed with their first use; Supabase URL and publishable key come from repository variables in the deploy workflow; bundle size budget checked in CI; sign-in abuse risk noted (#7).
 - 2026-12-11: Invite links: 1 day, one person per link via a `max_uses` limit kept as data; Android "Open in Chrome" carries the `#` route as `?route=` (#8).
 - 2026-12-11: Cars and fuels: admin-only car management, car + fuels saved in one call, fuel units as data, archived cars in a collapsed section, skippable first-car step in onboarding (#9).
+- 2026-12-11: Expenses: wrong data blocks (no "save anyway"), 2,000 km jump confirmation, total + quantity for fuel without a mismatch hint, archived cars take no new expenses, form pre-fill through a `draft` (#10).

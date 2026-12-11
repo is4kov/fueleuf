@@ -1,0 +1,189 @@
+import { z } from 'zod';
+
+import { EXPENSE_CATEGORY_KEYS } from '../../constants/expenses.js';
+import {
+  EXPENSE_AMOUNT_MAX_KOP,
+  EXPENSE_DESCRIPTION_MAX_LENGTH,
+  FUEL_PRICE_PER_UNIT_MAX_KOP,
+  FUEL_QUANTITY_FRACTION_DIGITS,
+  FUEL_QUANTITY_MAX,
+  ODOMETER_MAX_KM,
+} from '../../constants/limits.js';
+import { todayIsoDate } from '../../lib/date/isoDate.js';
+import {
+  decimalToInput,
+  minorUnitsToInput,
+  parseDecimal,
+  parseMinorUnits,
+} from '../../lib/number/decimal.js';
+
+/**
+ * @typedef {object} ExpenseFormValues - what the form holds: text as typed, before checking
+ * @property {string} vehicleId
+ * @property {string} categoryKey
+ * @property {string} expenseDate - `YYYY-MM-DD` from the date picker
+ * @property {string} amount - total paid, e.g. "1250,50"
+ * @property {string} odometerKm - e.g. "120 500"
+ * @property {string} driverMemberId
+ * @property {string} description
+ * @property {string} fuelType
+ * @property {string} quantity - e.g. "45,5"
+ * @property {string} pricePerUnit - pump price, e.g. "52,99"
+ * @property {boolean} isFullTank
+ */
+
+/** An empty form. */
+export const EMPTY_EXPENSE_VALUES = Object.freeze({
+  vehicleId: '',
+  categoryKey: '',
+  expenseDate: '',
+  amount: '',
+  odometerKm: '',
+  driverMemberId: '',
+  description: '',
+  fuelType: '',
+  quantity: '',
+  pricePerUnit: '',
+  isFullTank: false,
+});
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Reads a typed whole number of km ("120 500"); null when blank, NaN when not such a number. */
+function parseKm(text) {
+  const value = text.replace(/\s/g, '');
+  if (value === '') return null;
+  return /^\d+$/.test(value) ? Number(value) : NaN;
+}
+
+/** True when `value` is a number in (0, max]. */
+const isPositiveUpTo = (value, max) => Number.isFinite(value) && value > 0 && value <= max;
+
+/**
+ * Finds what is wrong with the form, field by field. Pure, so every rule is unit-tested.
+ * The odometer order against other entries needs the database: see `checkOdometer`.
+ * Messages are `expenses` locale keys.
+ * @param {ExpenseFormValues} form - the typed values
+ * @param {string} [today] - today's ISO date (for tests)
+ * @returns {Array<[keyof ExpenseFormValues, string]>} field and message key, in form order
+ */
+export function findExpenseErrors(form, today = todayIsoDate()) {
+  const errors = [];
+  const isFuel = form.categoryKey === EXPENSE_CATEGORY_KEYS.FUEL;
+
+  if (!form.vehicleId) errors.push(['vehicleId', 'form.errors.carRequired']);
+  if (!form.categoryKey) errors.push(['categoryKey', 'form.errors.categoryRequired']);
+
+  if (!ISO_DATE.test(form.expenseDate)) errors.push(['expenseDate', 'form.errors.dateRequired']);
+  else if (form.expenseDate > today) errors.push(['expenseDate', 'form.errors.dateInFuture']);
+
+  const amountKop = parseMinorUnits(form.amount);
+  if (amountKop === null) errors.push(['amount', 'form.errors.amountRequired']);
+  else if (!isPositiveUpTo(amountKop, EXPENSE_AMOUNT_MAX_KOP))
+    errors.push(['amount', 'form.errors.amountInvalid']);
+
+  if (isFuel) {
+    if (!form.fuelType) errors.push(['fuelType', 'form.errors.fuelTypeRequired']);
+
+    const quantity = parseDecimal(form.quantity, FUEL_QUANTITY_FRACTION_DIGITS);
+    if (quantity === null) errors.push(['quantity', 'form.errors.quantityRequired']);
+    else if (!isPositiveUpTo(quantity, FUEL_QUANTITY_MAX))
+      errors.push(['quantity', 'form.errors.quantityInvalid']);
+
+    const priceKop = parseMinorUnits(form.pricePerUnit);
+    if (priceKop !== null && !isPositiveUpTo(priceKop, FUEL_PRICE_PER_UNIT_MAX_KOP))
+      errors.push(['pricePerUnit', 'form.errors.priceInvalid']);
+  }
+
+  const odometerKm = parseKm(form.odometerKm);
+  if (odometerKm === null) {
+    if (isFuel) errors.push(['odometerKm', 'form.errors.odometerRequired']);
+  } else if (!(odometerKm >= 0 && odometerKm <= ODOMETER_MAX_KM)) {
+    errors.push(['odometerKm', 'form.errors.odometerInvalid']);
+  }
+
+  if (!form.driverMemberId) errors.push(['driverMemberId', 'form.errors.driverRequired']);
+  if (form.description.trim().length > EXPENSE_DESCRIPTION_MAX_LENGTH)
+    errors.push(['description', 'form.errors.descriptionTooLong']);
+
+  return errors;
+}
+
+/**
+ * Turns checked form values into what is saved. Fuel fields are kept only for fuel expenses
+ * (the database refuses them elsewhere).
+ * @param {ExpenseFormValues} form - values that passed {@link findExpenseErrors}
+ * @returns {import('../../lib/expenses/expenseApi.js').ExpenseValues}
+ */
+export function toExpenseValues(form) {
+  const isFuel = form.categoryKey === EXPENSE_CATEGORY_KEYS.FUEL;
+  const description = form.description.trim();
+  return {
+    vehicleId: form.vehicleId,
+    categoryKey: form.categoryKey,
+    expenseDate: form.expenseDate,
+    amountKop: parseMinorUnits(form.amount),
+    odometerKm: parseKm(form.odometerKm),
+    fuelType: isFuel ? form.fuelType : null,
+    quantity: isFuel ? parseDecimal(form.quantity, FUEL_QUANTITY_FRACTION_DIGITS) : null,
+    pricePerUnitKop: isFuel ? parseMinorUnits(form.pricePerUnit) : null,
+    isFullTank: isFuel ? form.isFullTank : null,
+    description: description === '' ? null : description,
+    driverMemberId: form.driverMemberId,
+  };
+}
+
+/**
+ * The expense form's schema: {@link findExpenseErrors} for the checks, {@link toExpenseValues}
+ * for the output. The rules live in those pure functions; Zod only connects them to the form.
+ */
+export const expenseSchema = z
+  .object({
+    vehicleId: z.string(),
+    categoryKey: z.string(),
+    expenseDate: z.string(),
+    amount: z.string(),
+    odometerKm: z.string(),
+    driverMemberId: z.string(),
+    description: z.string(),
+    fuelType: z.string(),
+    quantity: z.string(),
+    pricePerUnit: z.string(),
+    isFullTank: z.boolean(),
+  })
+  .superRefine((form, ctx) => {
+    for (const [path, message] of findExpenseErrors(form)) {
+      ctx.addIssue({ code: 'custom', path: [path], message });
+    }
+  })
+  .transform(toExpenseValues);
+
+/**
+ * Turns saved (or recognized, later from a photo) values into form text in the language's style.
+ * Missing values stay empty, so a partial draft pre-fills only what it knows.
+ * @param {Partial<import('../../lib/expenses/expenseApi.js').ExpenseValues>} values - the values
+ * @param {string} language - locale, e.g. `uk-UA`
+ * @returns {Partial<ExpenseFormValues>} form values for the fields the draft has
+ */
+export function toExpenseFormValues(values, language) {
+  const form = {};
+  const has = (key) => values[key] !== undefined && values[key] !== null;
+  for (const key of [
+    'vehicleId',
+    'categoryKey',
+    'expenseDate',
+    'driverMemberId',
+    'description',
+    'fuelType',
+  ]) {
+    if (has(key)) form[key] = values[key];
+  }
+  if (has('amountKop')) form.amount = minorUnitsToInput(values.amountKop, language);
+  if (has('odometerKm')) form.odometerKm = String(values.odometerKm);
+  if (has('quantity'))
+    form.quantity = decimalToInput(values.quantity, language, 0, FUEL_QUANTITY_FRACTION_DIGITS);
+  if (has('pricePerUnitKop'))
+    form.pricePerUnit = minorUnitsToInput(values.pricePerUnitKop, language);
+  if (has('isFullTank')) form.isFullTank = values.isFullTank;
+  return form;
+}

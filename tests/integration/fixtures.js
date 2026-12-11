@@ -115,6 +115,7 @@ export async function createFamily(label) {
         vehicle_id: vehicle.id,
         category_key: 'fuel',
         amount_kop: 150_000,
+        odometer_km: 100_400,
         fuel_type: 'lpg',
         quantity: 40,
         price_per_unit_kop: 3_750,

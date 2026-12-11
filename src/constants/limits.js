@@ -26,3 +26,21 @@ export const VEHICLE_YEAR_MIN = 1900;
 
 /** Highest odometer reading the forms accept, in km (7 digits, like a real odometer). */
 export const ODOMETER_MAX_KM = 9_999_999;
+
+/** Highest total of one expense the form accepts, in kopiyky (999 999,99 ₴): catches typos. */
+export const EXPENSE_AMOUNT_MAX_KOP = 99_999_999;
+
+/** Most fuel one entry can hold, in its unit (l, m³, kWh): more than any car tank, catches typos. */
+export const FUEL_QUANTITY_MAX = 999.99;
+
+/** Digits after the point in a fuel quantity (`expenses.quantity` is numeric(7, 2)). */
+export const FUEL_QUANTITY_FRACTION_DIGITS = 2;
+
+/** Highest pump price per unit the form accepts, in kopiyky (999,99 ₴). */
+export const FUEL_PRICE_PER_UNIT_MAX_KOP = 99_999;
+
+/** Longest expense description (check `expenses_description_length`). */
+export const EXPENSE_DESCRIPTION_MAX_LENGTH = 500;
+
+/** Distance since the previous entry above which saving asks "Is that right?", in km. */
+export const ODOMETER_JUMP_CONFIRM_KM = 2_000;

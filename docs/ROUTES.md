@@ -24,14 +24,14 @@ Access: **public** = anyone; **signed in** = any signed-in user; **no family** =
 | --- | --- | --- | --- |
 | `/` | Home: quick add, recent expenses, per-car summary | member | #11, #14 |
 | `/expenses` | History with filters (`?car=`, `?category=`, `?driver=`, `?from=`, `?to=`), totals, CSV export action | member | #11, #15 |
-| `/expenses/new` | Add an expense; `?car=<id>` preselects the car | member | #10 |
+| `/expenses/new` | Add an expense; `?car=<id>` preselects the car; `state.returnTo` is where saving goes (home by default); `state.draft` pre-fills known values (the photo screen, #13) | member | #10 |
 | `/expenses/scan` | Take or pick a photo, then confirm the recognized fields | member | #13 |
 | `/expenses/:expenseId` | Expense details, who added and who last edited | member | #11 |
-| `/expenses/:expenseId/edit` | Edit or delete (soft delete) | member | #10 |
+| `/expenses/:expenseId/edit` | Edit or delete (soft delete); goes back to `state.returnTo` or the expense's car | member | #10 |
 | `/insights` | Consumption and cost per car (`?car=`) | member | #14 |
 | `/cars` | Cars list (archived ones in a collapsed "Archived (N)" section) | member | #9 |
 | `/cars/new` | Add a car; also the skippable first-car step of onboarding (`state.fromOnboarding`) | admin | #9 |
-| `/cars/:carId` | Car details and fuel types | member | #9 |
+| `/cars/:carId` | Car details and fuel types; the newest expense of each category (opens its edit page) and "Add expense" | member | #9, #10 |
 | `/cars/:carId/edit` | Edit or archive a car | admin | #9 |
 | `/family` | Members; the admin hands over the admin role (#7) and deactivates members (#8) | member | #7, #8 |
 | `/family/invite` | Create, share (share sheet or copy) and revoke single-use invite links | admin | #8 |
@@ -46,10 +46,12 @@ Access: **public** = anyone; **signed in** = any signed-in user; **no family** =
 
 ## Navigation
 
+After saving or deleting, a page can leave a short confirmation for the next one in the navigation state (`state.notice`, one of `NOTICES` in `src/constants/notices.js`); the app layout shows it in a status region.
+
 Bottom tabs on phones: **Home** (`/`) · **Expenses** (`/expenses`) · **Add** (`/expenses/new`) · **Cars** (`/cars`) · **Settings** (`/settings`). Family, insights and invites are reached from those pages.
 
 ## Built so far
 
-`/`, `*` and the error page (#2); `/install` (#4); `/sign-in`, `/onboarding`, `/settings` and `/family` (#7); `/invite/:token` and `/family/invite` (#8); `/cars`, `/cars/new`, `/cars/:carId` and `/cars/:carId/edit` (#9). Everything else is a plan; the issue that builds a route also updates this file if the route changes.
+`/`, `*` and the error page (#2); `/install` (#4); `/sign-in`, `/onboarding`, `/settings` and `/family` (#7); `/invite/:token` and `/family/invite` (#8); `/cars`, `/cars/new`, `/cars/:carId` and `/cars/:carId/edit` (#9); `/expenses/new` and `/expenses/:expenseId/edit` (#10). Everything else is a plan; the issue that builds a route also updates this file if the route changes.
 
-Tabs built so far: **Home**, **Cars** and **Settings**; each issue adds the tab of the page it builds.
+Tabs built so far: **Home**, **Add**, **Cars** and **Settings**; each issue adds the tab of the page it builds.
