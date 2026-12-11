@@ -1,0 +1,84 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { generatePath, Link, useNavigate, useParams } from 'react-router';
+
+import LoadingScreen from '../../components/feedback/LoadingScreen.jsx';
+import FormAlert from '../../components/form/FormAlert.jsx';
+import { NAMESPACES } from '../../constants/i18n.js';
+import { QUERY_KEYS } from '../../constants/queryKeys.js';
+import { ROUTES } from '../../constants/routes.js';
+import { useMembership } from '../../lib/family/useMembership.js';
+import { usePageTitle } from '../../lib/routing/usePageTitle.js';
+import { useFuelTypes } from '../../lib/vehicles/useFuelTypes.js';
+import { useVehicle } from '../../lib/vehicles/useVehicles.js';
+import { setVehicleArchived, updateVehicle } from '../../lib/vehicles/vehicleApi.js';
+import { vehicleErrorKey } from '../../lib/vehicles/vehicleErrorKey.js';
+import ArchiveSection from './ArchiveSection.jsx';
+import CarForm from './CarForm.jsx';
+import CarNotFound from './CarNotFound.jsx';
+import { toCarFormValues } from './carSchema.js';
+import styles from './CarsPage.module.css';
+
+/**
+ * The admin edits a car and its fuels, archives a sold car or restores it.
+ * Saving goes back to the car's page; archiving goes to the list.
+ * @returns {JSX.Element} the edit car page
+ */
+export default function EditCarPage() {
+  const { t } = useTranslation(NAMESPACES.CARS);
+  usePageTitle(t('edit.title'));
+  const { carId } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { data: membership } = useMembership();
+  const familyId = membership?.family.id;
+  const vehicle = useVehicle(familyId, carId);
+  const fuelTypes = useFuelTypes();
+  const carPath = generatePath(ROUTES.CAR, { carId });
+  const refreshVehicles = () =>
+    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.vehicles(familyId) });
+
+  const update = useMutation({
+    mutationFn: (values) => updateVehicle(carId, values),
+    onSuccess: async () => {
+      await refreshVehicles();
+      navigate(carPath);
+    },
+  });
+  const archive = useMutation({
+    mutationFn: (isArchived) => setVehicleArchived(carId, isArchived),
+    onSuccess: async (_, isArchived) => {
+      await refreshVehicles();
+      if (isArchived) navigate(ROUTES.CARS);
+    },
+  });
+
+  const loadError = vehicle.error ?? fuelTypes.error;
+  if (loadError) throw loadError;
+  if (vehicle.isPending || fuelTypes.isPending) return <LoadingScreen />;
+  if (!vehicle.data) return <CarNotFound />;
+
+  return (
+    <main className={styles.page}>
+      <h1 className={styles.title}>{t('edit.title')}</h1>
+      <CarForm
+        fuelTypes={fuelTypes.data}
+        defaultValues={toCarFormValues(vehicle.data)}
+        submitLabel={t('edit.submit')}
+        pendingLabel={t('edit.saving')}
+        isPending={update.isPending}
+        error={update.error && t(vehicleErrorKey(update.error))}
+        onSubmit={(values) => update.mutate(values)}
+      />
+      <ArchiveSection
+        vehicle={vehicle.data}
+        isBusy={archive.isPending || update.isPending}
+        onChange={(isArchived) => archive.mutate(isArchived)}
+      />
+      <FormAlert>{archive.error && t(vehicleErrorKey(archive.error))}</FormAlert>
+      <Link className={styles.link} to={carPath}>
+        {t('edit.back')}
+      </Link>
+    </main>
+  );
+}
