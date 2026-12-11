@@ -1,4 +1,4 @@
-import { House, Settings } from 'lucide-react';
+import { Car, House, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
 
@@ -13,6 +13,7 @@ import styles from './AppLayout.module.css';
  */
 const TABS = Object.freeze([
   { to: ROUTES.HOME, labelKey: 'nav.home', Icon: House, end: true },
+  { to: ROUTES.CARS, labelKey: 'nav.cars', Icon: Car, end: false },
   { to: ROUTES.SETTINGS, labelKey: 'nav.settings', Icon: Settings, end: false },
 ]);
 

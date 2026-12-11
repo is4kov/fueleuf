@@ -49,34 +49,55 @@ describe('vehicles and vehicle_fuel_types RLS', () => {
     expect(data.map((row) => row.key)).toEqual(['petrol', 'diesel', 'lpg', 'cng', 'electric']);
   });
 
-  it('the admin adds a bi-fuel car and edits it', async () => {
-    const car = await a.as.admin
-      .from('vehicles')
-      .insert({
-        family_id: a.family.id,
-        name: 'Second car',
-        make: 'Make',
-        model: 'Model',
-        year: 2015,
-      })
-      .select('id, created_by')
-      .single();
-    expect(car.error).toBeNull();
-    expect(car.data.created_by).toBe(a.userIds.admin);
-
-    const fuels = await a.as.admin.from('vehicle_fuel_types').insert([
-      { family_id: a.family.id, vehicle_id: car.data.id, fuel_type: 'petrol' },
-      { family_id: a.family.id, vehicle_id: car.data.id, fuel_type: 'lpg' },
-    ]);
-    expect(fuels.error).toBeNull();
-
+  it('the admin edits and archives a car directly', async () => {
     const archived = await a.as.admin
       .from('vehicles')
-      .update({ is_archived: true })
-      .eq('id', car.data.id)
+      .update({ name: 'Renamed', is_archived: true })
+      .eq('id', a.vehicle.id)
+      .select('name, is_archived, updated_by');
+    const restored = await a.as.admin
+      .from('vehicles')
+      .update({ is_archived: false })
+      .eq('id', a.vehicle.id)
       .select('is_archived');
+
     expect(archived.error).toBeNull();
-    expect(archived.data).toEqual([{ is_archived: true }]);
+    expect(archived.data).toEqual([
+      { name: 'Renamed', is_archived: true, updated_by: a.userIds.admin },
+    ]);
+    expect(restored.data).toEqual([{ is_archived: false }]);
+  });
+
+  it('a car added directly without a fuel is refused at commit', async () => {
+    const { error } = await a.as.admin
+      .from('vehicles')
+      .insert({ family_id: a.family.id, name: 'No fuel' });
+    const saved = await a.as.admin.from('vehicles').select('id').eq('name', 'No fuel');
+
+    expect(error?.code).toBe(PG.INVALID_PARAMETER_VALUE);
+    expect(saved.data).toEqual([]);
+  });
+
+  it("the admin cannot delete a car's last fuel", async () => {
+    const { data: carId } = await a.as.admin.rpc('create_vehicle', {
+      p_family_id: a.family.id,
+      p_name: 'One fuel',
+      p_make: null,
+      p_model: null,
+      p_year: null,
+      p_plate: null,
+      p_initial_odometer_km: 0,
+      p_fuel_types: ['diesel'],
+    });
+
+    const { error } = await a.as.admin.from('vehicle_fuel_types').delete().eq('vehicle_id', carId);
+    const fuels = await a.as.admin
+      .from('vehicle_fuel_types')
+      .select('fuel_type')
+      .eq('vehicle_id', carId);
+
+    expect(error?.code).toBe(PG.INVALID_PARAMETER_VALUE);
+    expect(fuels.data).toEqual([{ fuel_type: 'diesel' }]);
   });
 
   it('the admin removes a fuel that no expense uses, but not one in use', async () => {

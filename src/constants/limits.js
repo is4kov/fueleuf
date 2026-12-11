@@ -14,3 +14,15 @@ export const DISPLAY_NAME_MAX_LENGTH = 50;
 
 /** Hours an invite link works (`create_invite()`, check `invites_expires_within_1_day`). */
 export const INVITE_LIFETIME_HOURS = 24;
+
+/** Longest car name, make and model (checks `vehicles_name_length`, `_make_length`, `_model_length`). */
+export const VEHICLE_TEXT_MAX_LENGTH = 50;
+
+/** Longest number plate (check `vehicles_plate_length`). */
+export const VEHICLE_PLATE_MAX_LENGTH = 20;
+
+/** Earliest year of manufacture (check `vehicles_year_range`); the latest is next year. */
+export const VEHICLE_YEAR_MIN = 1900;
+
+/** Highest odometer reading the forms accept, in km (7 digits, like a real odometer). */
+export const ODOMETER_MAX_KM = 9_999_999;

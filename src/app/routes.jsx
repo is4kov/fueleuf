@@ -66,6 +66,14 @@ export const routes = [
                 children: [
                   { index: true, lazy: lazyPage(() => import('../features/home/HomePage.jsx')) },
                   {
+                    path: ROUTES.CARS,
+                    lazy: lazyPage(() => import('../features/cars/CarsPage.jsx')),
+                  },
+                  {
+                    path: ROUTES.CAR,
+                    lazy: lazyPage(() => import('../features/cars/CarPage.jsx')),
+                  },
+                  {
                     path: ROUTES.FAMILY,
                     lazy: lazyPage(() => import('../features/family/FamilyPage.jsx')),
                   },
@@ -76,6 +84,14 @@ export const routes = [
                   {
                     element: <RequireAdmin />,
                     children: [
+                      {
+                        path: ROUTES.CAR_NEW,
+                        lazy: lazyPage(() => import('../features/cars/NewCarPage.jsx')),
+                      },
+                      {
+                        path: ROUTES.CAR_EDIT,
+                        lazy: lazyPage(() => import('../features/cars/EditCarPage.jsx')),
+                      },
                       {
                         path: ROUTES.FAMILY_INVITE,
                         lazy: lazyPage(() => import('../features/family/InvitePage.jsx')),

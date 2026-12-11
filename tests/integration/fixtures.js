@@ -92,19 +92,20 @@ export async function createFamily(label) {
   );
   const memberId = (userId) => memberRows.find((row) => row.user_id === userId).id;
 
-  const vehicle = must(
-    await admin
-      .from('vehicles')
-      .insert({ family_id: family.id, name: `Car ${label}`, initial_odometer_km: 100_000 })
-      .select()
-      .single(),
+  // A car must have a fuel when the transaction ends, so car and fuels go in one call.
+  const vehicleId = must(
+    await admin.rpc('create_vehicle', {
+      p_family_id: family.id,
+      p_name: `Car ${label}`,
+      p_make: null,
+      p_model: null,
+      p_year: null,
+      p_plate: null,
+      p_initial_odometer_km: 100_000,
+      p_fuel_types: ['petrol', 'lpg'],
+    }),
   );
-  must(
-    await admin.from('vehicle_fuel_types').insert([
-      { family_id: family.id, vehicle_id: vehicle.id, fuel_type: 'petrol' },
-      { family_id: family.id, vehicle_id: vehicle.id, fuel_type: 'lpg' },
-    ]),
-  );
+  const vehicle = must(await admin.from('vehicles').select().eq('id', vehicleId).single());
 
   const expense = must(
     await admin

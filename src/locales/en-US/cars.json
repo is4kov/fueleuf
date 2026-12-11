@@ -1,0 +1,70 @@
+{
+  "title": "Cars",
+  "list": {
+    "add": "Add car",
+    "emptyAdmin": "No cars yet. Add the first one.",
+    "emptyMember": "No cars yet. The family admin adds them.",
+    "archived": "Archived ({{count}})",
+    "archivedHint": "Sold or no longer used. Their history stays."
+  },
+  "details": {
+    "back": "All cars",
+    "edit": "Edit",
+    "make": "Make",
+    "model": "Model",
+    "year": "Year",
+    "plate": "Plate",
+    "initialOdometer": "Starting odometer",
+    "fuelTypes": "Fuels",
+    "archived": "This car is archived. Its history stays.",
+    "notFound": "This car does not exist in your family."
+  },
+  "new": {
+    "title": "Add car",
+    "submit": "Add car",
+    "saving": "Adding…",
+    "back": "Back to cars"
+  },
+  "edit": {
+    "title": "Edit car",
+    "submit": "Save",
+    "saving": "Saving…",
+    "back": "Back to the car"
+  },
+  "archive": {
+    "title": "Archive",
+    "action": "Archive car",
+    "question": "Archive {{name}}? It moves to the archive and is no longer offered for new entries; its history stays.",
+    "confirm": "Archive",
+    "restore": "Restore car",
+    "restoreHint": "This car is archived. Restore it to add entries for it again.",
+    "saveFirst": "Save your changes above first."
+  },
+  "onboarding": {
+    "title": "Add your first car",
+    "lead": "Add the car the family drives. You can add more cars later in the Cars tab.",
+    "skip": "Skip for now"
+  },
+  "form": {
+    "name": "Name",
+    "nameHint": "How the family calls it, e.g. \"Grey car\".",
+    "nameRequired": "Enter a name.",
+    "fuelTypes": "Fuels",
+    "fuelTypesHint": "Pick every fuel the car takes. A bi-fuel car takes two, e.g. petrol and LPG.",
+    "fuelRequired": "Pick at least one fuel.",
+    "make": "Make (optional)",
+    "model": "Model (optional)",
+    "year": "Year (optional)",
+    "yearInvalid": "Year must be between {{minYear}} and {{maxYear}}.",
+    "plate": "Plate (optional)",
+    "initialOdometer": "Starting odometer, km (optional)",
+    "initialOdometerHint": "What the odometer shows now. Leave blank for 0.",
+    "odometerInvalid": "Enter whole kilometers, from 0 to {{maxKm}}.",
+    "tooLong": "Too long: at most {{max}} characters."
+  },
+  "errors": {
+    "fuelInUse": "This fuel is used in this car's entries and can't be removed.",
+    "fuelRequired": "Pick at least one fuel.",
+    "fuelListChanged": "The list of fuels has changed. Reload the app and try again."
+  }
+}
