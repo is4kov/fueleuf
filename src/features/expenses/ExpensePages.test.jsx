@@ -17,6 +17,7 @@ import { fetchFamilyMembers, fetchMembership } from '../../lib/family/familyApi.
 import { fetchFuelTypes, fetchVehicles } from '../../lib/vehicles/vehicleApi.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
+import { SIGN } from '../../test/money.js';
 
 vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
@@ -125,7 +126,7 @@ describe('NewExpensePage', () => {
     expect(await getA11yViolations(container)).toEqual([]);
 
     await user.selectOptions(screen.getByLabelText('Категорія'), 'fuel');
-    await user.type(screen.getByLabelText('Сплачено всього, ₴'), '1999,90');
+    await user.type(screen.getByLabelText(`Сплачено всього, ${SIGN}`), '1999,90');
     await user.type(screen.getByLabelText('Кількість, л'), '38');
     await user.type(screen.getByLabelText('Пробіг, км'), '50 000');
     await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
@@ -155,7 +156,7 @@ describe('NewExpensePage', () => {
       },
     });
 
-    expect(await screen.findByLabelText('Сплачено всього, ₴')).toHaveValue('1250,50');
+    expect(await screen.findByLabelText(`Сплачено всього, ${SIGN}`)).toHaveValue('1250,50');
     expect(screen.getByLabelText('Авто')).toHaveValue('car-1');
     expect(screen.getByLabelText('Кількість, л')).toHaveValue('25,5');
   });
@@ -166,7 +167,7 @@ describe('NewExpensePage', () => {
     await renderAt({ pathname: '/expenses/new', search: '?car=car-1' });
 
     await user.selectOptions(await screen.findByLabelText('Категорія'), 'other');
-    await user.type(screen.getByLabelText('Сплачено всього, ₴'), '100');
+    await user.type(screen.getByLabelText(`Сплачено всього, ${SIGN}`), '100');
     await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -191,7 +192,7 @@ describe('EditExpensePage', () => {
     const user = userEvent.setup();
     const { router, container } = await renderAt('/expenses/expense-1/edit');
 
-    const amount = await screen.findByLabelText('Сплачено всього, ₴');
+    const amount = await screen.findByLabelText(`Сплачено всього, ${SIGN}`);
     expect(amount).toHaveValue('3500');
     expect(screen.getByLabelText('Водій')).toHaveValue('member-2');
     expect(await getA11yViolations(container)).toEqual([]);

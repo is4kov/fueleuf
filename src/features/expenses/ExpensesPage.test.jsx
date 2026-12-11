@@ -12,6 +12,7 @@ import { fetchMemberDirectory, fetchMembership } from '../../lib/family/familyAp
 import { fetchFuelTypes, fetchVehicles } from '../../lib/vehicles/vehicleApi.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
+import { SIGN } from '../../test/money.js';
 
 vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
@@ -137,12 +138,12 @@ describe('ExpensesPage', () => {
     const cars = within(totals).getAllByRole('listitem');
     expect(cars).toHaveLength(2);
     expect(plain(cars[0].textContent)).toContain('Сіра');
-    expect(plain(cars[0].textContent)).toContain('5 000,00 ₴');
+    expect(plain(cars[0].textContent)).toContain(`5 000,00 ${SIGN}`);
     expect(plain(cars[0].textContent)).toContain('3 записи');
-    expect(plain(cars[0].textContent)).toContain('Оплачено бонусами: 500,00 ₴');
+    expect(plain(cars[0].textContent)).toContain(`Оплачено бонусами: 500,00 ${SIGN}`);
     expect(plain(cars[1].textContent)).not.toContain('бонусами');
     expect(within(cars[1]).getByText('В архіві')).toBeInTheDocument();
-    expect(plain(cars[1].textContent)).toContain('200,00 ₴');
+    expect(plain(cars[1].textContent)).toContain(`200,00 ${SIGN}`);
     expect(plain(totals.textContent)).not.toContain('5 200,00');
     expect(within(screen.getByRole('region', { name: 'Записи' })).getByText('Водій: Водій Два'));
     expect(await getA11yViolations(container)).toEqual([]);
@@ -159,7 +160,7 @@ describe('ExpensesPage', () => {
 
     expect(fetchExpenseTotals).toHaveBeenCalledWith({ vehicleId: null, from: null, to: null });
     const byYear = within(totals).getByLabelText('За роками');
-    expect(plain(byYear.textContent)).toBe('20263 500,00 ₴20251 000,00 ₴');
+    expect(plain(byYear.textContent)).toBe(`20263 500,00 ${SIGN}20251 000,00 ${SIGN}`);
     expect(within(totals).queryByText('Ремонт')).not.toBeInTheDocument();
 
     const toggle = within(totals).getByRole('button', { name: 'Показати за категоріями' });
@@ -319,11 +320,11 @@ describe('ExpensesPage', () => {
     expect(text).toContain('Газ (LPG)');
     expect(text).toContain('≈ 40 л');
     expect(text).toContain('Одометр≈ 120 500 км');
-    expect(text).toContain('+ 400,00 ₴ бонусами');
-    expect(text).toContain('Оплачено бонусами400,00 ₴');
+    expect(text).toContain(`+ 400,00 ${SIGN} бонусами`);
+    expect(text).toContain(`Оплачено бонусами400,00 ${SIGN}`);
     // Money + bonuses per liter: (2 000 + 400) / 40.
-    expect(text).toContain('Сплачено за л≈ 60,00 ₴');
-    expect(text).toContain('Ціна на колонці за л52,99 ₴');
+    expect(text).toContain(`Сплачено за л≈ 60,00 ${SIGN}`);
+    expect(text).toContain(`Ціна на колонці за л52,99 ${SIGN}`);
     expect(text).toContain('Повний бакТак');
     expect(text).toContain('Додано: Сусід (колишній учасник)');
     expect(text).toContain('Змінено: Водій Один');
@@ -336,7 +337,7 @@ describe('ExpensesPage', () => {
     expect(plain(repair.textContent)).not.toContain('бонусами');
     expect(plain(repair.textContent)).not.toContain('≈');
     expect(plain(repair.textContent)).toContain('Безкоштовно');
-    expect(plain(repair.textContent)).not.toContain('0,00 ₴');
+    expect(plain(repair.textContent)).not.toContain(`0,00 ${SIGN}`);
 
     await user.click(within(fuel).getByRole('link', { name: 'Змінити' }));
     // The edit page loads lazily: the location changes once it has loaded.

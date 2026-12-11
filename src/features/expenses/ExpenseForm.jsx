@@ -29,7 +29,7 @@ import { todayIsoDate } from '../../lib/date/isoDate.js';
 import { odometerNeighborsQuery, useOdometerNeighbors } from '../../lib/expenses/useExpenses.js';
 import { formatDate } from '../../lib/format/formatDate.js';
 import { formatKm } from '../../lib/format/formatKm.js';
-import { formatMoney } from '../../lib/format/formatMoney.js';
+import { currencySymbol, formatMoney } from '../../lib/format/formatMoney.js';
 import { parseDecimal, parseMoney } from '../../lib/number/decimal.js';
 import styles from './ExpenseForm.module.css';
 import { expenseSchema } from './expenseSchema.js';
@@ -178,6 +178,9 @@ export default function ExpenseForm({
     if (isQuestionCurrent) questionRef.current?.focus();
   }, [isQuestionCurrent]);
 
+  /** Symbol of the expense's currency for the money field labels, e.g. "Total paid, $". */
+  const currency = currencySymbol(DEFAULT_CURRENCY, language);
+
   /** Message parameters of each field's errors (limits shown in the user's language). */
   const errorParams = {
     amount: { max: formatMoney(EXPENSE_AMOUNT_MAX_MINOR, DEFAULT_CURRENCY, language) },
@@ -294,7 +297,7 @@ export default function ExpenseForm({
       {/* A free entry has no money: the amount (and bonuses) are hidden and saved as 0. */}
       {!isFree && (
         <TextField
-          label={t(withBonuses ? 'form.amountWithBonuses' : 'form.amount')}
+          label={t(withBonuses ? 'form.amountWithBonuses' : 'form.amount', { currency })}
           hint={t(withBonuses ? 'form.amountWithBonusesHint' : 'form.amountHint')}
           inputMode="decimal"
           autoComplete="off"
@@ -308,7 +311,7 @@ export default function ExpenseForm({
       )}
       {withBonuses && (
         <TextField
-          label={t('form.bonus')}
+          label={t('form.bonus', { currency })}
           hint={t('form.bonusHint')}
           inputMode="decimal"
           autoComplete="off"
@@ -354,7 +357,7 @@ export default function ExpenseForm({
           </div>
           {!isFree && (
             <TextField
-              label={t('form.pricePerUnit', { unit })}
+              label={t('form.pricePerUnit', { unit, currency })}
               hint={t('form.pricePerUnitHint')}
               inputMode="decimal"
               autoComplete="off"
