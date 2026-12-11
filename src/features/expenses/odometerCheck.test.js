@@ -25,6 +25,7 @@ describe('checkOdometer', () => {
     expect(checkOdometer(99_999, none, 100_000)).toEqual({
       issue: ODOMETER_ISSUES.BELOW_PREVIOUS,
       entry: start,
+      canConfirm: false,
     });
     expect(checkOdometer(120_000, none, 100_000)).toEqual({
       issue: ODOMETER_ISSUES.BIG_JUMP,
@@ -41,6 +42,7 @@ describe('checkOdometer', () => {
     expect(checkOdometer(119_999, { previous, next })).toEqual({
       issue: ODOMETER_ISSUES.BELOW_PREVIOUS,
       entry: previous,
+      canConfirm: false,
     });
   });
 
@@ -48,6 +50,33 @@ describe('checkOdometer', () => {
     expect(checkOdometer(120_801, { previous, next })).toEqual({
       issue: ODOMETER_ISSUES.ABOVE_NEXT,
       entry: next,
+      canConfirm: false,
+    });
+  });
+
+  it('lets an out-of-order reading be confirmed when it or its neighbour is approximate', () => {
+    const roughPrevious = { ...previous, isApprox: true };
+    const roughNext = { ...next, isApprox: true };
+
+    expect(checkOdometer(119_999, { previous, next }, 0, true)).toMatchObject({
+      issue: ODOMETER_ISSUES.BELOW_PREVIOUS,
+      canConfirm: true,
+    });
+    expect(checkOdometer(119_999, { previous: roughPrevious, next })).toMatchObject({
+      issue: ODOMETER_ISSUES.BELOW_PREVIOUS,
+      canConfirm: true,
+    });
+    expect(checkOdometer(120_801, { previous, next: roughNext })).toMatchObject({
+      issue: ODOMETER_ISSUES.ABOVE_NEXT,
+      canConfirm: true,
+    });
+    // Only the entry it is out of order with counts: a rough next entry does not help a low one.
+    expect(checkOdometer(119_999, { previous, next: roughNext })).toMatchObject({
+      canConfirm: false,
+    });
+    expect(checkOdometer(99_999, { previous: null, next: null }, 100_000, true)).toMatchObject({
+      issue: ODOMETER_ISSUES.BELOW_PREVIOUS,
+      canConfirm: true,
     });
   });
 

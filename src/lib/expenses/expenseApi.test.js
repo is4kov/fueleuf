@@ -52,8 +52,10 @@ const values = {
   amountKop: 200_050,
   bonusKop: 20_000,
   odometerKm: 120_500,
+  odometerIsApprox: true,
   fuelType: 'lpg',
   quantity: 45.5,
+  quantityIsApprox: false,
   pricePerUnitKop: 4_599,
   isFullTank: true,
   description: null,
@@ -67,8 +69,10 @@ const row = {
   amount_kop: 200_050,
   bonus_kop: 20_000,
   odometer_km: 120_500,
+  odometer_is_approx: true,
   fuel_type: 'lpg',
   quantity: 45.5,
+  quantity_is_approx: false,
   price_per_unit_kop: 4_599,
   is_full_tank: true,
   description: null,
@@ -162,12 +166,15 @@ describe('deleteExpense', () => {
 describe('fetchOdometerNeighbors', () => {
   it('reads the closest reading on each side of the date, leaving the edited expense out', async () => {
     const [before, after] = mockQueries(
-      { data: [{ expense_date: '2026-12-01', odometer_km: 120_000 }], error: null },
+      {
+        data: [{ expense_date: '2026-12-01', odometer_km: 120_000, odometer_is_approx: true }],
+        error: null,
+      },
       { data: [], error: null },
     );
 
     await expect(fetchOdometerNeighbors('car-1', '2026-12-05', 'expense-1')).resolves.toEqual({
-      previous: { expenseDate: '2026-12-01', odometerKm: 120_000 },
+      previous: { expenseDate: '2026-12-01', odometerKm: 120_000, isApprox: true },
       next: null,
     });
     expect(before.lt).toHaveBeenCalledWith('expense_date', '2026-12-05');

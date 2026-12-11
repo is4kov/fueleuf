@@ -151,13 +151,32 @@ describe('toExpenseValues', () => {
       amountKop: 200_050,
       bonusKop: null,
       odometerKm: 120_500,
+      odometerIsApprox: false,
       fuelType: 'lpg',
       quantity: 45.5,
+      quantityIsApprox: false,
       pricePerUnitKop: 5_299,
       isFullTank: true,
       description: null,
       driverMemberId: 'member-1',
     });
+  });
+
+  it('keeps the approximate marks only on values that are there', () => {
+    const rough = { ...fuel, odometerIsApprox: true, quantityIsApprox: true };
+
+    expect(toExpenseValues(rough)).toMatchObject({
+      odometerIsApprox: true,
+      quantityIsApprox: true,
+    });
+    expect(
+      toExpenseValues({
+        ...repair,
+        odometerKm: '',
+        odometerIsApprox: true,
+        quantityIsApprox: true,
+      }),
+    ).toMatchObject({ odometerIsApprox: false, quantityIsApprox: false });
   });
 
   it('keeps the bonuses only when ticked', () => {
@@ -224,6 +243,8 @@ describe('toExpenseFormValues', () => {
       quantity: '45,5',
       pricePerUnit: '52,99',
       isFullTank: true,
+      odometerIsApprox: false,
+      quantityIsApprox: false,
     });
     expect(toExpenseFormValues(saved, 'en-US')).toMatchObject({
       amount: '2000.50',

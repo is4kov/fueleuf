@@ -47,7 +47,8 @@ const BLOCKING_ODOMETER_KEYS = Object.freeze({
 /**
  * The expense form for adding and editing. The fuel fields show for the fuel category only. Values
  * are checked by `expenseSchema`; on save, the odometer is also checked against the car's entries
- * just before and after the date: out of order blocks, a jump over 2,000 km asks to confirm.
+ * just before and after the date: out of order blocks (or asks to confirm, when the reading or the
+ * one it is compared with is approximate), a jump over 2,000 km asks to confirm.
  * @param {object} props
  * @param {string} props.familyId - the family
  * @param {import('../../lib/vehicles/vehicleApi.js').Vehicle[]} props.vehicles - cars to offer
@@ -99,7 +100,9 @@ export default function ExpenseForm({
     paidWithBonuses,
     bonus,
     quantity,
+    quantityIsApprox,
     odometerKm,
+    odometerIsApprox,
   ] = useWatch({
     control,
     name: [
@@ -111,13 +114,18 @@ export default function ExpenseForm({
       'paidWithBonuses',
       'bonus',
       'quantity',
+      'quantityIsApprox',
       'odometerKm',
+      'odometerIsApprox',
     ],
   });
-  /** A jump the user is asked to confirm, with the inputs it was found for. */
-  const [jump, setJump] = useState(null);
+  /**
+   * An odometer question the user is asked to confirm (a big jump, or a rough reading out of
+   * order), with the inputs it was found for.
+   */
+  const [question, setQuestion] = useState(null);
   const [checkFailed, setCheckFailed] = useState(false);
-  const jumpRef = useRef(null);
+  const questionRef = useRef(null);
 
   const isFuel = categoryKey === EXPENSE_CATEGORY_KEYS.FUEL;
   const withBonuses = isFuel && paidWithBonuses;
@@ -135,10 +143,11 @@ export default function ExpenseForm({
   );
   const neighbors = useOdometerNeighbors(familyId, vehicleId, expenseDate, expenseId);
   const previous = neighbors.data?.previous;
-  const isJumpCurrent =
-    jump?.odometerKm === odometerKm &&
-    jump.vehicleId === vehicleId &&
-    jump.expenseDate === expenseDate;
+  const isQuestionCurrent =
+    question?.odometerKm === odometerKm &&
+    question.odometerIsApprox === odometerIsApprox &&
+    question.vehicleId === vehicleId &&
+    question.expenseDate === expenseDate;
 
   // A car with one fuel gets it picked; a fuel the newly picked car does not take is cleared.
   useEffect(() => {
@@ -150,8 +159,8 @@ export default function ExpenseForm({
   }, [carFuelsKey, setValue]);
 
   useEffect(() => {
-    if (isJumpCurrent) jumpRef.current?.focus();
-  }, [isJumpCurrent]);
+    if (isQuestionCurrent) questionRef.current?.focus();
+  }, [isQuestionCurrent]);
 
   /** Message parameters of each field's errors (limits shown in the user's language). */
   const errorParams = {
@@ -184,7 +193,24 @@ export default function ExpenseForm({
     date: entry.expenseDate && formatDate(entry.expenseDate, language),
   });
 
-  /** Checks the odometer against the car's other entries, then saves (or asks about a jump). */
+  /** The text of an odometer question: a big jump, or a rough reading out of order. */
+  const questionText = ({ issue, entry, distanceKm }) => {
+    const fromStart = entry.expenseDate === null;
+    if (issue === ODOMETER_ISSUES.BIG_JUMP)
+      return fromStart
+        ? t('jump.questionFromStart', { distance: formatKm(distanceKm, language) })
+        : t('jump.question', {
+            distance: formatKm(distanceKm, language),
+            date: formatDate(entry.expenseDate, language),
+          });
+    if (fromStart) return t('jump.approxBelowStart', entryParams(entry));
+    return t(
+      issue === ODOMETER_ISSUES.BELOW_PREVIOUS ? 'jump.approxBelow' : 'jump.approxAbove',
+      entryParams(entry),
+    );
+  };
+
+  /** Checks the odometer against the car's other entries, then saves (or asks to confirm). */
   const checkAndSave = async (values) => {
     setCheckFailed(false);
     if (values.odometerKm !== null) {
@@ -198,8 +224,8 @@ export default function ExpenseForm({
         setCheckFailed(true);
         return;
       }
-      const found = checkOdometer(values.odometerKm, around, startKm);
-      if (found && BLOCKING_ODOMETER_KEYS[found.issue]) {
+      const found = checkOdometer(values.odometerKm, around, startKm, values.odometerIsApprox);
+      if (found && BLOCKING_ODOMETER_KEYS[found.issue] && !found.canConfirm) {
         setError(
           'odometerKm',
           {
@@ -210,18 +236,12 @@ export default function ExpenseForm({
         );
         return;
       }
-      if (found?.issue === ODOMETER_ISSUES.BIG_JUMP && !isJumpCurrent) {
-        setJump({
-          odometerKm,
-          vehicleId,
-          expenseDate,
-          distanceKm: found.distanceKm,
-          entry: found.entry,
-        });
+      if (found && !isQuestionCurrent) {
+        setQuestion({ odometerKm, odometerIsApprox, vehicleId, expenseDate, found });
         return;
       }
     }
-    setJump(null);
+    setQuestion(null);
     onSubmit(values);
   };
 
@@ -296,10 +316,15 @@ export default function ExpenseForm({
               error={fieldError('quantity')}
               {...register('quantity')}
             />
+            <CheckboxField
+              label={t('form.approx')}
+              aria-label={t('form.quantityApprox')}
+              {...register('quantityIsApprox')}
+            />
             {/* Always present while fuel is shown, so screen readers announce the price as it changes. */}
             <p className={styles.info} role="status">
               {paidKop !== null &&
-                t('form.paidPerUnit', {
+                t(quantityIsApprox ? 'form.paidPerUnitApprox' : 'form.paidPerUnit', {
                   price: formatMoney(paidKop, DEFAULT_CURRENCY, language),
                   unit,
                 })}
@@ -335,6 +360,11 @@ export default function ExpenseForm({
         error={fieldError('odometerKm')}
         {...register('odometerKm')}
       />
+      <CheckboxField
+        label={t('form.approx')}
+        aria-label={t('form.odometerApprox')}
+        {...register('odometerIsApprox')}
+      />
       <SelectField
         label={t('form.driver')}
         hint={t('form.driverHint')}
@@ -351,15 +381,10 @@ export default function ExpenseForm({
         {...register('description')}
       />
 
-      {isJumpCurrent && (
+      {isQuestionCurrent && (
         <div className={styles.confirm}>
-          <p ref={jumpRef} tabIndex={-1}>
-            {jump.entry.expenseDate === null
-              ? t('jump.questionFromStart', { distance: formatKm(jump.distanceKm, language) })
-              : t('jump.question', {
-                  distance: formatKm(jump.distanceKm, language),
-                  date: formatDate(jump.entry.expenseDate, language),
-                })}
+          <p ref={questionRef} tabIndex={-1}>
+            {questionText(question.found)}
           </p>
           <div className={styles.actions}>
             <Button disabled={isPending || isSubmitting} onClick={handleSubmit(onSubmit)}>
@@ -368,7 +393,7 @@ export default function ExpenseForm({
             <Button
               variant="secondary"
               onClick={() => {
-                setJump(null);
+                setQuestion(null);
                 setFocus('odometerKm');
               }}
             >
@@ -379,7 +404,7 @@ export default function ExpenseForm({
       )}
 
       <FormAlert>{error ?? (checkFailed ? t('common:errors.saveFailed') : undefined)}</FormAlert>
-      {!isJumpCurrent && (
+      {!isQuestionCurrent && (
         <Button type="submit" disabled={isPending || isSubmitting}>
           {isPending ? pendingLabel : submitLabel}
         </Button>

@@ -87,8 +87,10 @@ describe('ExpenseForm', () => {
       amountKop: 200_050,
       bonusKop: null,
       odometerKm: 120_500,
+      odometerIsApprox: false,
       fuelType: 'lpg',
       quantity: 45.5,
+      quantityIsApprox: false,
       pricePerUnitKop: null,
       isFullTank: true,
       description: null,
@@ -244,6 +246,58 @@ describe('ExpenseForm', () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/Пробіг/)).toHaveFocus();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('asks instead of blocking when the new reading is approximate, and saves the mark', async () => {
+    const user = userEvent.setup();
+    const { container, onSubmit } = await renderForm({ vehicleId: 'car-1', categoryKey: 'repair' });
+
+    await user.type(screen.getByLabelText('Сплачено всього, ₴'), '100');
+    await user.type(screen.getByLabelText(/Пробіг/), '119 000');
+    await user.click(screen.getByRole('checkbox', { name: 'Приблизно (пробіг)' }));
+    await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
+
+    const question = await screen.findByText(
+      /^Пробіг менший за 120\s000\sкм \(запис від .+\), але одне зі значень приблизне\. Зберегти так\?$/,
+    );
+    expect(question).toHaveFocus();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(await getA11yViolations(container)).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Так, зберегти' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      odometerKm: 119_000,
+      odometerIsApprox: true,
+    });
+  });
+
+  it('asks instead of blocking when the later entry is approximate', async () => {
+    fetchOdometerNeighbors.mockResolvedValue({
+      previous: null,
+      next: { expenseDate: '2026-12-10', odometerKm: 121_000, isApprox: true },
+    });
+    const user = userEvent.setup();
+    await renderForm({ vehicleId: 'car-1', categoryKey: 'repair' });
+
+    await user.type(screen.getByLabelText('Сплачено всього, ₴'), '100');
+    await user.type(screen.getByLabelText(/Пробіг/), '121 001');
+    await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
+
+    expect(
+      await screen.findByText(/^Пробіг більший за 121\s000\sкм .*приблизне/),
+    ).toBeInTheDocument();
+  });
+
+  it('marks the price per liter as approximate when the liters are', async () => {
+    const user = userEvent.setup();
+    await renderForm({ vehicleId: 'car-1', categoryKey: 'fuel' });
+
+    await user.type(screen.getByLabelText('Сплачено всього, ₴'), '2000');
+    await user.type(screen.getByLabelText('Кількість, л'), '40');
+    await user.click(screen.getByRole('checkbox', { name: 'Приблизно (кількість)' }));
+
+    expect(screen.getByText(text('Ви заплатили ≈ 50,00 ₴ за л.'))).toBeInTheDocument();
   });
 
   it('blocks a reading higher than a later entry', async () => {
