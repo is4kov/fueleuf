@@ -61,8 +61,21 @@ describe('findExpenseErrors', () => {
     });
   });
 
-  it.each(['0', '0,00', 'abc', '-5', '12,345', '1000000'])('refuses the amount %j', (amount) => {
+  it.each(['abc', '-5', '12,345', '1000000'])('refuses the amount %j', (amount) => {
     expect(errorsOf({ ...repair, amount })).toEqual({ amount: 'form.errors.amountInvalid' });
+  });
+
+  it.each(['0', '0,00'])('asks to tick "Free" for the amount %j', (amount) => {
+    expect(errorsOf({ ...repair, amount })).toEqual({
+      amount: 'form.errors.amountZeroNotFree',
+    });
+  });
+
+  it('checks no money or bonuses on a free entry', () => {
+    expect(errorsOf({ ...repair, isFree: true, amount: '' })).toEqual({});
+    expect(
+      errorsOf({ ...fuel, isFree: true, amount: 'junk', paidWithBonuses: true, bonus: '' }),
+    ).toEqual({});
   });
 
   it('accepts amounts with a comma or a dot and group spaces', () => {
@@ -93,7 +106,7 @@ describe('findExpenseErrors', () => {
 
   it('ignores bonuses outside fuel and when not ticked', () => {
     expect(errorsOf({ ...repair, paidWithBonuses: true, bonus: '', amount: '0' })).toEqual({
-      amount: 'form.errors.amountInvalid',
+      amount: 'form.errors.amountZeroNotFree',
     });
     expect(errorsOf({ ...fuel, paidWithBonuses: false, bonus: 'junk' })).toEqual({});
   });
@@ -150,6 +163,7 @@ describe('toExpenseValues', () => {
       expenseDate: '2026-12-05',
       amountKop: 200_050,
       bonusKop: null,
+      isFree: false,
       odometerKm: 120_500,
       odometerIsApprox: false,
       fuelType: 'lpg',
@@ -177,6 +191,12 @@ describe('toExpenseValues', () => {
         quantityIsApprox: true,
       }),
     ).toMatchObject({ odometerIsApprox: false, quantityIsApprox: false });
+  });
+
+  it('saves a free entry as 0 money without bonuses', () => {
+    expect(
+      toExpenseValues({ ...fuel, isFree: true, amount: '99', paidWithBonuses: true, bonus: '5' }),
+    ).toMatchObject({ amountKop: 0, bonusKop: null, isFree: true });
   });
 
   it('keeps the bonuses only when ticked', () => {
@@ -237,6 +257,7 @@ describe('toExpenseFormValues', () => {
       categoryKey: 'fuel',
       expenseDate: '2026-12-05',
       amount: '2000,50',
+      isFree: false,
       odometerKm: '120500',
       driverMemberId: 'member-1',
       fuelType: 'lpg',
@@ -250,6 +271,10 @@ describe('toExpenseFormValues', () => {
       amount: '2000.50',
       quantity: '45.5',
     });
+  });
+
+  it('leaves the amount empty for a free entry', () => {
+    expect(toExpenseFormValues({ amountKop: 0, isFree: true }, 'uk-UA')).toEqual({ isFree: true });
   });
 
   it('ticks bonuses when the saved entry has them', () => {

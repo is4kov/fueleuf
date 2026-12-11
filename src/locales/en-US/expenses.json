@@ -71,10 +71,11 @@
       "driverRequired": "Choose the driver.",
       "descriptionTooLong": "Too long: at most {{max}} characters.",
       "odometerBelowStart": "The odometer can't be lower than {{km}}, the car's starting odometer.",
-      "amountZero": "Enter the amount paid. If bonuses paid for it all, tick “Paid partly or fully with bonuses”.",
+      "amountZero": "Enter the amount paid. If bonuses paid for it all, tick “Paid partly or fully with bonuses”. If it was free, tick “Free”.",
       "amountWithBonusesInvalid": "Enter an amount from 0 to {{max}}, for example 1250.50.",
       "bonusRequired": "Enter how much the bonuses paid, or untick the box.",
-      "bonusInvalid": "Enter bonuses above 0 and up to {{max}}, for example 320."
+      "bonusInvalid": "Enter bonuses above 0 and up to {{max}}, for example 320.",
+      "amountZeroNotFree": "Enter an amount above 0. If it was free, tick “Free”."
     },
     "fuelPickCarFirst": "Choose a car first.",
     "odometerStart": "The car's starting odometer: {{km}}.",
@@ -82,7 +83,9 @@
     "approx": "Approximately",
     "odometerApprox": "Approximately (odometer)",
     "quantityApprox": "Approximately (quantity)",
-    "paidPerUnitApprox": "You paid ≈ {{price}} per {{unit}}."
+    "paidPerUnitApprox": "You paid ≈ {{price}} per {{unit}}.",
+    "free": "Free",
+    "freeHint": "For example, a warranty service."
   },
   "jump": {
     "question": "That's {{distance}} since the previous entry on {{date}}. Is that right?",

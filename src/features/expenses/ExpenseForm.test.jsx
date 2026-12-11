@@ -86,6 +86,7 @@ describe('ExpenseForm', () => {
       expenseDate: '2026-12-05',
       amountKop: 200_050,
       bonusKop: null,
+      isFree: false,
       odometerKm: 120_500,
       odometerIsApprox: false,
       fuelType: 'lpg',
@@ -137,7 +138,7 @@ describe('ExpenseForm', () => {
     await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
     expect(
       await screen.findByText(
-        'Введіть сплачену суму. Якщо все оплатили бонусами, позначте «Частково або повністю оплачено бонусами».',
+        'Введіть сплачену суму. Якщо все оплатили бонусами, позначте «Частково або повністю оплачено бонусами». Якщо це було безкоштовно, позначте «Безкоштовно».',
       ),
     ).toBeInTheDocument();
 
@@ -149,6 +150,34 @@ describe('ExpenseForm', () => {
       await screen.findByText('Введіть, скільки оплатили бонусами, або зніміть позначку.'),
     ).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('saves a free entry without an amount, and brings the amount back when unticked', async () => {
+    const user = userEvent.setup();
+    const { container, onSubmit } = await renderForm({ vehicleId: 'car-1', categoryKey: 'repair' });
+
+    await user.click(screen.getByRole('checkbox', { name: 'Безкоштовно' }));
+    expect(screen.queryByLabelText('Сплачено всього, ₴')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Безкоштовно' })).toHaveAccessibleDescription(
+      'Наприклад, гарантійне обслуговування.',
+    );
+    expect(await getA11yViolations(container)).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ amountKop: 0, bonusKop: null, isFree: true });
+
+    await user.click(screen.getByRole('checkbox', { name: 'Безкоштовно' }));
+    expect(screen.getByLabelText('Сплачено всього, ₴')).toBeInTheDocument();
+  });
+
+  it('hides the bonuses on a free fill-up', async () => {
+    const user = userEvent.setup();
+    await renderForm({ vehicleId: 'car-1', categoryKey: 'fuel' });
+
+    await user.click(screen.getByRole('checkbox', { name: 'Безкоштовно' }));
+
+    expect(screen.queryByRole('checkbox', { name: /бонусами/ })).not.toBeInTheDocument();
   });
 
   it('offers bonuses only for fuel', async () => {

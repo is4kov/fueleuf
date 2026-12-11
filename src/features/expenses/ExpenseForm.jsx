@@ -97,6 +97,7 @@ export default function ExpenseForm({
     expenseDate,
     fuelType,
     amount,
+    isFree,
     paidWithBonuses,
     bonus,
     quantity,
@@ -111,6 +112,7 @@ export default function ExpenseForm({
       'expenseDate',
       'fuelType',
       'amount',
+      'isFree',
       'paidWithBonuses',
       'bonus',
       'quantity',
@@ -128,7 +130,7 @@ export default function ExpenseForm({
   const questionRef = useRef(null);
 
   const isFuel = categoryKey === EXPENSE_CATEGORY_KEYS.FUEL;
-  const withBonuses = isFuel && paidWithBonuses;
+  const withBonuses = isFuel && paidWithBonuses && !isFree;
   const vehicle = vehicles.find((car) => car.id === vehicleId);
   const carFuels = vehicle?.fuelTypes ?? [];
   const startKm = vehicle?.initialOdometerKm ?? 0;
@@ -138,7 +140,9 @@ export default function ExpenseForm({
   const unit = t(`common:fuelUnits.${unitKey}`);
   // The fuel's price counts the bonuses too, so a fill-up paid with bonuses is not "cheaper".
   const paidKop = paidPerUnitKop(
-    fuelValueKop(parseMinorUnits(amount), withBonuses ? parseMinorUnits(bonus) : null),
+    isFree
+      ? null
+      : fuelValueKop(parseMinorUnits(amount), withBonuses ? parseMinorUnits(bonus) : null),
     parseDecimal(quantity, FUEL_QUANTITY_FRACTION_DIGITS),
   );
   const neighbors = useOdometerNeighbors(familyId, vehicleId, expenseDate, expenseId);
@@ -275,15 +279,19 @@ export default function ExpenseForm({
         error={fieldError('expenseDate')}
         {...register('expenseDate')}
       />
-      <TextField
-        label={t(withBonuses ? 'form.amountWithBonuses' : 'form.amount')}
-        hint={t(withBonuses ? 'form.amountWithBonusesHint' : 'form.amountHint')}
-        inputMode="decimal"
-        autoComplete="off"
-        error={fieldError('amount')}
-        {...register('amount')}
-      />
-      {isFuel && (
+      {/* A free entry has no money: the amount (and bonuses) are hidden and saved as 0. */}
+      {!isFree && (
+        <TextField
+          label={t(withBonuses ? 'form.amountWithBonuses' : 'form.amount')}
+          hint={t(withBonuses ? 'form.amountWithBonusesHint' : 'form.amountHint')}
+          inputMode="decimal"
+          autoComplete="off"
+          error={fieldError('amount')}
+          {...register('amount')}
+        />
+      )}
+      <CheckboxField label={t('form.free')} hint={t('form.freeHint')} {...register('isFree')} />
+      {isFuel && !isFree && (
         <CheckboxField label={t('form.paidWithBonuses')} {...register('paidWithBonuses')} />
       )}
       {withBonuses && (
