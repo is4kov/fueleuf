@@ -1,36 +1,124 @@
+import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { generatePath, Link } from 'react-router';
 
+import { DEFAULT_FUEL_UNIT, EXPENSE_CATEGORY_KEYS } from '../../constants/expenses.js';
 import { NAMESPACES } from '../../constants/i18n.js';
+import { ROUTES } from '../../constants/routes.js';
 import { formatDate } from '../../lib/format/formatDate.js';
+import { formatDateTime } from '../../lib/format/formatDateTime.js';
+import { formatKm } from '../../lib/format/formatKm.js';
 import { formatMoney } from '../../lib/format/formatMoney.js';
 import styles from './ExpensesPage.module.css';
+import { paidPerUnitKop } from './odometerCheck.js';
 
 /**
- * One entry of the history list: date, category, car, amount and driver.
+ * One entry of the history list: date, category, car, amount and driver. Tapping it opens the rest
+ * in place: fuel details, odometer, description, who added it and who last edited it, and "Edit".
  * @param {object} props
  * @param {import('../../lib/expenses/expenseApi.js').Expense} props.expense - the entry
  * @param {import('../../lib/vehicles/vehicleApi.js').Vehicle | undefined} props.vehicle - its car
+ * @param {Map<string, import('../../lib/family/familyApi.js').MemberName>} props.members - names by
+ *   account id, former members included
+ * @param {Map<string, string>} props.fuelUnits - unit key by fuel key
+ * @param {string} props.returnTo - path of this page with its filters, where editing comes back to
  * @returns {JSX.Element} the list item
  */
-export default function ExpenseItem({ expense, vehicle }) {
+export default function ExpenseItem({ expense, vehicle, members, fuelUnits, returnTo }) {
   const { t, i18n } = useTranslation(NAMESPACES.EXPENSES);
   const language = i18n.resolvedLanguage;
+  const money = (amountKop) => formatMoney(amountKop, expense.currency, language);
+  const memberName = (userId) => {
+    const member = userId ? members.get(userId) : undefined;
+    if (!member) return t('history.item.unknownMember');
+    return member.isActive
+      ? member.displayName
+      : t('history.item.formerMember', { name: member.displayName });
+  };
+  const isFuel = expense.categoryKey === EXPENSE_CATEGORY_KEYS.FUEL;
+  const unit = t(`common:fuelUnits.${fuelUnits.get(expense.fuelType) ?? DEFAULT_FUEL_UNIT}`);
+  const paidKop = paidPerUnitKop(expense.amountKop, expense.quantity);
+  // The database stamps both times at once on insert, so they differ only after a change.
+  const isEdited = expense.updatedAt !== expense.createdAt;
+
+  const facts = [
+    isFuel && [t('history.item.fuel'), t(`common:fuelTypes.${expense.fuelType}`)],
+    isFuel &&
+      expense.quantity !== null && [
+        t('history.item.quantity'),
+        `${new Intl.NumberFormat(language).format(expense.quantity)} ${unit}`,
+      ],
+    isFuel && paidKop !== null && [t('history.item.paidPerUnit', { unit }), money(paidKop)],
+    isFuel &&
+      expense.pricePerUnitKop !== null && [
+        t('history.item.pumpPrice', { unit }),
+        money(expense.pricePerUnitKop),
+      ],
+    isFuel && [
+      t('history.item.fullTank'),
+      t(expense.isFullTank ? 'history.item.yes' : 'history.item.no'),
+    ],
+    expense.odometerKm !== null && [
+      t('history.item.odometer'),
+      formatKm(expense.odometerKm, language),
+    ],
+    expense.description && [t('history.item.description'), expense.description],
+  ].filter(Boolean);
 
   return (
     <li className={styles.item}>
-      <div className={styles.itemSummary}>
-        <span className={styles.itemTitle}>
-          {t(`common:expenseCategories.${expense.categoryKey}`)}
-          <span className={styles.amount}>
-            {formatMoney(expense.amountKop, expense.currency, language)}
+      <details>
+        <summary className={styles.itemSummary}>
+          <span className={styles.itemTitle}>
+            {t(`common:expenseCategories.${expense.categoryKey}`)}
+            <span className={styles.amount}>{money(expense.amountKop)}</span>
+            <ChevronDown className={styles.chevron} aria-hidden="true" size={20} />
           </span>
-        </span>
-        <span className={styles.itemFacts}>
-          <span>{formatDate(expense.expenseDate, language)}</span>
-          <span>{vehicle?.name}</span>
-          <span>{expense.driverName}</span>
-        </span>
-      </div>
+          <span className={styles.itemFacts}>
+            <span>{formatDate(expense.expenseDate, language)}</span>
+            <span>{vehicle?.name}</span>
+            <span>
+              {expense.isDriverActive
+                ? expense.driverName
+                : t('history.item.formerMember', { name: expense.driverName })}
+            </span>
+          </span>
+        </summary>
+        <div className={styles.itemDetails}>
+          {facts.length > 0 && (
+            <dl className={styles.facts}>
+              {facts.map(([label, value]) => (
+                <div key={label} className={styles.fact}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <p className={styles.muted}>
+            {t('history.item.addedBy', {
+              name: memberName(expense.createdBy),
+              date: formatDateTime(expense.createdAt, language),
+            })}
+            {isEdited && (
+              <>
+                <br />
+                {t('history.item.editedBy', {
+                  name: memberName(expense.updatedBy),
+                  date: formatDateTime(expense.updatedAt, language),
+                })}
+              </>
+            )}
+          </p>
+          <Link
+            className={styles.secondaryLink}
+            to={generatePath(ROUTES.EXPENSE_EDIT, { expenseId: expense.id })}
+            state={{ returnTo }}
+          >
+            {t('history.item.edit')}
+          </Link>
+        </div>
+      </details>
     </li>
   );
 }

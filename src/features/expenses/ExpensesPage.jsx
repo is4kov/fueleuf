@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 
 import Button from '../../components/button/Button.jsx';
 import LoadingScreen from '../../components/feedback/LoadingScreen.jsx';
@@ -20,8 +20,10 @@ import {
   useExpenseHistory,
   useExpenseTotals,
 } from '../../lib/expenses/useExpenses.js';
+import { useMemberDirectory } from '../../lib/family/useFamilyMembers.js';
 import { useMembership } from '../../lib/family/useMembership.js';
 import { usePageTitle } from '../../lib/routing/usePageTitle.js';
+import { useFuelTypes } from '../../lib/vehicles/useFuelTypes.js';
 import { useVehicles } from '../../lib/vehicles/useVehicles.js';
 import styles from './ExpensesPage.module.css';
 import HistoryFilters from './HistoryFilters.jsx';
@@ -41,6 +43,9 @@ export default function ExpensesPage() {
   const familyId = membership?.family.id;
   const vehicles = useVehicles(familyId);
   const categories = useExpenseCategories();
+  const members = useMemberDirectory(familyId);
+  const fuelTypes = useFuelTypes();
+  const { pathname, search } = useLocation();
 
   const linkFilters = readHistoryFilters(searchParams);
   // A link to a car the family no longer has shows all cars.
@@ -58,9 +63,10 @@ export default function ExpensesPage() {
   const changeFilters = (changes) =>
     setSearchParams(writeHistoryFilters({ ...filters, ...changes }), { replace: true });
 
-  const setupError = vehicles.error ?? categories.error;
+  const setup = [vehicles, categories, members, fuelTypes];
+  const setupError = setup.find((query) => query.error)?.error;
   if (setupError) throw setupError;
-  if (vehicles.isPending || categories.isPending) return <LoadingScreen />;
+  if (setup.some((query) => query.isPending)) return <LoadingScreen />;
 
   const isUnfiltered = !filters.carId && filters.period === HISTORY_PERIODS.ALL_TIME;
 
@@ -114,6 +120,9 @@ export default function ExpensesPage() {
         <HistoryList
           expenses={history.data.pages.flatMap((page) => page.expenses)}
           vehicles={vehicles.data}
+          members={members.data}
+          fuelTypes={fuelTypes.data}
+          returnTo={`${pathname}${search}`}
           hasMore={history.hasNextPage}
           isLoadingMore={history.isFetchingNextPage}
           onShowMore={() => history.fetchNextPage()}

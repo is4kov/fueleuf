@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,7 +9,7 @@ import {
   fetchExpenseTotals,
 } from '../../lib/expenses/expenseApi.js';
 import { fetchMemberDirectory, fetchMembership } from '../../lib/family/familyApi.js';
-import { fetchVehicles } from '../../lib/vehicles/vehicleApi.js';
+import { fetchFuelTypes, fetchVehicles } from '../../lib/vehicles/vehicleApi.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
 
@@ -18,6 +18,7 @@ vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMemberDirectory: vi.fn(),
 }));
 vi.mock('../../lib/vehicles/vehicleApi.js', () => ({
+  fetchFuelTypes: vi.fn(),
   fetchVehicles: vi.fn(),
 }));
 vi.mock('../../lib/expenses/expenseApi.js', () => ({
@@ -89,7 +90,17 @@ beforeEach(() => {
     role: 'member',
     family: { id: 'family-1', name: 'Test family' },
   });
-  fetchMemberDirectory.mockResolvedValue(new Map());
+  fetchMemberDirectory.mockResolvedValue(
+    new Map([
+      ['user-1', { displayName: 'Водій Один', isActive: true }],
+      ['user-2', { displayName: 'Водій Два', isActive: true }],
+      ['user-4', { displayName: 'Сусід', isActive: false }],
+    ]),
+  );
+  fetchFuelTypes.mockResolvedValue([
+    { key: 'petrol', unit: 'l' },
+    { key: 'lpg', unit: 'l' },
+  ]);
   fetchVehicles.mockResolvedValue([GREY, OLD]);
   fetchExpenseCategories.mockResolvedValue(['fuel', 'repair', 'wash']);
   fetchExpenseTotals.mockResolvedValue([
@@ -244,5 +255,56 @@ describe('ExpensesPage', () => {
     expect(fetchExpenseTotals).toHaveBeenLastCalledWith(
       expect.objectContaining({ vehicleId: null }),
     );
+  });
+
+  it('opens an entry in place with every detail, who added and edited it, and Edit', async () => {
+    const user = userEvent.setup();
+    fetchExpenseHistory.mockResolvedValue({
+      expenses: [
+        expense('e-1', {
+          categoryKey: 'fuel',
+          amountKop: 200_000,
+          fuelType: 'lpg',
+          quantity: 40,
+          pricePerUnitKop: 5_299,
+          isFullTank: true,
+          description: null,
+          createdBy: 'user-4',
+          updatedAt: '2026-12-06T08:30:00Z',
+          updatedBy: 'user-1',
+        }),
+        expense('e-2', { createdBy: null, isDriverActive: false }),
+      ],
+      hasMore: false,
+    });
+    const { container, router } = await renderAt('/expenses?car=car-1');
+    const [fuel, repair] = within(
+      await screen.findByRole('region', { name: 'Записи' }),
+    ).getAllByRole('listitem');
+    const fuelDetails = fuel.querySelector('details');
+
+    expect(fuelDetails).not.toHaveAttribute('open');
+    await user.click(fuel.querySelector('summary'));
+
+    expect(fuelDetails).toHaveAttribute('open');
+    const text = plain(fuel.textContent);
+    expect(text).toContain('Газ (LPG)');
+    expect(text).toContain('40 л');
+    expect(text).toContain('Сплачено за л50,00 ₴');
+    expect(text).toContain('Ціна на колонці за л52,99 ₴');
+    expect(text).toContain('Повний бакТак');
+    expect(text).toContain('Додано: Сусід (колишній учасник)');
+    expect(text).toContain('Змінено: Водій Один');
+    expect(await getA11yViolations(container)).toEqual([]);
+
+    await user.click(repair.querySelector('summary'));
+    expect(plain(repair.textContent)).toContain('Водій Два (колишній учасник)');
+    expect(plain(repair.textContent)).toContain('Додано: Колишній учасник');
+    expect(plain(repair.textContent)).not.toContain('Змінено');
+
+    await user.click(within(fuel).getByRole('link', { name: 'Змінити' }));
+    // The edit page loads lazily: the location changes once it has loaded.
+    await waitFor(() => expect(router.state.location.pathname).toBe('/expenses/e-1/edit'));
+    expect(router.state.location.state).toEqual({ returnTo: '/expenses?car=car-1' });
   });
 });

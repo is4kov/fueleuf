@@ -3,6 +3,9 @@ export const EXPENSE_CATEGORY_KEYS = Object.freeze({
   FUEL: 'fuel',
 });
 
+/** Fuel unit shown when the fuel's own unit is not known (yet), e.g. before a fuel is picked. */
+export const DEFAULT_FUEL_UNIT = 'l';
+
 /** Currency of new expenses. Only UAH for now (check `expenses_currency_supported`). */
 export const DEFAULT_CURRENCY = 'UAH';
 

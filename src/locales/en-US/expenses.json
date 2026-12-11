@@ -125,10 +125,6 @@
     "loadFailed": "Couldn't load expenses. Check your connection and try again.",
     "retry": "Try again",
     "item": {
-      "car": "Car",
-      "category": "Category",
-      "date": "Date",
-      "amount": "Total paid",
       "fuel": "Fuel",
       "quantity": "Quantity",
       "paidPerUnit": "Paid per {{unit}}",
