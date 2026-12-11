@@ -4,8 +4,8 @@
  * @property {number} year
  * @property {string} categoryKey
  * @property {string} currency
- * @property {number} amountKop - money paid, in kopiyky
- * @property {number} bonusKop - bonuses spent, in kopiyky (0 when none)
+ * @property {number} amountMinor - money paid, in minor units
+ * @property {number} bonusMinor - bonuses spent, in minor units (0 when none)
  * @property {number} entryCount - number of entries
  */
 
@@ -13,18 +13,18 @@
  * @typedef {object} CarTotal - what one car cost in the chosen period
  * @property {import('../vehicles/vehicleApi.js').Vehicle} vehicle
  * @property {string} currency
- * @property {number} amountKop - money paid for the car
- * @property {number} bonusKop - bonuses spent on its fuel, shown apart (not part of `amountKop`)
+ * @property {number} amountMinor - money paid for the car
+ * @property {number} bonusMinor - bonuses spent on its fuel, shown apart (not part of `amountMinor`)
  * @property {number} entryCount - number of entries
- * @property {Array<{ year: number, amountKop: number, entryCount: number }>} years - newest first
- * @property {Array<{ categoryKey: string, amountKop: number, entryCount: number }>} categories -
+ * @property {Array<{ year: number, amountMinor: number, entryCount: number }>} years - newest first
+ * @property {Array<{ categoryKey: string, amountMinor: number, entryCount: number }>} categories -
  *   in the category order, only categories with entries
  */
 
 /** Adds a row's sum and count to the entry of `key` in a Map, creating it first. */
 function addTo(map, key, row, create) {
-  const entry = map.get(key) ?? { ...create(), amountKop: 0, entryCount: 0 };
-  entry.amountKop += row.amountKop;
+  const entry = map.get(key) ?? { ...create(), amountMinor: 0, entryCount: 0 };
+  entry.amountMinor += row.amountMinor;
   entry.entryCount += row.entryCount;
   map.set(key, entry);
 }
@@ -62,8 +62,8 @@ export function summarizeTotals(rows, vehicles, categoryOrder) {
         // One currency per car: the database accepts only UAH (check `expenses_currency_supported`).
         // A second currency must be grouped here first, or its sums would be added to UAH.
         currency: own[0].currency,
-        amountKop: own.reduce((sum, row) => sum + row.amountKop, 0),
-        bonusKop: own.reduce((sum, row) => sum + (row.bonusKop ?? 0), 0),
+        amountMinor: own.reduce((sum, row) => sum + row.amountMinor, 0),
+        bonusMinor: own.reduce((sum, row) => sum + (row.bonusMinor ?? 0), 0),
         entryCount: own.reduce((sum, row) => sum + row.entryCount, 0),
         years: [...years.values()].sort((a, b) => b.year - a.year),
         categories: [...categories.values()].sort(

@@ -18,9 +18,9 @@ import {
 } from '../../constants/expenses.js';
 import { NAMESPACES } from '../../constants/i18n.js';
 import {
-  EXPENSE_AMOUNT_MAX_KOP,
+  EXPENSE_AMOUNT_MAX_MINOR,
   EXPENSE_DESCRIPTION_MAX_LENGTH,
-  FUEL_PRICE_PER_UNIT_MAX_KOP,
+  FUEL_PRICE_PER_UNIT_MAX_MINOR,
   FUEL_QUANTITY_FRACTION_DIGITS,
   FUEL_QUANTITY_MAX,
   ODOMETER_MAX_KM,
@@ -30,10 +30,15 @@ import { odometerNeighborsQuery, useOdometerNeighbors } from '../../lib/expenses
 import { formatDate } from '../../lib/format/formatDate.js';
 import { formatKm } from '../../lib/format/formatKm.js';
 import { formatMoney } from '../../lib/format/formatMoney.js';
-import { parseDecimal, parseMinorUnits } from '../../lib/number/decimal.js';
+import { parseDecimal, parseMoney } from '../../lib/number/decimal.js';
 import styles from './ExpenseForm.module.css';
 import { expenseSchema } from './expenseSchema.js';
-import { checkOdometer, fuelValueKop, ODOMETER_ISSUES, paidPerUnitKop } from './odometerCheck.js';
+import {
+  checkOdometer,
+  fuelValueMinor,
+  ODOMETER_ISSUES,
+  paidPerUnitMinor,
+} from './odometerCheck.js';
 
 /** Error type of an odometer that does not fit the car's other entries; its message is ready text. */
 const ODOMETER_ORDER_ERROR = 'odometerOrder';
@@ -139,10 +144,8 @@ export default function ExpenseForm({
     fuelTypes.find((fuel) => fuel.key === (fuelType || carFuels[0]))?.unit ?? DEFAULT_FUEL_UNIT;
   const unit = t(`common:fuelUnits.${unitKey}`);
   // The fuel's price counts the bonuses too, so a fill-up paid with bonuses is not "cheaper".
-  const paidKop = paidPerUnitKop(
-    isFree
-      ? null
-      : fuelValueKop(parseMinorUnits(amount), withBonuses ? parseMinorUnits(bonus) : null),
+  const paidMinor = paidPerUnitMinor(
+    isFree ? null : fuelValueMinor(parseMoney(amount), withBonuses ? parseMoney(bonus) : null),
     parseDecimal(quantity, FUEL_QUANTITY_FRACTION_DIGITS),
   );
   const neighbors = useOdometerNeighbors(familyId, vehicleId, expenseDate, expenseId);
@@ -177,10 +180,10 @@ export default function ExpenseForm({
 
   /** Message parameters of each field's errors (limits shown in the user's language). */
   const errorParams = {
-    amount: { max: formatMoney(EXPENSE_AMOUNT_MAX_KOP, DEFAULT_CURRENCY, language) },
-    bonus: { max: formatMoney(EXPENSE_AMOUNT_MAX_KOP, DEFAULT_CURRENCY, language) },
+    amount: { max: formatMoney(EXPENSE_AMOUNT_MAX_MINOR, DEFAULT_CURRENCY, language) },
+    bonus: { max: formatMoney(EXPENSE_AMOUNT_MAX_MINOR, DEFAULT_CURRENCY, language) },
     quantity: { max: new Intl.NumberFormat(language).format(FUEL_QUANTITY_MAX) },
-    pricePerUnit: { max: formatMoney(FUEL_PRICE_PER_UNIT_MAX_KOP, DEFAULT_CURRENCY, language) },
+    pricePerUnit: { max: formatMoney(FUEL_PRICE_PER_UNIT_MAX_MINOR, DEFAULT_CURRENCY, language) },
     odometerKm: { maxKm: formatKm(ODOMETER_MAX_KM, language) },
     description: { max: EXPENSE_DESCRIPTION_MAX_LENGTH },
   };
@@ -342,9 +345,9 @@ export default function ExpenseForm({
             />
             {/* Always present while fuel is shown, so screen readers announce the price as it changes. */}
             <p className={styles.info} role="status">
-              {paidKop !== null &&
+              {paidMinor !== null &&
                 t(quantityIsApprox ? 'form.paidPerUnitApprox' : 'form.paidPerUnit', {
-                  price: formatMoney(paidKop, DEFAULT_CURRENCY, language),
+                  price: formatMoney(paidMinor, DEFAULT_CURRENCY, language),
                   unit,
                 })}
             </p>

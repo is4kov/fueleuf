@@ -40,13 +40,13 @@ const GREY = {
   fuelTypes: ['petrol', 'lpg'],
 };
 const OLD = { ...GREY, id: 'car-3', name: 'Стара', isArchived: true, fuelTypes: ['petrol'] };
-const totalsRow = (vehicleId, year, categoryKey, amountKop, entryCount = 1, bonusKop = 0) => ({
+const totalsRow = (vehicleId, year, categoryKey, amountMinor, entryCount = 1, bonusMinor = 0) => ({
   vehicleId,
   year,
   categoryKey,
   currency: 'UAH',
-  amountKop,
-  bonusKop,
+  amountMinor,
+  bonusMinor,
   entryCount,
 });
 const expense = (id, overrides = {}) => ({
@@ -54,8 +54,8 @@ const expense = (id, overrides = {}) => ({
   vehicleId: 'car-1',
   categoryKey: 'repair',
   expenseDate: '2026-12-05',
-  amountKop: 350_000,
-  bonusKop: null,
+  amountMinor: 350_000,
+  bonusMinor: null,
   isFree: false,
   currency: 'UAH',
   odometerKm: 120_500,
@@ -63,7 +63,7 @@ const expense = (id, overrides = {}) => ({
   fuelType: null,
   quantity: null,
   quantityIsApprox: false,
-  pricePerUnitKop: null,
+  pricePerUnitMinor: null,
   isFullTank: null,
   description: 'Колодки',
   driverMemberId: 'member-2',
@@ -288,20 +288,20 @@ describe('ExpensesPage', () => {
       expenses: [
         expense('e-1', {
           categoryKey: 'fuel',
-          amountKop: 200_000,
-          bonusKop: 40_000,
+          amountMinor: 200_000,
+          bonusMinor: 40_000,
           fuelType: 'lpg',
           quantity: 40,
           quantityIsApprox: true,
           odometerIsApprox: true,
-          pricePerUnitKop: 5_299,
+          pricePerUnitMinor: 5_299,
           isFullTank: true,
           description: null,
           createdBy: 'user-4',
           updatedAt: '2026-12-06T08:30:00Z',
           updatedBy: 'user-1',
         }),
-        expense('e-2', { createdBy: null, isDriverActive: false, amountKop: 0, isFree: true }),
+        expense('e-2', { createdBy: null, isDriverActive: false, amountMinor: 0, isFree: true }),
       ],
       hasMore: false,
     });

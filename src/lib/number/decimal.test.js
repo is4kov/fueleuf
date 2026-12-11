@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { decimalToInput, minorUnitsToInput, parseDecimal, parseMinorUnits } from './decimal.js';
+import { decimalToInput, moneyToInput, parseDecimal, parseMoney } from './decimal.js';
 
 describe('parseDecimal', () => {
   it.each([
@@ -33,7 +33,7 @@ describe('parseDecimal', () => {
   });
 });
 
-describe('parseMinorUnits', () => {
+describe('parseMoney', () => {
   it.each([
     ['1250,50', 125_050],
     ['1 250,5', 125_050],
@@ -43,27 +43,27 @@ describe('parseMinorUnits', () => {
     // 0.1 + 0.2 style float errors must not show up.
     ['1,15', 115],
     ['4,35', 435],
-  ])('reads %j as %d kopiyky', (text, expected) => {
-    expect(parseMinorUnits(text)).toBe(expected);
+  ])('reads %j as %d minor units', (text, expected) => {
+    expect(parseMoney(text)).toBe(expected);
   });
 
   it('gives null for blank and NaN for anything else', () => {
-    expect(parseMinorUnits('')).toBeNull();
-    expect(parseMinorUnits('12,345')).toBeNaN();
-    expect(parseMinorUnits('ten')).toBeNaN();
+    expect(parseMoney('')).toBeNull();
+    expect(parseMoney('12,345')).toBeNaN();
+    expect(parseMoney('ten')).toBeNaN();
   });
 });
 
-describe('minorUnitsToInput', () => {
-  it('writes kopiyky in the language, without group spaces', () => {
-    expect(minorUnitsToInput(125_050, 'uk-UA')).toBe('1250,50');
-    expect(minorUnitsToInput(125_050, 'en-US')).toBe('1250.50');
-    expect(minorUnitsToInput(120_000, 'uk-UA')).toBe('1200');
+describe('moneyToInput', () => {
+  it('writes minor units in the language, without group spaces', () => {
+    expect(moneyToInput(125_050, 'uk-UA')).toBe('1250,50');
+    expect(moneyToInput(125_050, 'en-US')).toBe('1250.50');
+    expect(moneyToInput(120_000, 'uk-UA')).toBe('1200');
   });
 
-  it('round-trips through parseMinorUnits', () => {
-    for (const kop of [1, 99, 100, 125_050, 99_999_999]) {
-      expect(parseMinorUnits(minorUnitsToInput(kop, 'uk-UA'))).toBe(kop);
+  it('round-trips through parseMoney', () => {
+    for (const minor of [1, 99, 100, 125_050, 99_999_999]) {
+      expect(parseMoney(moneyToInput(minor, 'uk-UA'))).toBe(minor);
     }
   });
 });

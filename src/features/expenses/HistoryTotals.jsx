@@ -19,7 +19,7 @@ export default function HistoryTotals({ cars }) {
   const { t, i18n } = useTranslation(NAMESPACES.EXPENSES);
   const language = i18n.resolvedLanguage;
   const [showCategories, setShowCategories] = useState(false);
-  const money = (amountKop, currency) => formatMoney(amountKop, currency, language);
+  const money = (amountMinor, currency) => formatMoney(amountMinor, currency, language);
 
   return (
     <section className={styles.section} aria-labelledby="history-totals">
@@ -46,11 +46,11 @@ export default function HistoryTotals({ cars }) {
               {car.vehicle.isArchived && (
                 <span className={styles.badge}>{t('history.totals.archived')}</span>
               )}
-              <span className={styles.amount}>{money(car.amountKop, car.currency)}</span>
+              <span className={styles.amount}>{money(car.amountMinor, car.currency)}</span>
             </p>
-            {car.bonusKop > 0 && (
+            {car.bonusMinor > 0 && (
               <p className={styles.muted}>
-                {t('history.totals.bonus', { amount: money(car.bonusKop, car.currency) })}
+                {t('history.totals.bonus', { amount: money(car.bonusMinor, car.currency) })}
               </p>
             )}
             <p className={styles.muted}>{t('history.totals.entries', { count: car.entryCount })}</p>
@@ -59,7 +59,7 @@ export default function HistoryTotals({ cars }) {
                 {car.years.map((year) => (
                   <div key={year.year} className={styles.breakdownRow}>
                     <dt>{year.year}</dt>
-                    <dd>{money(year.amountKop, car.currency)}</dd>
+                    <dd>{money(year.amountMinor, car.currency)}</dd>
                   </div>
                 ))}
               </dl>
@@ -69,7 +69,7 @@ export default function HistoryTotals({ cars }) {
                 {car.categories.map((category) => (
                   <div key={category.categoryKey} className={styles.breakdownRow}>
                     <dt>{t(`common:expenseCategories.${category.categoryKey}`)}</dt>
-                    <dd>{money(category.amountKop, car.currency)}</dd>
+                    <dd>{money(category.amountMinor, car.currency)}</dd>
                   </div>
                 ))}
               </dl>

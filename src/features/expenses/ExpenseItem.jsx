@@ -10,7 +10,7 @@ import { formatDateTime } from '../../lib/format/formatDateTime.js';
 import { formatKm } from '../../lib/format/formatKm.js';
 import { formatMoney } from '../../lib/format/formatMoney.js';
 import styles from './ExpensesPage.module.css';
-import { fuelValueKop, paidPerUnitKop } from './odometerCheck.js';
+import { fuelValueMinor, paidPerUnitMinor } from './odometerCheck.js';
 
 /**
  * One entry of the history list: date, category, car, money paid ("Free" for a free entry; bonuses,
@@ -28,7 +28,7 @@ import { fuelValueKop, paidPerUnitKop } from './odometerCheck.js';
 export default function ExpenseItem({ expense, vehicle, members, fuelUnits, returnTo }) {
   const { t, i18n } = useTranslation(NAMESPACES.EXPENSES);
   const language = i18n.resolvedLanguage;
-  const money = (amountKop) => formatMoney(amountKop, expense.currency, language);
+  const money = (amountMinor) => formatMoney(amountMinor, expense.currency, language);
   /** A value as shown, with "≈" in front when it is a rough number. */
   const rough = (text, isApprox) => (isApprox ? t('common:approx', { value: text }) : text);
   const memberName = (userId) => {
@@ -40,10 +40,10 @@ export default function ExpenseItem({ expense, vehicle, members, fuelUnits, retu
   };
   const isFuel = expense.categoryKey === EXPENSE_CATEGORY_KEYS.FUEL;
   const unit = t(`common:fuelUnits.${fuelUnits.get(expense.fuelType) ?? DEFAULT_FUEL_UNIT}`);
-  const hasBonus = expense.bonusKop !== null && expense.bonusKop !== undefined;
+  const hasBonus = expense.bonusMinor !== null && expense.bonusMinor !== undefined;
   // The fuel's price counts the bonuses too, so a fill-up paid with bonuses is not "cheaper".
-  const paidKop = paidPerUnitKop(
-    fuelValueKop(expense.amountKop, expense.bonusKop),
+  const paidMinor = paidPerUnitMinor(
+    fuelValueMinor(expense.amountMinor, expense.bonusMinor),
     expense.quantity,
   );
   // The database stamps both times at once on insert, so they differ only after a change.
@@ -51,7 +51,7 @@ export default function ExpenseItem({ expense, vehicle, members, fuelUnits, retu
 
   const facts = [
     isFuel && [t('history.item.fuel'), t(`common:fuelTypes.${expense.fuelType}`)],
-    hasBonus && [t('history.item.bonus'), money(expense.bonusKop)],
+    hasBonus && [t('history.item.bonus'), money(expense.bonusMinor)],
     isFuel &&
       expense.quantity !== null && [
         t('history.item.quantity'),
@@ -61,14 +61,14 @@ export default function ExpenseItem({ expense, vehicle, members, fuelUnits, retu
         ),
       ],
     isFuel &&
-      paidKop !== null && [
+      paidMinor !== null && [
         t('history.item.paidPerUnit', { unit }),
-        rough(money(paidKop), expense.quantityIsApprox),
+        rough(money(paidMinor), expense.quantityIsApprox),
       ],
     isFuel &&
-      expense.pricePerUnitKop !== null && [
+      expense.pricePerUnitMinor !== null && [
         t('history.item.pumpPrice', { unit }),
-        money(expense.pricePerUnitKop),
+        money(expense.pricePerUnitMinor),
       ],
     isFuel && [
       t('history.item.fullTank'),
@@ -88,13 +88,13 @@ export default function ExpenseItem({ expense, vehicle, members, fuelUnits, retu
           <span className={styles.itemTitle}>
             {t(`common:expenseCategories.${expense.categoryKey}`)}
             <span className={styles.amount}>
-              {expense.isFree ? t('history.item.free') : money(expense.amountKop)}
+              {expense.isFree ? t('history.item.free') : money(expense.amountMinor)}
             </span>
             <ChevronDown className={styles.chevron} aria-hidden="true" size={20} />
           </span>
           <span className={styles.itemFacts}>
             {hasBonus && (
-              <span>{t('history.item.bonusLine', { amount: money(expense.bonusKop) })}</span>
+              <span>{t('history.item.bonusLine', { amount: money(expense.bonusMinor) })}</span>
             )}
             <span>{formatDate(expense.expenseDate, language)}</span>
             <span>{vehicle?.name}</span>

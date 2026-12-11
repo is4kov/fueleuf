@@ -1,12 +1,12 @@
 /**
  * Numbers typed by people: "1 250,50", "1250.50" and "45,67" all mean what they look like.
- * Parsing works on the text, never on floats, so money is exact to the kopiyka.
+ * Parsing works on the text, never on floats, so money is exact to the minor unit.
  */
 
 /** Spaces people or `Intl` put between digit groups; `\s` includes no-break and narrow no-break spaces. */
 const GROUP_SPACES = /\s/g;
 
-/** Minor units in one major unit (kopiyky in a hryvnia). */
+/** Minor units in one major unit (e.g. cents in a dollar). */
 const MINOR_PER_MAJOR = 100;
 
 /**
@@ -36,12 +36,12 @@ export function parseDecimal(text, maxFractionDigits = 2) {
 }
 
 /**
- * Reads typed money into whole minor units (kopiyky), exactly: "1 250,5" → 125050.
+ * Reads typed money into whole minor units, exactly: "1 250,5" → 125050.
  * @param {string} text - what was typed
- * @returns {number | null} kopiyky; null when blank; NaN when it is not an amount with at most
+ * @returns {number | null} minor units; null when blank; NaN when it is not an amount with at most
  *   two decimals
  */
-export function parseMinorUnits(text) {
+export function parseMoney(text) {
   if (Number.isNaN(parseDecimal(text, 2))) return NaN;
   const value = normalize(text);
   if (value === '') return null;
@@ -52,11 +52,11 @@ export function parseMinorUnits(text) {
 /**
  * Writes minor units back as text for an input, in the language's style: 125050 → "1250,50"
  * (uk-UA) or "1250.50" (en-US); whole amounts without decimals: 120000 → "1200".
- * @param {number} minorUnits - kopiyky
+ * @param {number} minorUnits - amount in minor units
  * @param {string} language - locale, e.g. `uk-UA`
  * @returns {string} the text, without group spaces so it can be edited
  */
-export function minorUnitsToInput(minorUnits, language) {
+export function moneyToInput(minorUnits, language) {
   const digits = minorUnits % MINOR_PER_MAJOR === 0 ? 0 : 2;
   return decimalToInput(minorUnits / MINOR_PER_MAJOR, language, digits, digits);
 }

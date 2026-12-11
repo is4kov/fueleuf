@@ -56,12 +56,12 @@ const REPAIR = {
   vehicleId: 'car-1',
   categoryKey: 'repair',
   expenseDate: '2026-12-05',
-  amountKop: 350_000,
+  amountMinor: 350_000,
   currency: 'UAH',
   odometerKm: 120_500,
   fuelType: null,
   quantity: null,
-  pricePerUnitKop: null,
+  pricePerUnitMinor: null,
   isFullTank: null,
   description: 'Колодки',
   driverMemberId: 'member-2',
@@ -137,7 +137,7 @@ describe('NewExpensePage', () => {
         vehicleId: 'car-2',
         categoryKey: 'fuel',
         fuelType: 'diesel',
-        amountKop: 199_990,
+        amountMinor: 199_990,
         quantity: 38,
         odometerKm: 50_000,
         driverMemberId: 'member-1',
@@ -151,7 +151,7 @@ describe('NewExpensePage', () => {
     await renderAt({
       pathname: '/expenses/new',
       state: {
-        draft: { vehicleId: 'car-1', categoryKey: 'fuel', amountKop: 125_050, quantity: 25.5 },
+        draft: { vehicleId: 'car-1', categoryKey: 'fuel', amountMinor: 125_050, quantity: 25.5 },
       },
     });
 
@@ -202,7 +202,7 @@ describe('EditExpensePage', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/cars/car-1'));
     expect(updateExpense).toHaveBeenCalledWith(
       'expense-1',
-      expect.objectContaining({ amountKop: 360_000, description: 'Колодки' }),
+      expect.objectContaining({ amountMinor: 360_000, description: 'Колодки' }),
     );
     expect(fetchOdometerNeighbors).toHaveBeenCalledWith('car-1', '2026-12-05', 'expense-1');
     expect(await screen.findByText('Витрату збережено.')).toHaveAttribute('role', 'status');

@@ -84,15 +84,15 @@ describe('ExpenseForm', () => {
       vehicleId: 'car-1',
       categoryKey: 'fuel',
       expenseDate: '2026-12-05',
-      amountKop: 200_050,
-      bonusKop: null,
+      amountMinor: 200_050,
+      bonusMinor: null,
       isFree: false,
       odometerKm: 120_500,
       odometerIsApprox: false,
       fuelType: 'lpg',
       quantity: 45.5,
       quantityIsApprox: false,
-      pricePerUnitKop: null,
+      pricePerUnitMinor: null,
       isFullTank: true,
       description: null,
       driverMemberId: 'member-1',
@@ -121,7 +121,7 @@ describe('ExpenseForm', () => {
     await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    expect(onSubmit.mock.calls[0][0]).toMatchObject({ amountKop: 0, bonusKop: 100_000 });
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ amountMinor: 0, bonusMinor: 100_000 });
   });
 
   it('asks to tick bonuses for 0 money, and for the bonuses once ticked', async () => {
@@ -166,7 +166,11 @@ describe('ExpenseForm', () => {
     await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    expect(onSubmit.mock.calls[0][0]).toMatchObject({ amountKop: 0, bonusKop: null, isFree: true });
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      amountMinor: 0,
+      bonusMinor: null,
+      isFree: true,
+    });
 
     await user.click(screen.getByRole('checkbox', { name: 'Безкоштовно' }));
     expect(screen.getByLabelText('Сплачено всього, ₴')).toHaveValue('');
@@ -266,7 +270,7 @@ describe('ExpenseForm', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
       categoryKey: 'repair',
-      amountKop: 350_000,
+      amountMinor: 350_000,
       odometerKm: null,
       fuelType: null,
       description: 'Колодки',

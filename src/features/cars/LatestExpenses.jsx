@@ -61,12 +61,12 @@ export default function LatestExpenses({ familyId, vehicle, categories, returnTo
                   <span>
                     {entry.isFree
                       ? t('expenses:history.item.free')
-                      : formatMoney(entry.amountKop, entry.currency, language)}
+                      : formatMoney(entry.amountMinor, entry.currency, language)}
                   </span>
-                  {entry.bonusKop !== null && entry.bonusKop !== undefined && (
+                  {entry.bonusMinor !== null && entry.bonusMinor !== undefined && (
                     <span>
                       {t('expenses:history.item.bonusLine', {
-                        amount: formatMoney(entry.bonusKop, entry.currency, language),
+                        amount: formatMoney(entry.bonusMinor, entry.currency, language),
                       })}
                     </span>
                   )}
