@@ -1,13 +1,21 @@
 /**
  * Numbers typed by people: "1 250,50", "1250.50" and "45,67" all mean what they look like.
- * Parsing works on the text, never on floats, so money is exact to the kopiyka.
+ * Parsing works on the text, never on floats, so money is exact to the minor unit.
  */
 
 /** Spaces people or `Intl` put between digit groups; `\s` includes no-break and narrow no-break spaces. */
 const GROUP_SPACES = /\s/g;
 
-/** Minor units in one major unit (kopiyky in a hryvnia). */
-const MINOR_PER_MAJOR = 100;
+/**
+ * Digits after the point in a currency's amounts, from `Intl`: 2 for UAH, USD or EUR, 0 for JPY,
+ * 3 for KWD. One minor unit is the currency's smallest step (10 to the minus that many).
+ * @param {string} currency - ISO 4217 code, e.g. `USD`
+ * @returns {number} the number of minor-unit digits
+ */
+export function currencyDigits(currency) {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).resolvedOptions()
+    .maximumFractionDigits;
+}
 
 /**
  * Cleans a typed number: drops group spaces and reads a comma as the decimal point.
@@ -36,29 +44,33 @@ export function parseDecimal(text, maxFractionDigits = 2) {
 }
 
 /**
- * Reads typed money into whole minor units (kopiyky), exactly: "1 250,5" → 125050.
+ * Reads typed money into whole minor units of the currency, exactly: "1 250,5" → 125050 (USD).
  * @param {string} text - what was typed
- * @returns {number | null} kopiyky; null when blank; NaN when it is not an amount with at most
- *   two decimals
+ * @param {string} currency - ISO 4217 code of the amount, e.g. `USD`
+ * @returns {number | null} minor units; null when blank; NaN when it is not an amount with at most
+ *   the currency's digits after the point
  */
-export function parseMinorUnits(text) {
-  if (Number.isNaN(parseDecimal(text, 2))) return NaN;
+export function parseMoney(text, currency) {
+  const digits = currencyDigits(currency);
+  if (Number.isNaN(parseDecimal(text, digits))) return NaN;
   const value = normalize(text);
   if (value === '') return null;
   const [whole, fraction = ''] = value.split('.');
-  return Number(whole || '0') * MINOR_PER_MAJOR + Number(fraction.padEnd(2, '0'));
+  return Number(whole || '0') * 10 ** digits + Number(fraction.padEnd(digits, '0') || '0');
 }
 
 /**
- * Writes minor units back as text for an input, in the language's style: 125050 → "1250,50"
+ * Writes minor units back as text for an input, in the language's style: 125050 USD → "1250,50"
  * (uk-UA) or "1250.50" (en-US); whole amounts without decimals: 120000 → "1200".
- * @param {number} minorUnits - kopiyky
+ * @param {number} minorUnits - amount in minor units
+ * @param {string} currency - ISO 4217 code of the amount, e.g. `USD`
  * @param {string} language - locale, e.g. `uk-UA`
  * @returns {string} the text, without group spaces so it can be edited
  */
-export function minorUnitsToInput(minorUnits, language) {
-  const digits = minorUnits % MINOR_PER_MAJOR === 0 ? 0 : 2;
-  return decimalToInput(minorUnits / MINOR_PER_MAJOR, language, digits, digits);
+export function moneyToInput(minorUnits, currency, language) {
+  const currencyStep = 10 ** currencyDigits(currency);
+  const digits = minorUnits % currencyStep === 0 ? 0 : currencyDigits(currency);
+  return decimalToInput(minorUnits / currencyStep, language, digits, digits);
 }
 
 /**

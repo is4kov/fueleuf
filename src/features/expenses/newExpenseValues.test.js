@@ -43,7 +43,7 @@ describe('newExpenseValues', () => {
         draft: {
           vehicleId: 'car-2',
           categoryKey: 'fuel',
-          amountKop: 125_050,
+          amountMinor: 125_050,
           quantity: 25.5,
           expenseDate: '2026-12-01',
         },

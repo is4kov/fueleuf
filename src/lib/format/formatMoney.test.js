@@ -1,13 +1,27 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatMoney } from './formatMoney.js';
+import { currencySymbol, formatMoney } from './formatMoney.js';
 
-/** Intl uses narrow no-break spaces as group separators; compare with plain spaces. */
-const plain = (text) => text.replace(/[\u00a0\u202f]/g, ' ');
+const LANGUAGES = ['uk-UA', 'en-US'];
+
+/** The amount as `Intl` writes a plain number in the language, with 2 decimals. */
+const number = (value, language) =>
+  new Intl.NumberFormat(language, { minimumFractionDigits: 2 }).format(value);
 
 describe('formatMoney', () => {
-  it('formats kopiyky as the currency in the language', () => {
-    expect(plain(formatMoney(125_050, 'UAH', 'uk-UA'))).toBe('1 250,50 ₴');
-    expect(plain(formatMoney(125_050, 'UAH', 'en-US'))).toBe('UAH 1,250.50');
+  it.each(LANGUAGES)('formats minor units as the amount and the symbol in %s', (language) => {
+    const text = formatMoney(125_050, 'USD', language);
+
+    expect(text).toContain(number(1250.5, language));
+    expect(text).toContain(currencySymbol('USD', language));
+  });
+});
+
+describe('currencySymbol', () => {
+  it.each(['UAH', 'USD', 'EUR'])('shows %s the same way in every language', (currency) => {
+    const [first, ...others] = LANGUAGES.map((language) => currencySymbol(currency, language));
+
+    expect(first).not.toBe(currency);
+    for (const other of others) expect(other).toBe(first);
   });
 });

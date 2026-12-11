@@ -9,10 +9,14 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 - Android: "Open in Chrome" from a messenger's in-app browser keeps the page (e.g. an invite link or `/install`) instead of opening home (#8).
 - Default database privileges in `public` are the same on the hosted project and in the migrations, so the drift check passes; API roles no longer get TRUNCATE on new tables (#22).
 
+### Changed
+
+- Money is named in minor units of any currency (`amount_minor`, `bonus_minor`, `price_per_unit_minor`; `*Minor` in code), and the currency sign in field labels comes from the currency code. English amounts now show the currency symbol instead of its code (#45).
+
 ### Added
 
 - New expense category "Tires & wheels" (tires, wheels, seasonal changes and storage), right after maintenance (#48).
-- Free expenses: a "Free" tick box on any expense (e.g. a warranty service) saves it with 0 ₴; the history and the car page show "Free", and totals count the entry without adding to the sum. 0 ₴ without it asks to tick "Free" (or bonuses, on fuel) (#47).
+- Free expenses: a "Free" tick box on any expense (e.g. a warranty service) saves it with 0 money; the history and the car page show "Free", and totals count the entry without adding to the sum. 0 money without it asks to tick "Free" (or bonuses, on fuel) (#47).
 - Approximate values: "Approximately" tick boxes under the odometer and the liters mark rough numbers, shown with ≈ in the history and on the car page (the price per liter too, when the liters are rough). An odometer out of order with another entry asks to confirm instead of blocking when either reading is approximate (#43).
 - Fuel paid with gas station bonuses: a "paid with bonuses" tick box on fuel entries records how much the bonuses covered, and the money paid may then be 0. History shows the bonuses under the amount and in the details; the price per liter counts money plus bonuses; each car's total is money paid, with bonuses on a separate line (#36).
 - Expenses tab: pick a car (or all cars) and a period (last 30 days by default, this month, this year, all time or your own dates, kept in the page link); see what each car cost, with no total across cars, per year when the period spans years and per category on request; archived cars count and are marked. The entries come newest first, 10 at a time; tapping one opens every detail, who added it and who last edited it, and Edit. The car page's latest entries are now display only (#11).

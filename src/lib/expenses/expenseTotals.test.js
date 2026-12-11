@@ -8,13 +8,13 @@ const vehicles = [
   { id: 'idle', name: 'Idle car', isArchived: false },
 ];
 const categories = ['fuel', 'repair', 'wash'];
-const row = (vehicleId, year, categoryKey, amountKop, entryCount = 1, bonusKop = 0) => ({
+const row = (vehicleId, year, categoryKey, amountMinor, entryCount = 1, bonusMinor = 0) => ({
   vehicleId,
   year,
   categoryKey,
   currency: 'UAH',
-  amountKop,
-  bonusKop,
+  amountMinor,
+  bonusMinor,
   entryCount,
 });
 
@@ -32,27 +32,27 @@ describe('summarizeTotals', () => {
       {
         vehicle: vehicles[1],
         currency: 'UAH',
-        amountKop: 780_050,
-        bonusKop: 30_000,
+        amountMinor: 780_050,
+        bonusMinor: 30_000,
         entryCount: 5,
         years: [
-          { year: 2026, amountKop: 650_050, entryCount: 3 },
-          { year: 2025, amountKop: 130_000, entryCount: 2 },
+          { year: 2026, amountMinor: 650_050, entryCount: 3 },
+          { year: 2025, amountMinor: 130_000, entryCount: 2 },
         ],
         categories: [
-          { categoryKey: 'fuel', amountKop: 300_000, entryCount: 3 },
-          { categoryKey: 'repair', amountKop: 450_050, entryCount: 1 },
-          { categoryKey: 'wash', amountKop: 30_000, entryCount: 1 },
+          { categoryKey: 'fuel', amountMinor: 300_000, entryCount: 3 },
+          { categoryKey: 'repair', amountMinor: 450_050, entryCount: 1 },
+          { categoryKey: 'wash', amountMinor: 30_000, entryCount: 1 },
         ],
       },
       {
         vehicle: vehicles[0],
         currency: 'UAH',
-        amountKop: 70_000,
-        bonusKop: 0,
+        amountMinor: 70_000,
+        bonusMinor: 0,
         entryCount: 1,
-        years: [{ year: 2024, amountKop: 70_000, entryCount: 1 }],
-        categories: [{ categoryKey: 'repair', amountKop: 70_000, entryCount: 1 }],
+        years: [{ year: 2024, amountMinor: 70_000, entryCount: 1 }],
+        categories: [{ categoryKey: 'repair', amountMinor: 70_000, entryCount: 1 }],
       },
     ]);
   });

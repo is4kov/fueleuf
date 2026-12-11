@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { decimalToInput, minorUnitsToInput, parseDecimal, parseMinorUnits } from './decimal.js';
+import { decimalToInput, moneyToInput, parseDecimal, parseMoney } from './decimal.js';
 
 describe('parseDecimal', () => {
   it.each([
@@ -33,7 +33,7 @@ describe('parseDecimal', () => {
   });
 });
 
-describe('parseMinorUnits', () => {
+describe('parseMoney', () => {
   it.each([
     ['1250,50', 125_050],
     ['1 250,5', 125_050],
@@ -43,27 +43,37 @@ describe('parseMinorUnits', () => {
     // 0.1 + 0.2 style float errors must not show up.
     ['1,15', 115],
     ['4,35', 435],
-  ])('reads %j as %d kopiyky', (text, expected) => {
-    expect(parseMinorUnits(text)).toBe(expected);
+  ])('reads %j as %d minor units', (text, expected) => {
+    expect(parseMoney(text, 'USD')).toBe(expected);
   });
 
   it('gives null for blank and NaN for anything else', () => {
-    expect(parseMinorUnits('')).toBeNull();
-    expect(parseMinorUnits('12,345')).toBeNaN();
-    expect(parseMinorUnits('ten')).toBeNaN();
+    expect(parseMoney('', 'USD')).toBeNull();
+    expect(parseMoney('12,345', 'USD')).toBeNaN();
+    expect(parseMoney('ten', 'USD')).toBeNaN();
   });
 });
 
-describe('minorUnitsToInput', () => {
-  it('writes kopiyky in the language, without group spaces', () => {
-    expect(minorUnitsToInput(125_050, 'uk-UA')).toBe('1250,50');
-    expect(minorUnitsToInput(125_050, 'en-US')).toBe('1250.50');
-    expect(minorUnitsToInput(120_000, 'uk-UA')).toBe('1200');
+describe('money in currencies with other digits', () => {
+  it('reads and writes whole-unit and three-digit currencies', () => {
+    expect(parseMoney('1250', 'JPY')).toBe(1250);
+    expect(parseMoney('1250,5', 'JPY')).toBeNaN();
+    expect(parseMoney('1,234', 'KWD')).toBe(1234);
+    expect(moneyToInput(1250, 'JPY', 'en-US')).toBe('1250');
+    expect(moneyToInput(1234, 'KWD', 'en-US')).toBe('1.234');
+  });
+});
+
+describe('moneyToInput', () => {
+  it('writes minor units in the language, without group spaces', () => {
+    expect(moneyToInput(125_050, 'USD', 'uk-UA')).toBe('1250,50');
+    expect(moneyToInput(125_050, 'USD', 'en-US')).toBe('1250.50');
+    expect(moneyToInput(120_000, 'USD', 'uk-UA')).toBe('1200');
   });
 
-  it('round-trips through parseMinorUnits', () => {
-    for (const kop of [1, 99, 100, 125_050, 99_999_999]) {
-      expect(parseMinorUnits(minorUnitsToInput(kop, 'uk-UA'))).toBe(kop);
+  it('round-trips through parseMoney', () => {
+    for (const minor of [1, 99, 100, 125_050, 99_999_999]) {
+      expect(parseMoney(moneyToInput(minor, 'USD', 'uk-UA'), 'USD')).toBe(minor);
     }
   });
 });

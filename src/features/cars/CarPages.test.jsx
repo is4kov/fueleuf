@@ -14,6 +14,7 @@ import {
 } from '../../lib/vehicles/vehicleApi.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
+import { SIGN } from '../../test/money.js';
 
 vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
@@ -141,8 +142,8 @@ describe('CarPage', () => {
         categoryKey: 'repair',
         expenseDate: '2026-11-20',
         odometerKm: null,
-        amountKop: 0,
-        bonusKop: null,
+        amountMinor: 0,
+        bonusMinor: null,
         isFree: true,
         currency: 'UAH',
       },
@@ -152,8 +153,8 @@ describe('CarPage', () => {
         expenseDate: '2026-12-05',
         odometerKm: 120_500,
         odometerIsApprox: true,
-        amountKop: 200_050,
-        bonusKop: 30_000,
+        amountMinor: 200_050,
+        bonusMinor: 30_000,
         currency: 'UAH',
       },
     ]);
@@ -163,7 +164,9 @@ describe('CarPage', () => {
     const entries = await within(section).findAllByRole('listitem');
     expect(entries).toHaveLength(2);
     expect(entries[0]).toHaveTextContent(
-      /Пальне.*≈\s120\s500\sкм.*2\s000,50\s₴\+\s300,00\s₴\sбонусами/,
+      new RegExp(
+        `Пальне.*≈\\s120\\s500\\sкм.*2\\s000,50\\s${SIGN}\\+\\s300,00\\s${SIGN}\\sбонусами`,
+      ),
     );
     expect(entries[1]).toHaveTextContent(/Ремонт/);
     expect(entries[1]).not.toHaveTextContent(/бонусами/);

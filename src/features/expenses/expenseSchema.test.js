@@ -161,15 +161,15 @@ describe('toExpenseValues', () => {
       vehicleId: 'car-1',
       categoryKey: 'fuel',
       expenseDate: '2026-12-05',
-      amountKop: 200_050,
-      bonusKop: null,
+      amountMinor: 200_050,
+      bonusMinor: null,
       isFree: false,
       odometerKm: 120_500,
       odometerIsApprox: false,
       fuelType: 'lpg',
       quantity: 45.5,
       quantityIsApprox: false,
-      pricePerUnitKop: 5_299,
+      pricePerUnitMinor: 5_299,
       isFullTank: true,
       description: null,
       driverMemberId: 'member-1',
@@ -196,9 +196,9 @@ describe('toExpenseValues', () => {
   it('saves a free entry as 0 money without bonuses', () => {
     expect(
       toExpenseValues({ ...fuel, isFree: true, amount: '99', paidWithBonuses: true, bonus: '5' }),
-    ).toMatchObject({ amountKop: 0, bonusKop: null, isFree: true });
+    ).toMatchObject({ amountMinor: 0, bonusMinor: null, isFree: true });
     expect(toExpenseValues({ ...fuel, isFree: true, pricePerUnit: '52' })).toMatchObject({
-      pricePerUnitKop: null,
+      pricePerUnitMinor: null,
     });
     expect(errorsOf({ ...fuel, isFree: true, pricePerUnit: 'junk' })).toEqual({});
   });
@@ -206,9 +206,9 @@ describe('toExpenseValues', () => {
   it('keeps the bonuses only when ticked', () => {
     const withBonuses = { ...fuel, amount: '0', paidWithBonuses: true, bonus: '2000,50' };
 
-    expect(toExpenseValues(withBonuses)).toMatchObject({ amountKop: 0, bonusKop: 200_050 });
+    expect(toExpenseValues(withBonuses)).toMatchObject({ amountMinor: 0, bonusMinor: 200_050 });
     expect(toExpenseValues({ ...withBonuses, paidWithBonuses: false })).toMatchObject({
-      bonusKop: null,
+      bonusMinor: null,
     });
   });
 
@@ -223,11 +223,11 @@ describe('toExpenseValues', () => {
         bonus: '100',
       }),
     ).toMatchObject({
-      bonusKop: null,
+      bonusMinor: null,
       odometerKm: null,
       fuelType: null,
       quantity: null,
-      pricePerUnitKop: null,
+      pricePerUnitMinor: null,
       isFullTank: null,
       description: 'Brake pads',
     });
@@ -246,7 +246,7 @@ describe('expenseSchema', () => {
 
   it('outputs the values to save', () => {
     expect(expenseSchema.parse(repair)).toMatchObject({
-      amountKop: 350_000,
+      amountMinor: 350_000,
       categoryKey: 'repair',
     });
   });
@@ -278,11 +278,13 @@ describe('toExpenseFormValues', () => {
   });
 
   it('leaves the amount empty for a free entry', () => {
-    expect(toExpenseFormValues({ amountKop: 0, isFree: true }, 'uk-UA')).toEqual({ isFree: true });
+    expect(toExpenseFormValues({ amountMinor: 0, isFree: true }, 'uk-UA')).toEqual({
+      isFree: true,
+    });
   });
 
   it('ticks bonuses when the saved entry has them', () => {
-    expect(toExpenseFormValues({ amountKop: 0, bonusKop: 32_050 }, 'uk-UA')).toEqual({
+    expect(toExpenseFormValues({ amountMinor: 0, bonusMinor: 32_050 }, 'uk-UA')).toEqual({
       amount: '0',
       paidWithBonuses: true,
       bonus: '320,50',
@@ -290,7 +292,7 @@ describe('toExpenseFormValues', () => {
   });
 
   it('fills only what a partial draft knows', () => {
-    expect(toExpenseFormValues({ amountKop: 125_000, quantity: 25 }, 'uk-UA')).toEqual({
+    expect(toExpenseFormValues({ amountMinor: 125_000, quantity: 25 }, 'uk-UA')).toEqual({
       amount: '1250',
       quantity: '25',
     });

@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
-import { EXPENSE_CATEGORY_KEYS } from '../../constants/expenses.js';
+import { DEFAULT_CURRENCY, EXPENSE_CATEGORY_KEYS } from '../../constants/expenses.js';
 import {
-  EXPENSE_AMOUNT_MAX_KOP,
+  EXPENSE_AMOUNT_MAX_MINOR,
   EXPENSE_DESCRIPTION_MAX_LENGTH,
-  FUEL_PRICE_PER_UNIT_MAX_KOP,
+  FUEL_PRICE_PER_UNIT_MAX_MINOR,
   FUEL_QUANTITY_FRACTION_DIGITS,
   FUEL_QUANTITY_MAX,
   ODOMETER_MAX_KM,
@@ -12,9 +12,9 @@ import {
 import { todayIsoDate } from '../../lib/date/isoDate.js';
 import {
   decimalToInput,
-  minorUnitsToInput,
+  moneyToInput,
   parseDecimal,
-  parseMinorUnits,
+  parseMoney,
 } from '../../lib/number/decimal.js';
 
 /**
@@ -78,19 +78,20 @@ const isPositiveUpTo = (value, max) => Number.isFinite(value) && value > 0 && va
 function findPaymentErrors(form, isFuel) {
   const errors = [];
   const withBonuses = isFuel && form.paidWithBonuses;
-  const amountKop = parseMinorUnits(form.amount);
-  if (amountKop === null) errors.push(['amount', 'form.errors.amountRequired']);
-  else if (amountKop === 0 && !withBonuses)
+  const amountMinor = parseMoney(form.amount, DEFAULT_CURRENCY);
+  if (amountMinor === null) errors.push(['amount', 'form.errors.amountRequired']);
+  else if (amountMinor === 0 && !withBonuses)
     errors.push(['amount', isFuel ? 'form.errors.amountZero' : 'form.errors.amountZeroNotFree']);
-  else if (withBonuses && !(amountKop >= 0 && amountKop <= EXPENSE_AMOUNT_MAX_KOP))
+  else if (withBonuses && !(amountMinor >= 0 && amountMinor <= EXPENSE_AMOUNT_MAX_MINOR))
     errors.push(['amount', 'form.errors.amountWithBonusesInvalid']);
-  else if (!withBonuses && !isPositiveUpTo(amountKop, EXPENSE_AMOUNT_MAX_KOP))
+  else if (!withBonuses && !isPositiveUpTo(amountMinor, EXPENSE_AMOUNT_MAX_MINOR))
     errors.push(['amount', 'form.errors.amountInvalid']);
 
   if (withBonuses) {
-    const bonusKop = parseMinorUnits(form.bonus);
-    if (bonusKop === null || bonusKop === 0) errors.push(['bonus', 'form.errors.bonusRequired']);
-    else if (!isPositiveUpTo(bonusKop, EXPENSE_AMOUNT_MAX_KOP))
+    const bonusMinor = parseMoney(form.bonus, DEFAULT_CURRENCY);
+    if (bonusMinor === null || bonusMinor === 0)
+      errors.push(['bonus', 'form.errors.bonusRequired']);
+    else if (!isPositiveUpTo(bonusMinor, EXPENSE_AMOUNT_MAX_MINOR))
       errors.push(['bonus', 'form.errors.bonusInvalid']);
   }
   return errors;
@@ -127,8 +128,8 @@ export function findExpenseErrors(form, today = todayIsoDate()) {
       errors.push(['quantity', 'form.errors.quantityInvalid']);
 
     // A free fill-up has no price: the pump price is neither asked for nor saved.
-    const priceKop = form.isFree ? null : parseMinorUnits(form.pricePerUnit);
-    if (priceKop !== null && !isPositiveUpTo(priceKop, FUEL_PRICE_PER_UNIT_MAX_KOP))
+    const priceMinor = form.isFree ? null : parseMoney(form.pricePerUnit, DEFAULT_CURRENCY);
+    if (priceMinor !== null && !isPositiveUpTo(priceMinor, FUEL_PRICE_PER_UNIT_MAX_MINOR))
       errors.push(['pricePerUnit', 'form.errors.priceInvalid']);
   }
 
@@ -160,8 +161,11 @@ export function toExpenseValues(form) {
     vehicleId: form.vehicleId,
     categoryKey: form.categoryKey,
     expenseDate: form.expenseDate,
-    amountKop: form.isFree ? 0 : parseMinorUnits(form.amount),
-    bonusKop: isFuel && form.paidWithBonuses && !form.isFree ? parseMinorUnits(form.bonus) : null,
+    amountMinor: form.isFree ? 0 : parseMoney(form.amount, DEFAULT_CURRENCY),
+    bonusMinor:
+      isFuel && form.paidWithBonuses && !form.isFree
+        ? parseMoney(form.bonus, DEFAULT_CURRENCY)
+        : null,
     isFree: form.isFree,
     odometerKm,
     // Only a value that is there can be rough (the database refuses it otherwise).
@@ -169,7 +173,8 @@ export function toExpenseValues(form) {
     fuelType: isFuel ? form.fuelType : null,
     quantity: isFuel ? parseDecimal(form.quantity, FUEL_QUANTITY_FRACTION_DIGITS) : null,
     quantityIsApprox: isFuel && form.quantityIsApprox,
-    pricePerUnitKop: isFuel && !form.isFree ? parseMinorUnits(form.pricePerUnit) : null,
+    pricePerUnitMinor:
+      isFuel && !form.isFree ? parseMoney(form.pricePerUnit, DEFAULT_CURRENCY) : null,
     isFullTank: isFuel ? form.isFullTank : null,
     description: description === '' ? null : description,
     driverMemberId: form.driverMemberId,
@@ -216,6 +221,8 @@ export const expenseSchema = z
 export function toExpenseFormValues(values, language) {
   const form = {};
   const has = (key) => values[key] !== undefined && values[key] !== null;
+  // The form works in the default currency only (it saves none; the database accepts only that one).
+  const currency = DEFAULT_CURRENCY;
   for (const key of [
     'vehicleId',
     'categoryKey',
@@ -226,18 +233,18 @@ export function toExpenseFormValues(values, language) {
   ]) {
     if (has(key)) form[key] = values[key];
   }
-  if (has('amountKop') && !values.isFree)
-    form.amount = minorUnitsToInput(values.amountKop, language);
+  if (has('amountMinor') && !values.isFree)
+    form.amount = moneyToInput(values.amountMinor, currency, language);
   if (has('isFree')) form.isFree = values.isFree;
-  if (has('bonusKop')) {
+  if (has('bonusMinor')) {
     form.paidWithBonuses = true;
-    form.bonus = minorUnitsToInput(values.bonusKop, language);
+    form.bonus = moneyToInput(values.bonusMinor, currency, language);
   }
   if (has('odometerKm')) form.odometerKm = String(values.odometerKm);
   if (has('quantity'))
     form.quantity = decimalToInput(values.quantity, language, 0, FUEL_QUANTITY_FRACTION_DIGITS);
-  if (has('pricePerUnitKop'))
-    form.pricePerUnit = minorUnitsToInput(values.pricePerUnitKop, language);
+  if (has('pricePerUnitMinor'))
+    form.pricePerUnit = moneyToInput(values.pricePerUnitMinor, currency, language);
   if (has('isFullTank')) form.isFullTank = values.isFullTank;
   if (has('odometerIsApprox')) form.odometerIsApprox = values.odometerIsApprox;
   if (has('quantityIsApprox')) form.quantityIsApprox = values.quantityIsApprox;

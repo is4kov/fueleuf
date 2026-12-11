@@ -62,23 +62,23 @@ export function checkOdometer(odometerKm, { previous, next }, startKm = 0, isApp
 
 /**
  * What was really paid per unit of fuel, discounts included: total ÷ quantity. With bonuses, pass
- * the fuel's value ({@link fuelValueKop}) as the total.
- * @param {number | null} amountKop - total paid (with bonuses), in kopiyky
+ * the fuel's value ({@link fuelValueMinor}) as the total.
+ * @param {number | null} amountMinor - total paid (with bonuses), in minor units
  * @param {number | null} quantity - fuel bought
- * @returns {number | null} kopiyky per unit, rounded; null unless both are positive numbers
+ * @returns {number | null} minor units per unit, rounded; null unless both are positive numbers
  */
-export function paidPerUnitKop(amountKop, quantity) {
-  if (!(amountKop > 0) || !(quantity > 0)) return null;
-  return Math.round(amountKop / quantity);
+export function paidPerUnitMinor(amountMinor, quantity) {
+  if (!(amountMinor > 0) || !(quantity > 0)) return null;
+  return Math.round(amountMinor / quantity);
 }
 
 /**
  * What the fuel was worth: money paid plus the station bonuses spent on it.
- * @param {number | null} amountKop - money paid, in kopiyky
- * @param {number | null} bonusKop - bonuses spent, in kopiyky; null or NaN when none
- * @returns {number | null} kopiyky; null when the money paid is not a number
+ * @param {number | null} amountMinor - money paid, in minor units
+ * @param {number | null} bonusMinor - bonuses spent, in minor units; null or NaN when none
+ * @returns {number | null} minor units; null when the money paid is not a number
  */
-export function fuelValueKop(amountKop, bonusKop) {
-  if (!Number.isFinite(amountKop)) return null;
-  return amountKop + (Number.isFinite(bonusKop) ? bonusKop : 0);
+export function fuelValueMinor(amountMinor, bonusMinor) {
+  if (!Number.isFinite(amountMinor)) return null;
+  return amountMinor + (Number.isFinite(bonusMinor) ? bonusMinor : 0);
 }

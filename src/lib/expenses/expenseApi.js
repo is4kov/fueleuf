@@ -7,15 +7,15 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @property {string} vehicleId - the car
  * @property {string} categoryKey - category key, e.g. `fuel`, `repair`
  * @property {string} expenseDate - ISO date, `YYYY-MM-DD`
- * @property {number} amountKop - money paid, in kopiyky; the truth (0 only for a free entry or when bonuses paid it all)
- * @property {number | null} bonusKop - value of station bonuses spent, in kopiyky; fuel only
- * @property {boolean} isFree - the expense cost nothing (`amountKop` 0, no bonuses)
+ * @property {number} amountMinor - money paid, in minor units; the truth (0 only for a free entry or when bonuses paid it all)
+ * @property {number | null} bonusMinor - value of station bonuses spent, in minor units; fuel only
+ * @property {boolean} isFree - the expense cost nothing (`amountMinor` 0, no bonuses)
  * @property {number | null} odometerKm - odometer, in km
  * @property {boolean} odometerIsApprox - the odometer is a rough number
  * @property {string | null} fuelType - fuel key; fuel expenses only
  * @property {number | null} quantity - fuel bought, in the fuel's unit; fuel expenses only
  * @property {boolean} quantityIsApprox - the quantity is a rough number; fuel only
- * @property {number | null} pricePerUnitKop - pump price per unit, before discounts; fuel only
+ * @property {number | null} pricePerUnitMinor - pump price per unit, before discounts; fuel only
  * @property {boolean | null} isFullTank - filled until the pump clicked off; fuel only
  * @property {string | null} description - what was done
  * @property {string} driverMemberId - member responsible for the expense
@@ -49,15 +49,15 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @property {string} expenseDate - ISO date
  * @property {number | null} odometerKm
  * @property {boolean} odometerIsApprox - the odometer is a rough number
- * @property {number} amountKop - money paid
- * @property {number | null} bonusKop - bonuses spent (fuel only), null when none
+ * @property {number} amountMinor - money paid
+ * @property {number | null} bonusMinor - bonuses spent (fuel only), null when none
  * @property {boolean} isFree - the expense cost nothing
  * @property {string} currency
  */
 
 const EXPENSE_COLUMNS =
-  'id, vehicle_id, category_key, expense_date, amount_kop, bonus_kop, is_free, currency, odometer_km, odometer_is_approx, ' +
-  'fuel_type, quantity, quantity_is_approx, price_per_unit_kop, is_full_tank, description, driver_member_id, ' +
+  'id, vehicle_id, category_key, expense_date, amount_minor, bonus_minor, is_free, currency, odometer_km, odometer_is_approx, ' +
+  'fuel_type, quantity, quantity_is_approx, price_per_unit_minor, is_full_tank, description, driver_member_id, ' +
   'created_at, created_by, updated_at, updated_by, ' +
   'driver:family_members!expenses_driver_fkey (display_name, is_active)';
 
@@ -67,15 +67,15 @@ function toRow(values) {
     vehicle_id: values.vehicleId,
     category_key: values.categoryKey,
     expense_date: values.expenseDate,
-    amount_kop: values.amountKop,
-    bonus_kop: values.bonusKop,
+    amount_minor: values.amountMinor,
+    bonus_minor: values.bonusMinor,
     is_free: values.isFree,
     odometer_km: values.odometerKm,
     odometer_is_approx: values.odometerIsApprox,
     fuel_type: values.fuelType,
     quantity: values.quantity,
     quantity_is_approx: values.quantityIsApprox,
-    price_per_unit_kop: values.pricePerUnitKop,
+    price_per_unit_minor: values.pricePerUnitMinor,
     is_full_tank: values.isFullTank,
     description: values.description,
     driver_member_id: values.driverMemberId,
@@ -89,8 +89,8 @@ function toExpense(row) {
     vehicleId: row.vehicle_id,
     categoryKey: row.category_key,
     expenseDate: row.expense_date,
-    amountKop: row.amount_kop,
-    bonusKop: row.bonus_kop,
+    amountMinor: row.amount_minor,
+    bonusMinor: row.bonus_minor,
     isFree: row.is_free,
     currency: row.currency,
     odometerKm: row.odometer_km,
@@ -99,7 +99,7 @@ function toExpense(row) {
     // PostgREST returns numeric as a number; Number() keeps a string from older clients safe.
     quantity: row.quantity === null ? null : Number(row.quantity),
     quantityIsApprox: row.quantity_is_approx,
-    pricePerUnitKop: row.price_per_unit_kop,
+    pricePerUnitMinor: row.price_per_unit_minor,
     isFullTank: row.is_full_tank,
     description: row.description,
     driverMemberId: row.driver_member_id,
@@ -249,8 +249,8 @@ export async function fetchLatestExpenses(vehicleId) {
     expenseDate: row.expense_date,
     odometerKm: row.odometer_km,
     odometerIsApprox: row.odometer_is_approx,
-    amountKop: row.amount_kop,
-    bonusKop: row.bonus_kop,
+    amountMinor: row.amount_minor,
+    bonusMinor: row.bonus_minor,
     isFree: row.is_free,
     currency: row.currency,
   }));
@@ -312,8 +312,8 @@ export async function fetchExpenseTotals({ vehicleId, from, to }) {
     year: row.year,
     categoryKey: row.category_key,
     currency: row.currency,
-    amountKop: row.amount_kop,
-    bonusKop: row.bonus_kop,
+    amountMinor: row.amount_minor,
+    bonusMinor: row.bonus_minor,
     entryCount: row.entry_count,
   }));
 }

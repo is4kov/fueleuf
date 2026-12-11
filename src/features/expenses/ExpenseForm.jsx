@@ -18,9 +18,9 @@ import {
 } from '../../constants/expenses.js';
 import { NAMESPACES } from '../../constants/i18n.js';
 import {
-  EXPENSE_AMOUNT_MAX_KOP,
+  EXPENSE_AMOUNT_MAX_MINOR,
   EXPENSE_DESCRIPTION_MAX_LENGTH,
-  FUEL_PRICE_PER_UNIT_MAX_KOP,
+  FUEL_PRICE_PER_UNIT_MAX_MINOR,
   FUEL_QUANTITY_FRACTION_DIGITS,
   FUEL_QUANTITY_MAX,
   ODOMETER_MAX_KM,
@@ -29,11 +29,16 @@ import { todayIsoDate } from '../../lib/date/isoDate.js';
 import { odometerNeighborsQuery, useOdometerNeighbors } from '../../lib/expenses/useExpenses.js';
 import { formatDate } from '../../lib/format/formatDate.js';
 import { formatKm } from '../../lib/format/formatKm.js';
-import { formatMoney } from '../../lib/format/formatMoney.js';
-import { parseDecimal, parseMinorUnits } from '../../lib/number/decimal.js';
+import { currencySymbol, formatMoney } from '../../lib/format/formatMoney.js';
+import { parseDecimal, parseMoney } from '../../lib/number/decimal.js';
 import styles from './ExpenseForm.module.css';
 import { expenseSchema } from './expenseSchema.js';
-import { checkOdometer, fuelValueKop, ODOMETER_ISSUES, paidPerUnitKop } from './odometerCheck.js';
+import {
+  checkOdometer,
+  fuelValueMinor,
+  ODOMETER_ISSUES,
+  paidPerUnitMinor,
+} from './odometerCheck.js';
 
 /** Error type of an odometer that does not fit the car's other entries; its message is ready text. */
 const ODOMETER_ORDER_ERROR = 'odometerOrder';
@@ -139,10 +144,13 @@ export default function ExpenseForm({
     fuelTypes.find((fuel) => fuel.key === (fuelType || carFuels[0]))?.unit ?? DEFAULT_FUEL_UNIT;
   const unit = t(`common:fuelUnits.${unitKey}`);
   // The fuel's price counts the bonuses too, so a fill-up paid with bonuses is not "cheaper".
-  const paidKop = paidPerUnitKop(
+  const paidMinor = paidPerUnitMinor(
     isFree
       ? null
-      : fuelValueKop(parseMinorUnits(amount), withBonuses ? parseMinorUnits(bonus) : null),
+      : fuelValueMinor(
+          parseMoney(amount, DEFAULT_CURRENCY),
+          withBonuses ? parseMoney(bonus, DEFAULT_CURRENCY) : null,
+        ),
     parseDecimal(quantity, FUEL_QUANTITY_FRACTION_DIGITS),
   );
   const neighbors = useOdometerNeighbors(familyId, vehicleId, expenseDate, expenseId);
@@ -175,12 +183,18 @@ export default function ExpenseForm({
     if (isQuestionCurrent) questionRef.current?.focus();
   }, [isQuestionCurrent]);
 
+  /**
+   * Symbol for the money field labels, e.g. "Total paid, $". The form saves no currency, so every
+   * entry it writes is in the default one (the database accepts only that one for now).
+   */
+  const currencySign = currencySymbol(DEFAULT_CURRENCY, language);
+
   /** Message parameters of each field's errors (limits shown in the user's language). */
   const errorParams = {
-    amount: { max: formatMoney(EXPENSE_AMOUNT_MAX_KOP, DEFAULT_CURRENCY, language) },
-    bonus: { max: formatMoney(EXPENSE_AMOUNT_MAX_KOP, DEFAULT_CURRENCY, language) },
+    amount: { max: formatMoney(EXPENSE_AMOUNT_MAX_MINOR, DEFAULT_CURRENCY, language) },
+    bonus: { max: formatMoney(EXPENSE_AMOUNT_MAX_MINOR, DEFAULT_CURRENCY, language) },
     quantity: { max: new Intl.NumberFormat(language).format(FUEL_QUANTITY_MAX) },
-    pricePerUnit: { max: formatMoney(FUEL_PRICE_PER_UNIT_MAX_KOP, DEFAULT_CURRENCY, language) },
+    pricePerUnit: { max: formatMoney(FUEL_PRICE_PER_UNIT_MAX_MINOR, DEFAULT_CURRENCY, language) },
     odometerKm: { maxKm: formatKm(ODOMETER_MAX_KM, language) },
     description: { max: EXPENSE_DESCRIPTION_MAX_LENGTH },
   };
@@ -291,7 +305,9 @@ export default function ExpenseForm({
       {/* A free entry has no money: the amount (and bonuses) are hidden and saved as 0. */}
       {!isFree && (
         <TextField
-          label={t(withBonuses ? 'form.amountWithBonuses' : 'form.amount')}
+          label={t(withBonuses ? 'form.amountWithBonuses' : 'form.amount', {
+            currency: currencySign,
+          })}
           hint={t(withBonuses ? 'form.amountWithBonusesHint' : 'form.amountHint')}
           inputMode="decimal"
           autoComplete="off"
@@ -305,7 +321,7 @@ export default function ExpenseForm({
       )}
       {withBonuses && (
         <TextField
-          label={t('form.bonus')}
+          label={t('form.bonus', { currency: currencySign })}
           hint={t('form.bonusHint')}
           inputMode="decimal"
           autoComplete="off"
@@ -342,16 +358,16 @@ export default function ExpenseForm({
             />
             {/* Always present while fuel is shown, so screen readers announce the price as it changes. */}
             <p className={styles.info} role="status">
-              {paidKop !== null &&
+              {paidMinor !== null &&
                 t(quantityIsApprox ? 'form.paidPerUnitApprox' : 'form.paidPerUnit', {
-                  price: formatMoney(paidKop, DEFAULT_CURRENCY, language),
+                  price: formatMoney(paidMinor, DEFAULT_CURRENCY, language),
                   unit,
                 })}
             </p>
           </div>
           {!isFree && (
             <TextField
-              label={t('form.pricePerUnit', { unit })}
+              label={t('form.pricePerUnit', { unit, currency: currencySign })}
               hint={t('form.pricePerUnitHint')}
               inputMode="decimal"
               autoComplete="off"

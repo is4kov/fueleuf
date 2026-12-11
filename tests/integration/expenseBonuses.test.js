@@ -3,14 +3,14 @@ import { createFamily, must, PG, removeFamilies } from './fixtures.js';
 
 describe('fuel paid with bonuses', () => {
   let a;
-  /** A fuel entry of family A's car, `money` and `bonus` in kopiyky (bonus null = none). */
+  /** A fuel entry of family A's car, `money` and `bonus` in minor units (bonus null = none). */
   const fuel = (money, bonus, date = '2026-05-10') => ({
     family_id: a.family.id,
     vehicle_id: a.vehicle.id,
     category_key: 'fuel',
     expense_date: date,
-    amount_kop: money,
-    bonus_kop: bonus,
+    amount_minor: money,
+    bonus_minor: bonus,
     odometer_km: 101_000,
     fuel_type: 'petrol',
     quantity: 40,
@@ -28,19 +28,19 @@ describe('fuel paid with bonuses', () => {
       await a.as.member
         .from('expenses')
         .insert(fuel(180_000, 20_000))
-        .select('amount_kop, bonus_kop')
+        .select('amount_minor, bonus_minor')
         .single(),
     );
 
-    expect(row).toEqual({ amount_kop: 180_000, bonus_kop: 20_000 });
+    expect(row).toEqual({ amount_minor: 180_000, bonus_minor: 20_000 });
   });
 
   it('saves a fill-up paid fully with bonuses (0 money)', async () => {
     const row = must(
-      await a.as.member.from('expenses').insert(fuel(0, 200_000)).select('amount_kop').single(),
+      await a.as.member.from('expenses').insert(fuel(0, 200_000)).select('amount_minor').single(),
     );
 
-    expect(row.amount_kop).toBe(0);
+    expect(row.amount_minor).toBe(0);
   });
 
   it('refuses 0 money without bonuses', async () => {
@@ -54,8 +54,8 @@ describe('fuel paid with bonuses', () => {
     const negativeMoney = await a.as.member.from('expenses').insert(fuel(-1, 200_000));
     const zeroBonus = await a.as.member.from('expenses').insert(fuel(100_000, 0));
 
-    expect(negativeMoney.error?.message).toContain('expenses_amount_kop_non_negative');
-    expect(zeroBonus.error?.message).toContain('expenses_bonus_kop_positive');
+    expect(negativeMoney.error?.message).toContain('expenses_amount_minor_non_negative');
+    expect(zeroBonus.error?.message).toContain('expenses_bonus_minor_positive');
   });
 
   it('refuses bonuses on other categories', async () => {
@@ -63,8 +63,8 @@ describe('fuel paid with bonuses', () => {
       family_id: a.family.id,
       vehicle_id: a.vehicle.id,
       category_key: 'wash',
-      amount_kop: 10_000,
-      bonus_kop: 5_000,
+      amount_minor: 10_000,
+      bonus_minor: 5_000,
       driver_member_id: a.members.member,
     });
 
@@ -80,20 +80,20 @@ describe('fuel paid with bonuses', () => {
     const added = must(
       await a.as.member
         .from('expenses')
-        .update({ amount_kop: 100_000, bonus_kop: 50_000 })
+        .update({ amount_minor: 100_000, bonus_minor: 50_000 })
         .eq('id', id)
-        .select('amount_kop, bonus_kop'),
+        .select('amount_minor, bonus_minor'),
     );
     const removed = must(
       await a.as.member
         .from('expenses')
-        .update({ amount_kop: 150_000, bonus_kop: null })
+        .update({ amount_minor: 150_000, bonus_minor: null })
         .eq('id', id)
-        .select('bonus_kop'),
+        .select('bonus_minor'),
     );
 
-    expect(added).toEqual([{ amount_kop: 100_000, bonus_kop: 50_000 }]);
-    expect(removed).toEqual([{ bonus_kop: null }]);
+    expect(added).toEqual([{ amount_minor: 100_000, bonus_minor: 50_000 }]);
+    expect(removed).toEqual([{ bonus_minor: null }]);
   });
 
   it('totals sum money and bonuses separately', async () => {
@@ -110,8 +110,8 @@ describe('fuel paid with bonuses', () => {
       expect.objectContaining({
         vehicle_id: a.vehicle.id,
         category_key: 'fuel',
-        amount_kop: 150_000,
-        bonus_kop: 100_000,
+        amount_minor: 150_000,
+        bonus_minor: 100_000,
         entry_count: 3,
       }),
     ]);
@@ -133,8 +133,8 @@ describe('fuel paid with bonuses', () => {
 
     expect(rows.find((row) => row.category_key === 'fuel')).toMatchObject({
       expense_date: '2026-11-30',
-      amount_kop: 0,
-      bonus_kop: 90_000,
+      amount_minor: 0,
+      bonus_minor: 90_000,
     });
   });
 
@@ -146,7 +146,7 @@ describe('fuel paid with bonuses', () => {
         vehicle_id: a.vehicle.id,
         category_key: 'repair',
         expense_date: date,
-        amount_kop: 40_000,
+        amount_minor: 40_000,
         driver_member_id: a.members.member,
       }),
     );
@@ -154,7 +154,7 @@ describe('fuel paid with bonuses', () => {
     const rows = must(await a.as.member.rpc('expense_totals', { p_from: date, p_to: date }));
 
     expect(rows).toEqual([
-      expect.objectContaining({ category_key: 'repair', amount_kop: 40_000, bonus_kop: 0 }),
+      expect.objectContaining({ category_key: 'repair', amount_minor: 40_000, bonus_minor: 0 }),
     ]);
   });
 });
