@@ -8,7 +8,8 @@ import styles from './ExpensesPage.module.css';
 
 /**
  * What each car cost in the period, car by car (there is no total across cars). A car with entries
- * in more than one year also shows its sum per year. "Show by category" opens the sum per category
+ * in more than one year also shows its sum per year. Totals are money paid; bonuses spent on fuel
+ * show on their own line under the car's total. "Show by category" opens the sum per category
  * under each car. Archived cars count too and are marked.
  * @param {object} props
  * @param {import('../../lib/expenses/expenseTotals.js').CarTotal[]} props.cars - totals per car
@@ -47,6 +48,11 @@ export default function HistoryTotals({ cars }) {
               )}
               <span className={styles.amount}>{money(car.amountKop, car.currency)}</span>
             </p>
+            {car.bonusKop > 0 && (
+              <p className={styles.muted}>
+                {t('history.totals.bonus', { amount: money(car.bonusKop, car.currency) })}
+              </p>
+            )}
             <p className={styles.muted}>{t('history.totals.entries', { count: car.entryCount })}</p>
             {car.years.length > 1 && (
               <dl className={styles.breakdown} aria-label={t('history.totals.byYear')}>

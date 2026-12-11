@@ -22,7 +22,9 @@ import {
  * @property {string} vehicleId
  * @property {string} categoryKey
  * @property {string} expenseDate - `YYYY-MM-DD` from the date picker
- * @property {string} amount - total paid, e.g. "1250,50"
+ * @property {string} amount - money paid, e.g. "1250,50"
+ * @property {boolean} paidWithBonuses - fuel paid partly or fully with station bonuses
+ * @property {string} bonus - value of the bonuses spent, e.g. "320"
  * @property {string} odometerKm - e.g. "120 500"
  * @property {string} driverMemberId
  * @property {string} description
@@ -38,6 +40,8 @@ export const EMPTY_EXPENSE_VALUES = Object.freeze({
   categoryKey: '',
   expenseDate: '',
   amount: '',
+  paidWithBonuses: false,
+  bonus: '',
   odometerKm: '',
   driverMemberId: '',
   description: '',
@@ -77,10 +81,23 @@ export function findExpenseErrors(form, today = todayIsoDate()) {
   if (!ISO_DATE.test(form.expenseDate)) errors.push(['expenseDate', 'form.errors.dateRequired']);
   else if (form.expenseDate > today) errors.push(['expenseDate', 'form.errors.dateInFuture']);
 
+  // With bonuses (fuel only), the money paid may be 0: the bonuses paid for it all.
+  const withBonuses = isFuel && form.paidWithBonuses;
   const amountKop = parseMinorUnits(form.amount);
   if (amountKop === null) errors.push(['amount', 'form.errors.amountRequired']);
-  else if (!isPositiveUpTo(amountKop, EXPENSE_AMOUNT_MAX_KOP))
+  else if (amountKop === 0 && isFuel && !withBonuses)
+    errors.push(['amount', 'form.errors.amountZero']);
+  else if (withBonuses && !(amountKop >= 0 && amountKop <= EXPENSE_AMOUNT_MAX_KOP))
+    errors.push(['amount', 'form.errors.amountWithBonusesInvalid']);
+  else if (!withBonuses && !isPositiveUpTo(amountKop, EXPENSE_AMOUNT_MAX_KOP))
     errors.push(['amount', 'form.errors.amountInvalid']);
+
+  if (withBonuses) {
+    const bonusKop = parseMinorUnits(form.bonus);
+    if (bonusKop === null || bonusKop === 0) errors.push(['bonus', 'form.errors.bonusRequired']);
+    else if (!isPositiveUpTo(bonusKop, EXPENSE_AMOUNT_MAX_KOP))
+      errors.push(['bonus', 'form.errors.bonusInvalid']);
+  }
 
   if (isFuel) {
     if (!form.fuelType) errors.push(['fuelType', 'form.errors.fuelTypeRequired']);
@@ -123,6 +140,7 @@ export function toExpenseValues(form) {
     categoryKey: form.categoryKey,
     expenseDate: form.expenseDate,
     amountKop: parseMinorUnits(form.amount),
+    bonusKop: isFuel && form.paidWithBonuses ? parseMinorUnits(form.bonus) : null,
     odometerKm: parseKm(form.odometerKm),
     fuelType: isFuel ? form.fuelType : null,
     quantity: isFuel ? parseDecimal(form.quantity, FUEL_QUANTITY_FRACTION_DIGITS) : null,
@@ -143,6 +161,8 @@ export const expenseSchema = z
     categoryKey: z.string(),
     expenseDate: z.string(),
     amount: z.string(),
+    paidWithBonuses: z.boolean(),
+    bonus: z.string(),
     odometerKm: z.string(),
     driverMemberId: z.string(),
     description: z.string(),
@@ -179,6 +199,10 @@ export function toExpenseFormValues(values, language) {
     if (has(key)) form[key] = values[key];
   }
   if (has('amountKop')) form.amount = minorUnitsToInput(values.amountKop, language);
+  if (has('bonusKop')) {
+    form.paidWithBonuses = true;
+    form.bonus = minorUnitsToInput(values.bonusKop, language);
+  }
   if (has('odometerKm')) form.odometerKm = String(values.odometerKm);
   if (has('quantity'))
     form.quantity = decimalToInput(values.quantity, language, 0, FUEL_QUANTITY_FRACTION_DIGITS);

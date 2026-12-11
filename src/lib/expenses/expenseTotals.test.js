@@ -8,12 +8,13 @@ const vehicles = [
   { id: 'idle', name: 'Idle car', isArchived: false },
 ];
 const categories = ['fuel', 'repair', 'wash'];
-const row = (vehicleId, year, categoryKey, amountKop, entryCount = 1) => ({
+const row = (vehicleId, year, categoryKey, amountKop, entryCount = 1, bonusKop = 0) => ({
   vehicleId,
   year,
   categoryKey,
   currency: 'UAH',
   amountKop,
+  bonusKop,
   entryCount,
 });
 
@@ -21,7 +22,7 @@ describe('summarizeTotals', () => {
   const rows = [
     row('golf', 2025, 'wash', 30_000),
     row('golf', 2026, 'repair', 450_050),
-    row('golf', 2026, 'fuel', 200_000, 2),
+    row('golf', 2026, 'fuel', 200_000, 2, 30_000),
     row('golf', 2025, 'fuel', 100_000),
     row('sold', 2024, 'repair', 70_000),
   ];
@@ -32,6 +33,7 @@ describe('summarizeTotals', () => {
         vehicle: vehicles[1],
         currency: 'UAH',
         amountKop: 780_050,
+        bonusKop: 30_000,
         entryCount: 5,
         years: [
           { year: 2026, amountKop: 650_050, entryCount: 3 },
@@ -47,6 +49,7 @@ describe('summarizeTotals', () => {
         vehicle: vehicles[0],
         currency: 'UAH',
         amountKop: 70_000,
+        bonusKop: 0,
         entryCount: 1,
         years: [{ year: 2024, amountKop: 70_000, entryCount: 1 }],
         categories: [{ categoryKey: 'repair', amountKop: 70_000, entryCount: 1 }],

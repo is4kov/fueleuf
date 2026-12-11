@@ -7,7 +7,8 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @property {string} vehicleId - the car
  * @property {string} categoryKey - category key, e.g. `fuel`, `repair`
  * @property {string} expenseDate - ISO date, `YYYY-MM-DD`
- * @property {number} amountKop - total paid, in kopiyky; the truth
+ * @property {number} amountKop - money paid, in kopiyky; the truth (0 only when bonuses paid it all)
+ * @property {number | null} bonusKop - value of station bonuses spent, in kopiyky; fuel only
  * @property {number | null} odometerKm - odometer, in km
  * @property {string | null} fuelType - fuel key; fuel expenses only
  * @property {number | null} quantity - fuel bought, in the fuel's unit; fuel expenses only
@@ -43,12 +44,13 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @property {string} categoryKey
  * @property {string} expenseDate - ISO date
  * @property {number | null} odometerKm
- * @property {number} amountKop
+ * @property {number} amountKop - money paid
+ * @property {number | null} bonusKop - bonuses spent (fuel only), null when none
  * @property {string} currency
  */
 
 const EXPENSE_COLUMNS =
-  'id, vehicle_id, category_key, expense_date, amount_kop, currency, odometer_km, fuel_type, ' +
+  'id, vehicle_id, category_key, expense_date, amount_kop, bonus_kop, currency, odometer_km, fuel_type, ' +
   'quantity, price_per_unit_kop, is_full_tank, description, driver_member_id, ' +
   'created_at, created_by, updated_at, updated_by, ' +
   'driver:family_members!expenses_driver_fkey (display_name, is_active)';
@@ -60,6 +62,7 @@ function toRow(values) {
     category_key: values.categoryKey,
     expense_date: values.expenseDate,
     amount_kop: values.amountKop,
+    bonus_kop: values.bonusKop,
     odometer_km: values.odometerKm,
     fuel_type: values.fuelType,
     quantity: values.quantity,
@@ -78,6 +81,7 @@ function toExpense(row) {
     categoryKey: row.category_key,
     expenseDate: row.expense_date,
     amountKop: row.amount_kop,
+    bonusKop: row.bonus_kop,
     currency: row.currency,
     odometerKm: row.odometer_km,
     fuelType: row.fuel_type,
@@ -227,6 +231,7 @@ export async function fetchLatestExpenses(vehicleId) {
     expenseDate: row.expense_date,
     odometerKm: row.odometer_km,
     amountKop: row.amount_kop,
+    bonusKop: row.bonus_kop,
     currency: row.currency,
   }));
 }
@@ -288,6 +293,7 @@ export async function fetchExpenseTotals({ vehicleId, from, to }) {
     categoryKey: row.category_key,
     currency: row.currency,
     amountKop: row.amount_kop,
+    bonusKop: row.bonus_kop,
     entryCount: row.entry_count,
   }));
 }

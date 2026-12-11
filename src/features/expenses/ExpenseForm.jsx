@@ -33,7 +33,7 @@ import { formatMoney } from '../../lib/format/formatMoney.js';
 import { parseDecimal, parseMinorUnits } from '../../lib/number/decimal.js';
 import styles from './ExpenseForm.module.css';
 import { expenseSchema } from './expenseSchema.js';
-import { checkOdometer, ODOMETER_ISSUES, paidPerUnitKop } from './odometerCheck.js';
+import { checkOdometer, fuelValueKop, ODOMETER_ISSUES, paidPerUnitKop } from './odometerCheck.js';
 
 /** Error type of an odometer that does not fit the car's other entries; its message is ready text. */
 const ODOMETER_ORDER_ERROR = 'odometerOrder';
@@ -90,7 +90,17 @@ export default function ExpenseForm({
     setFocus,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(expenseSchema), defaultValues });
-  const [vehicleId, categoryKey, expenseDate, fuelType, amount, quantity, odometerKm] = useWatch({
+  const [
+    vehicleId,
+    categoryKey,
+    expenseDate,
+    fuelType,
+    amount,
+    paidWithBonuses,
+    bonus,
+    quantity,
+    odometerKm,
+  ] = useWatch({
     control,
     name: [
       'vehicleId',
@@ -98,6 +108,8 @@ export default function ExpenseForm({
       'expenseDate',
       'fuelType',
       'amount',
+      'paidWithBonuses',
+      'bonus',
       'quantity',
       'odometerKm',
     ],
@@ -108,6 +120,7 @@ export default function ExpenseForm({
   const jumpRef = useRef(null);
 
   const isFuel = categoryKey === EXPENSE_CATEGORY_KEYS.FUEL;
+  const withBonuses = isFuel && paidWithBonuses;
   const vehicle = vehicles.find((car) => car.id === vehicleId);
   const carFuels = vehicle?.fuelTypes ?? [];
   const startKm = vehicle?.initialOdometerKm ?? 0;
@@ -115,8 +128,9 @@ export default function ExpenseForm({
   const unitKey =
     fuelTypes.find((fuel) => fuel.key === (fuelType || carFuels[0]))?.unit ?? DEFAULT_FUEL_UNIT;
   const unit = t(`common:fuelUnits.${unitKey}`);
+  // The fuel's price counts the bonuses too, so a fill-up paid with bonuses is not "cheaper".
   const paidKop = paidPerUnitKop(
-    parseMinorUnits(amount),
+    fuelValueKop(parseMinorUnits(amount), withBonuses ? parseMinorUnits(bonus) : null),
     parseDecimal(quantity, FUEL_QUANTITY_FRACTION_DIGITS),
   );
   const neighbors = useOdometerNeighbors(familyId, vehicleId, expenseDate, expenseId);
@@ -142,6 +156,7 @@ export default function ExpenseForm({
   /** Message parameters of each field's errors (limits shown in the user's language). */
   const errorParams = {
     amount: { max: formatMoney(EXPENSE_AMOUNT_MAX_KOP, DEFAULT_CURRENCY, language) },
+    bonus: { max: formatMoney(EXPENSE_AMOUNT_MAX_KOP, DEFAULT_CURRENCY, language) },
     quantity: { max: new Intl.NumberFormat(language).format(FUEL_QUANTITY_MAX) },
     pricePerUnit: { max: formatMoney(FUEL_PRICE_PER_UNIT_MAX_KOP, DEFAULT_CURRENCY, language) },
     odometerKm: { maxKm: formatKm(ODOMETER_MAX_KM, language) },
@@ -239,13 +254,26 @@ export default function ExpenseForm({
         {...register('expenseDate')}
       />
       <TextField
-        label={t('form.amount')}
-        hint={t('form.amountHint')}
+        label={t(withBonuses ? 'form.amountWithBonuses' : 'form.amount')}
+        hint={t(withBonuses ? 'form.amountWithBonusesHint' : 'form.amountHint')}
         inputMode="decimal"
         autoComplete="off"
         error={fieldError('amount')}
         {...register('amount')}
       />
+      {isFuel && (
+        <CheckboxField label={t('form.paidWithBonuses')} {...register('paidWithBonuses')} />
+      )}
+      {withBonuses && (
+        <TextField
+          label={t('form.bonus')}
+          hint={t('form.bonusHint')}
+          inputMode="decimal"
+          autoComplete="off"
+          error={fieldError('bonus')}
+          {...register('bonus')}
+        />
+      )}
 
       {isFuel && (
         <>
