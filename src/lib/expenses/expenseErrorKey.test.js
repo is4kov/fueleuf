@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+
+import { expenseErrorKey } from './expenseErrorKey.js';
+
+describe('expenseErrorKey', () => {
+  it('explains an archived car by its hint', () => {
+    expect(expenseErrorKey({ code: '22023', hint: 'vehicle_archived' })).toBe(
+      'expenses:errors.carArchived',
+    );
+  });
+
+  it('maps known codes', () => {
+    expect(expenseErrorKey({ code: '23503' })).toBe('expenses:errors.dataChanged');
+    expect(expenseErrorKey({ code: '42501' })).toBe('expenses:errors.notSaved');
+  });
+
+  it('falls back to the general save error', () => {
+    expect(expenseErrorKey(new Error('offline'))).toBe('common:errors.saveFailed');
+    expect(expenseErrorKey(undefined)).toBe('common:errors.saveFailed');
+  });
+});

@@ -1,0 +1,23 @@
+/** Hints the database adds to refused expense changes, mapped to locale keys (with namespace). */
+const HINT_KEYS = Object.freeze({
+  // Trigger expenses_need_active_vehicle: the car was archived while the form was open.
+  vehicle_archived: 'expenses:errors.carArchived',
+});
+
+/** Postgres error codes raised when saving an expense, mapped to locale keys (with namespace). */
+const MESSAGE_KEYS = Object.freeze({
+  // A foreign key: the car no longer takes the fuel, or the car or driver left the family.
+  23503: 'expenses:errors.dataChanged',
+  // RLS refused (no longer a member), or the expense was deleted meanwhile.
+  42501: 'expenses:errors.notSaved',
+});
+
+/**
+ * Picks the message for a failed expense request.
+ * @param {unknown} error - error from supabase-js (PostgREST errors carry the Postgres `code` and `hint`)
+ * @returns {string} locale key with its namespace, e.g. `expenses:errors.carArchived`
+ */
+export function expenseErrorKey(error) {
+  const { code, hint } = /** @type {{ code?: string, hint?: string }} */ (error ?? {});
+  return HINT_KEYS[hint] ?? MESSAGE_KEYS[code] ?? 'common:errors.saveFailed';
+}

@@ -1,4 +1,6 @@
 /** localStorage keys. Prefixed so they never clash with other apps on the same origin. */
 export const STORAGE_KEYS = Object.freeze({
   LANGUAGE: 'fueleuf.language',
+  /** The car of the last saved expense, offered first on the next one. */
+  LAST_CAR: 'fueleuf.lastCar',
 });
