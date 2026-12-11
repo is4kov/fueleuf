@@ -76,5 +76,6 @@
     "insurance": "Insurance",
     "tax": "Taxes and fees",
     "other": "Other"
-  }
+  },
+  "approx": "≈ {{value}}"
 }

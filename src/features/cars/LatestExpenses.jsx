@@ -51,7 +51,13 @@ export default function LatestExpenses({ familyId, vehicle, categories, returnTo
                 </span>
                 <span className={styles.entryFacts}>
                   <span>{formatDate(entry.expenseDate, language)}</span>
-                  {entry.odometerKm !== null && <span>{formatKm(entry.odometerKm, language)}</span>}
+                  {entry.odometerKm !== null && (
+                    <span>
+                      {entry.odometerIsApprox
+                        ? t('common:approx', { value: formatKm(entry.odometerKm, language) })
+                        : formatKm(entry.odometerKm, language)}
+                    </span>
+                  )}
                   <span>{formatMoney(entry.amountKop, entry.currency, language)}</span>
                   {entry.bonusKop !== null && entry.bonusKop !== undefined && (
                     <span>

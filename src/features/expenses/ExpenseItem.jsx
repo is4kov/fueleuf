@@ -28,6 +28,8 @@ export default function ExpenseItem({ expense, vehicle, members, fuelUnits, retu
   const { t, i18n } = useTranslation(NAMESPACES.EXPENSES);
   const language = i18n.resolvedLanguage;
   const money = (amountKop) => formatMoney(amountKop, expense.currency, language);
+  /** A value as shown, with "≈" in front when it is a rough number. */
+  const rough = (text, isApprox) => (isApprox ? t('common:approx', { value: text }) : text);
   const memberName = (userId) => {
     const member = userId ? members.get(userId) : undefined;
     if (!member) return t('history.item.unknownMember');
@@ -52,9 +54,16 @@ export default function ExpenseItem({ expense, vehicle, members, fuelUnits, retu
     isFuel &&
       expense.quantity !== null && [
         t('history.item.quantity'),
-        `${new Intl.NumberFormat(language).format(expense.quantity)} ${unit}`,
+        rough(
+          `${new Intl.NumberFormat(language).format(expense.quantity)} ${unit}`,
+          expense.quantityIsApprox,
+        ),
       ],
-    isFuel && paidKop !== null && [t('history.item.paidPerUnit', { unit }), money(paidKop)],
+    isFuel &&
+      paidKop !== null && [
+        t('history.item.paidPerUnit', { unit }),
+        rough(money(paidKop), expense.quantityIsApprox),
+      ],
     isFuel &&
       expense.pricePerUnitKop !== null && [
         t('history.item.pumpPrice', { unit }),
@@ -66,7 +75,7 @@ export default function ExpenseItem({ expense, vehicle, members, fuelUnits, retu
     ],
     expense.odometerKm !== null && [
       t('history.item.odometer'),
-      formatKm(expense.odometerKm, language),
+      rough(formatKm(expense.odometerKm, language), expense.odometerIsApprox),
     ],
     expense.description && [t('history.item.description'), expense.description],
   ].filter(Boolean);

@@ -150,6 +150,7 @@ describe('CarPage', () => {
         categoryKey: 'fuel',
         expenseDate: '2026-12-05',
         odometerKm: 120_500,
+        odometerIsApprox: true,
         amountKop: 200_050,
         bonusKop: 30_000,
         currency: 'UAH',
@@ -161,7 +162,7 @@ describe('CarPage', () => {
     const entries = await within(section).findAllByRole('listitem');
     expect(entries).toHaveLength(2);
     expect(entries[0]).toHaveTextContent(
-      /Пальне.*120\s500\sкм.*2\s000,50\s₴\+\s300,00\s₴\sбонусами/,
+      /Пальне.*≈\s120\s500\sкм.*2\s000,50\s₴\+\s300,00\s₴\sбонусами/,
     );
     expect(entries[1]).toHaveTextContent(/Ремонт/);
     expect(entries[1]).not.toHaveTextContent(/бонусами/);
