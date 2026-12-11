@@ -10,7 +10,8 @@ import { formatMoney } from '../../lib/format/formatMoney.js';
 import styles from './CarsPage.module.css';
 
 /**
- * The newest expense of each category of a car (date, odometer, amount), in the category order.
+ * The newest expense of each category of a car (date, odometer, amount and bonuses, if used), in
+ * the category order.
  * Display only: the full history is on the Expenses tab. An active car also gets "Add expense".
  * @param {object} props
  * @param {string} props.familyId - the family
@@ -52,6 +53,13 @@ export default function LatestExpenses({ familyId, vehicle, categories, returnTo
                   <span>{formatDate(entry.expenseDate, language)}</span>
                   {entry.odometerKm !== null && <span>{formatKm(entry.odometerKm, language)}</span>}
                   <span>{formatMoney(entry.amountKop, entry.currency, language)}</span>
+                  {entry.bonusKop !== null && entry.bonusKop !== undefined && (
+                    <span>
+                      {t('expenses:history.item.bonusLine', {
+                        amount: formatMoney(entry.bonusKop, entry.currency, language),
+                      })}
+                    </span>
+                  )}
                 </span>
               </div>
             </li>

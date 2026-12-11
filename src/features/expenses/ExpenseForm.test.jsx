@@ -107,7 +107,7 @@ describe('ExpenseForm', () => {
     await user.click(
       screen.getByRole('checkbox', { name: 'Частково або повністю оплачено бонусами' }),
     );
-    expect(screen.getByLabelText('Сплачено всього, ₴')).toHaveAccessibleDescription(
+    expect(screen.getByLabelText('Сплачено грошима, ₴')).toHaveAccessibleDescription(
       'Скільки сплатили грошима, без бонусів. Може бути 0.',
     );
     await user.type(screen.getByLabelText('Оплачено бонусами, ₴'), '1000');
@@ -135,7 +135,7 @@ describe('ExpenseForm', () => {
     await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
     expect(
       await screen.findByText(
-        'Введіть сплачену суму. Якщо все оплатили бонусами, позначте «оплачено бонусами».',
+        'Введіть сплачену суму. Якщо все оплатили бонусами, позначте «Частково або повністю оплачено бонусами».',
       ),
     ).toBeInTheDocument();
 

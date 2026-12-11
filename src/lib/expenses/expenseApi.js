@@ -44,7 +44,8 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @property {string} categoryKey
  * @property {string} expenseDate - ISO date
  * @property {number | null} odometerKm
- * @property {number} amountKop
+ * @property {number} amountKop - money paid
+ * @property {number | null} bonusKop - bonuses spent (fuel only), null when none
  * @property {string} currency
  */
 
@@ -230,6 +231,7 @@ export async function fetchLatestExpenses(vehicleId) {
     expenseDate: row.expense_date,
     odometerKm: row.odometer_km,
     amountKop: row.amount_kop,
+    bonusKop: row.bonus_kop,
     currency: row.currency,
   }));
 }

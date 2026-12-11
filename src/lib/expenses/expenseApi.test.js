@@ -201,6 +201,7 @@ describe('fetchLatestExpenses', () => {
           expense_date: '2026-12-05',
           odometer_km: 120_500,
           amount_kop: 200_050,
+          bonus_kop: 30_000,
           currency: 'UAH',
         },
       ],
@@ -214,6 +215,7 @@ describe('fetchLatestExpenses', () => {
         expenseDate: '2026-12-05',
         odometerKm: 120_500,
         amountKop: 200_050,
+        bonusKop: 30_000,
         currency: 'UAH',
       },
     ]);

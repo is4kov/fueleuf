@@ -254,7 +254,7 @@ export default function ExpenseForm({
         {...register('expenseDate')}
       />
       <TextField
-        label={t('form.amount')}
+        label={t(withBonuses ? 'form.amountWithBonuses' : 'form.amount')}
         hint={t(withBonuses ? 'form.amountWithBonusesHint' : 'form.amountHint')}
         inputMode="decimal"
         autoComplete="off"

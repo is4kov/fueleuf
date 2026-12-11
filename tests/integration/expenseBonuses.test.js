@@ -117,6 +117,27 @@ describe('fuel paid with bonuses', () => {
     ]);
   });
 
+  it("the car page's latest entries carry the bonuses", async () => {
+    // The fixture's fill-up is dated today, so it would be the newest: take it out of the way.
+    must(
+      await a.as.member
+        .from('expenses')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', a.expense.id),
+    );
+    must(await a.as.member.from('expenses').insert(fuel(0, 90_000, '2026-11-30')));
+
+    const rows = must(
+      await a.as.member.rpc('latest_expenses_by_category', { p_vehicle_id: a.vehicle.id }),
+    );
+
+    expect(rows.find((row) => row.category_key === 'fuel')).toMatchObject({
+      expense_date: '2026-11-30',
+      amount_kop: 0,
+      bonus_kop: 90_000,
+    });
+  });
+
   it('totals show 0 bonuses when none were used', async () => {
     const date = '2024-03-03';
     must(
