@@ -10,6 +10,8 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ### Added
 
+- Invite by link: the admin creates a single-use link that works for 1 day, sends it through the phone's share sheet (or copies it) and can revoke it; the invited person signs in, enters their name and joins the family. Onboarding goes on to the invite step after the family is created (#8).
+- The admin removes (deactivates) members on the Family page; their records stay, and a new invite brings them back on their old member row (#8).
 - Sign-in and registration with a 6-digit code sent by email; the session survives app restarts; sign out in Settings (#7).
 - Onboarding: the first person creates the family and becomes its admin; the admin can hand the role to another member on the Family page (#7).
 - CI fails when the main JS chunk is over the 200 KB gzipped budget (#7).

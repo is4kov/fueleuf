@@ -30,9 +30,10 @@ Nested layout routes do the access checks, so a page never checks access itself:
 ```
 RootLayout (focus management, update prompt)
 ├── RequireSignedOut        /sign-in; signed in → back to `state.from`, or home
-├── /install, /invite/:token  public, signed in or not
+├── /install                public, signed in or not
 └── RequireAuth             not signed in → /sign-in, with `state.from` = the original URL
-    ├── RequireNoFamily     /onboarding; has a family → home
+    ├── /invite/:token      with or without a family (the page explains an existing family)
+    ├── RequireNoFamily     /onboarding; arrived with a family → home
     └── RequireFamily       no family → /onboarding
         └── AppLayout       header + bottom tabs
             ├── member pages
@@ -42,7 +43,7 @@ RootLayout (focus management, update prompt)
 
 Guards live in `src/app/guards/`, `AppLayout` in `src/components/layout/`. They show `LoadingScreen` while the session or family loads, and throw a failed load to the route's error page. The auth state comes from `useAuth()` (`lib/auth/`), the family from `useMembership()` (`lib/family/`, a cached query shared by every page).
 
-Built so far: everything above except `RequireAdmin`, which arrives with the first admin-only page (#8). `/invite/:token` is #8.
+Built so far: everything above. `RequireAdmin` shows `NoAccessPage` in place (no redirect). `RequireNoFamily` decides once, when the membership first loads: a family created on the onboarding page itself does not redirect, so the page can navigate on to the invite step.
 
 ## Every page
 
