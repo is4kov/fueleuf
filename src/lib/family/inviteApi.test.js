@@ -62,9 +62,24 @@ describe('fetchActiveInvites', () => {
 });
 
 describe('revokeInvite', () => {
-  it('sets revoked_at on the invite', async () => {
-    const query = { update: vi.fn(() => query), eq: vi.fn().mockResolvedValue({ error: null }) };
+  /** An UPDATE chain ending in `select()` that returns `rows`. */
+  const mockUpdate = (rows) => {
+    const query = {
+      update: vi.fn(() => query),
+      eq: vi.fn(() => query),
+      select: vi.fn().mockResolvedValue({ data: rows, error: null }),
+    };
     vi.spyOn(supabase, 'from').mockReturnValue(query);
+    return query;
+  };
+
+  it('fails when RLS skipped the row', async () => {
+    mockUpdate([]);
+    await expect(revokeInvite('i-1')).rejects.toMatchObject({ code: '42501' });
+  });
+
+  it('sets revoked_at on the invite', async () => {
+    const query = mockUpdate([{ id: 'i-1' }]);
 
     await revokeInvite('i-1');
 

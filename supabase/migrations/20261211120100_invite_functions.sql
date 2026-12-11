@@ -68,8 +68,9 @@ $$;
 comment on function public.create_invite(uuid) is
   'The family admin creates a single-use invite link that works for 1 day; returns its id, the token (only this once) and the expiry.';
 
--- What the person who opened a link sees before joining: the family name and whether the link
--- still works. No row for an unknown token. Only for signed-in users: the app signs them in first.
+-- What the person who opened a link sees before joining: whether the link still works and, only
+-- for a working link, the family name (an old forwarded link reveals nothing). No row for an
+-- unknown token. Only for signed-in users: the app signs them in first.
 create or replace function public.get_invite(p_token text)
 returns table (family_name text, status text)
 language sql
@@ -77,21 +78,22 @@ stable
 security definer
 set search_path = ''
 as $$
-  select
-    f.name,
-    case
+  select case when s.status = 'valid' then f.name end, s.status
+  from public.invites i
+  join public.families f on f.id = i.family_id
+  cross join lateral (
+    select case
       when i.used_at is not null then 'used'
       when i.revoked_at is not null then 'revoked'
       when i.expires_at <= now() then 'expired'
       else 'valid'
-    end
-  from public.invites i
-  join public.families f on f.id = i.family_id
+    end as status
+  ) s
   where i.token_hash = public.invite_token_hash(p_token);
 $$;
 
 comment on function public.get_invite(text) is
-  'Family name and status (valid, used, revoked, expired) of an invite link; no row if unknown.';
+  'Status (valid, used, revoked, expired) of an invite link, and the family name for a valid one; no row if unknown.';
 
 create or replace function public.accept_invite(p_token text, p_display_name text)
 returns uuid

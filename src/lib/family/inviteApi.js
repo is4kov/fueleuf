@@ -1,5 +1,5 @@
 import { supabase } from '../supabase/client.js';
-import { unwrap } from '../supabase/unwrap.js';
+import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
 
 /**
  * @typedef {object} NewInvite
@@ -51,14 +51,16 @@ export async function fetchActiveInvites(familyId, now = new Date()) {
  * The admin revokes an invite link; it stops working at once and for good.
  * @param {string} inviteId - the invite
  * @returns {Promise<void>}
+ * @throws when the change was refused, also when RLS skipped the row (e.g. no longer the admin)
  */
 export async function revokeInvite(inviteId) {
   // The server stamps its own time; the value sent only marks the link as revoked.
-  unwrap(
+  unwrapChanged(
     await supabase
       .from('invites')
       .update({ revoked_at: new Date().toISOString() })
-      .eq('id', inviteId),
+      .eq('id', inviteId)
+      .select('id'),
   );
 }
 

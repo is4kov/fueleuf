@@ -13,6 +13,11 @@ create index if not exists invites_used_by_idx on public.invites (used_by);
 
 alter table public.invites alter column expires_at set default (now() + interval '1 day');
 
+-- Links made under the 7-day rule are shortened to 1 day first, so the new check accepts them.
+update public.invites
+set expires_at = created_at + interval '1 day'
+where expires_at > created_at + interval '1 day';
+
 alter table public.invites drop constraint if exists invites_expires_within_7_days;
 alter table public.invites drop constraint if exists invites_expires_within_1_day;
 alter table public.invites

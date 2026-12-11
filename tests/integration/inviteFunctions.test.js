@@ -120,7 +120,7 @@ describe('invite functions', () => {
       expect(invite.used_at).not.toBeNull();
 
       const status = await client.rpc('get_invite', { p_token: token });
-      expect(status.data).toEqual([{ family_name: 'Family if-a', status: 'used' }]);
+      expect(status.data).toEqual([{ family_name: null, status: 'used' }]);
       must(await admin.from('family_members').delete().eq('user_id', userId));
     });
 
@@ -186,7 +186,10 @@ describe('invite functions', () => {
       const statuses = await Promise.all(
         [revoked.token, expiredToken].map((token) => client.rpc('get_invite', { p_token: token })),
       );
-      expect(statuses.map(({ data }) => data[0].status)).toEqual(['revoked', 'expired']);
+      expect(statuses.map(({ data }) => data[0])).toEqual([
+        { family_name: null, status: 'revoked' },
+        { family_name: null, status: 'expired' },
+      ]);
     });
 
     it('refuses someone already in a family and leaves the link unused', async () => {

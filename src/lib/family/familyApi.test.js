@@ -106,7 +106,11 @@ describe('transferAdmin', () => {
 
 describe('deactivateMember', () => {
   it('sets is_active to false on the member row', async () => {
-    const query = { update: vi.fn(() => query), eq: vi.fn().mockResolvedValue({ error: null }) };
+    const query = {
+      update: vi.fn(() => query),
+      eq: vi.fn(() => query),
+      select: vi.fn().mockResolvedValue({ data: [{ id: 'member-2' }], error: null }),
+    };
     vi.spyOn(supabase, 'from').mockReturnValue(query);
 
     await deactivateMember('member-2');
@@ -115,4 +119,15 @@ describe('deactivateMember', () => {
     expect(query.update).toHaveBeenCalledWith({ is_active: false });
     expect(query.eq).toHaveBeenCalledWith('id', 'member-2');
   });
+});
+
+it('deactivateMember fails when RLS skipped the row', async () => {
+  const query = {
+    update: vi.fn(() => query),
+    eq: vi.fn(() => query),
+    select: vi.fn().mockResolvedValue({ data: [], error: null }),
+  };
+  vi.spyOn(supabase, 'from').mockReturnValue(query);
+
+  await expect(deactivateMember('member-2')).rejects.toMatchObject({ code: '42501' });
 });

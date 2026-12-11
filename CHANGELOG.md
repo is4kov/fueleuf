@@ -6,6 +6,7 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ### Fixed
 
+- Android: "Open in Chrome" from a messenger's in-app browser keeps the page (e.g. an invite link or `/install`) instead of opening home (#8).
 - Default database privileges in `public` are the same on the hosted project and in the migrations, so the drift check passes; API roles no longer get TRUNCATE on new tables (#22).
 
 ### Added

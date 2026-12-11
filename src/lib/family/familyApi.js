@@ -1,5 +1,5 @@
 import { supabase } from '../supabase/client.js';
-import { unwrap } from '../supabase/unwrap.js';
+import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
 
 /**
  * @typedef {object} Membership
@@ -84,7 +84,14 @@ export async function transferAdmin(memberId) {
  * The admin deactivates a member: they lose access, their history stays.
  * @param {string} memberId - the member row id
  * @returns {Promise<void>}
+ * @throws when the change was refused, also when RLS skipped the row (e.g. no longer the admin)
  */
 export async function deactivateMember(memberId) {
-  unwrap(await supabase.from('family_members').update({ is_active: false }).eq('id', memberId));
+  unwrapChanged(
+    await supabase
+      .from('family_members')
+      .update({ is_active: false })
+      .eq('id', memberId)
+      .select('id'),
+  );
 }

@@ -47,11 +47,11 @@ describe('InAppBrowserBanner', () => {
     );
   });
 
-  it('offers Chrome inside an Android in-app browser', () => {
+  it('offers Chrome inside an Android in-app browser, keeping the route', () => {
     renderIn(ANDROID_TELEGRAM_UA);
     expect(screen.getByRole('link', { name: 'Відкрити в Chrome' })).toHaveAttribute(
       'href',
-      expect.stringMatching(/^intent:\/\/example\.github\.io\/fueleuf\/#Intent;/),
+      expect.stringMatching(/^intent:\/\/example\.github\.io\/fueleuf\/\?route=%2Finstall#Intent;/),
     );
   });
 
