@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { generatePath, Link } from 'react-router';
+import { Link } from 'react-router';
 
 import { NAMESPACES } from '../../constants/i18n.js';
 import { ROUTES } from '../../constants/routes.js';
@@ -11,7 +11,7 @@ import styles from './CarsPage.module.css';
 
 /**
  * The newest expense of each category of a car (date, odometer, amount), in the category order.
- * Each opens the expense for editing and comes back here. An active car also gets "Add expense".
+ * Display only: the full history is on the Expenses tab. An active car also gets "Add expense".
  * @param {object} props
  * @param {string} props.familyId - the family
  * @param {import('../../lib/vehicles/vehicleApi.js').Vehicle} props.vehicle - the car
@@ -44,11 +44,7 @@ export default function LatestExpenses({ familyId, vehicle, categories, returnTo
         <ul className={styles.list}>
           {entries.map((entry) => (
             <li key={entry.id}>
-              <Link
-                className={styles.entry}
-                to={generatePath(ROUTES.EXPENSE_EDIT, { expenseId: entry.id })}
-                state={{ returnTo }}
-              >
+              <div className={styles.entry}>
                 <span className={styles.entryCategory}>
                   {t(`common:expenseCategories.${entry.categoryKey}`)}
                 </span>
@@ -57,7 +53,7 @@ export default function LatestExpenses({ familyId, vehicle, categories, returnTo
                   {entry.odometerKm !== null && <span>{formatKm(entry.odometerKm, language)}</span>}
                   <span>{formatMoney(entry.amountKop, entry.currency, language)}</span>
                 </span>
-              </Link>
+              </div>
             </li>
           ))}
         </ul>

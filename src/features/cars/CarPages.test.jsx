@@ -134,7 +134,7 @@ describe('CarPage', () => {
     expect(screen.queryByRole('link', { name: 'Редагувати' })).not.toBeInTheDocument();
   });
 
-  it('lists the newest entry of each category, each opening for editing', async () => {
+  it('lists the newest entry of each category, for reading only', async () => {
     fetchLatestExpenses.mockResolvedValue([
       {
         id: 'expense-2',
@@ -156,14 +156,15 @@ describe('CarPage', () => {
     const { container } = await renderAt('/cars/car-1', { role: 'member' });
 
     const section = screen.getByRole('region', { name: 'Останні за категоріями' });
-    await within(section).findByRole('link', { name: /Пальне/ });
-    const links = within(section).getAllByRole('link');
-    expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/expenses/expense-1/edit',
-      '/expenses/expense-2/edit',
-      '/expenses/new?car=car-1',
-    ]);
-    expect(links[0]).toHaveTextContent(/Пальне.*120\s500\sкм.*2\s000,50\s₴/);
+    const entries = await within(section).findAllByRole('listitem');
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toHaveTextContent(/Пальне.*120\s500\sкм.*2\s000,50\s₴/);
+    expect(entries[1]).toHaveTextContent(/Ремонт/);
+    expect(
+      within(section)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/expenses/new?car=car-1']);
     expect(fetchLatestExpenses).toHaveBeenCalledWith('car-1');
     expect(await getA11yViolations(container)).toEqual([]);
   });
