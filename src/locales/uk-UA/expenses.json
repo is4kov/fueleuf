@@ -135,7 +135,7 @@
       "yes": "Так",
       "no": "Ні",
       "odometer": "Одометр",
-      "driver": "Водій",
+      "driver": "Водій: {{name}}",
       "description": "Що зроблено",
       "addedBy": "Додано: {{name}}, {{date}}",
       "editedBy": "Змінено: {{name}}, {{date}}",

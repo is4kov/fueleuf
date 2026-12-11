@@ -57,6 +57,8 @@ export function summarizeTotals(rows, vehicles, categoryOrder) {
     return [
       {
         vehicle,
+        // One currency per car: the database accepts only UAH (check `expenses_currency_supported`).
+        // A second currency must be grouped here first, or its sums would be added to UAH.
         currency: own[0].currency,
         amountKop: own.reduce((sum, row) => sum + row.amountKop, 0),
         entryCount: own.reduce((sum, row) => sum + row.entryCount, 0),

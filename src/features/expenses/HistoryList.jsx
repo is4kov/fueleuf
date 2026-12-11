@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Button from '../../components/button/Button.jsx';
@@ -6,7 +7,9 @@ import ExpenseItem from './ExpenseItem.jsx';
 import styles from './ExpensesPage.module.css';
 
 /**
- * The entries of the period, newest first, a page at a time with "Show more".
+ * The entries of the period, newest first, a page at a time with "Show more". The button stays
+ * focusable while the next page loads (`aria-disabled`), and focus then moves to the first new
+ * entry, so keyboard and screen reader users do not lose their place when the button goes away.
  * @param {object} props
  * @param {import('../../lib/expenses/expenseApi.js').Expense[]} props.expenses - entries loaded
  * @param {import('../../lib/vehicles/vehicleApi.js').Vehicle[]} props.vehicles - the family's cars
@@ -32,13 +35,29 @@ export default function HistoryList({
   const { t } = useTranslation(NAMESPACES.EXPENSES);
   const vehicleById = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]));
   const fuelUnits = new Map(fuelTypes.map((fuel) => [fuel.key, fuel.unit]));
+  const listRef = useRef(null);
+  /** Index of the first entry the last "Show more" asked for, until it has arrived. */
+  const awaitedIndex = useRef(null);
+
+  useEffect(() => {
+    const index = awaitedIndex.current;
+    if (index === null || expenses.length <= index) return;
+    listRef.current?.children[index]?.querySelector('summary')?.focus();
+    awaitedIndex.current = null;
+  }, [expenses.length]);
+
+  const showMore = () => {
+    if (isLoadingMore) return;
+    awaitedIndex.current = expenses.length;
+    onShowMore();
+  };
 
   return (
     <section className={styles.listSection} aria-labelledby="history-list">
       <h2 className={styles.sectionTitle} id="history-list">
         {t('history.list.title')}
       </h2>
-      <ul className={styles.list}>
+      <ul className={styles.list} ref={listRef}>
         {expenses.map((expense) => (
           <ExpenseItem
             key={expense.id}
@@ -51,7 +70,7 @@ export default function HistoryList({
         ))}
       </ul>
       {hasMore && (
-        <Button variant="secondary" disabled={isLoadingMore} onClick={onShowMore}>
+        <Button variant="secondary" aria-disabled={isLoadingMore} onClick={showMore}>
           {t(isLoadingMore ? 'history.list.loadingMore' : 'history.list.showMore')}
         </Button>
       )}

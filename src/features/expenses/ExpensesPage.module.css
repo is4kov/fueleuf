@@ -231,3 +231,14 @@ details[open] .chevron {
 .secondaryLink:hover {
   border-color: var(--color-primary);
 }
+
+.results {
+  display: grid;
+  gap: var(--space-4);
+  transition: opacity var(--duration-fast);
+}
+
+/* Results of the previous car or period, shown while the new ones load. */
+.outdated {
+  opacity: 0.5;
+}

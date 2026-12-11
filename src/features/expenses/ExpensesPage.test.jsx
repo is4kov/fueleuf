@@ -137,7 +137,7 @@ describe('ExpensesPage', () => {
     expect(within(cars[1]).getByText('В архіві')).toBeInTheDocument();
     expect(plain(cars[1].textContent)).toContain('200,00 ₴');
     expect(plain(totals.textContent)).not.toContain('5 200,00');
-    expect(within(screen.getByRole('region', { name: 'Записи' })).getByText('Водій Два'));
+    expect(within(screen.getByRole('region', { name: 'Записи' })).getByText('Водій: Водій Два'));
     expect(await getA11yViolations(container)).toEqual([]);
   });
 
@@ -178,6 +178,21 @@ describe('ExpensesPage', () => {
     );
   });
 
+  it('marks the previous results as outdated while a new car loads', async () => {
+    const user = userEvent.setup();
+    await renderAt();
+    const totals = await screen.findByRole('region', { name: 'Витрачено' });
+    expect(totals.parentElement).toHaveAttribute('aria-busy', 'false');
+
+    fetchExpenseTotals.mockReturnValue(new Promise(() => {}));
+    await user.selectOptions(screen.getByLabelText('Авто'), 'car-3');
+
+    expect(screen.getByRole('region', { name: 'Витрачено' }).parentElement).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+  });
+
   it('takes custom dates and refuses them in the wrong order', async () => {
     const user = userEvent.setup();
     const { router } = await renderAt('/expenses?period=month');
@@ -213,7 +228,9 @@ describe('ExpensesPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Показати ще' }));
 
-    expect(await screen.findByText('Водій Три')).toBeInTheDocument();
+    const added = await screen.findByText('Водій: Водій Три');
+    // Focus moves to the first new entry, as the button goes away.
+    expect(added.closest('summary')).toHaveFocus();
     expect(fetchExpenseHistory).toHaveBeenLastCalledWith(expect.any(Object), 1);
     expect(screen.queryByRole('button', { name: 'Показати ще' })).not.toBeInTheDocument();
   });
@@ -299,7 +316,7 @@ describe('ExpensesPage', () => {
     expect(await getA11yViolations(container)).toEqual([]);
 
     await user.click(repair.querySelector('summary'));
-    expect(plain(repair.textContent)).toContain('Водій Два (колишній учасник)');
+    expect(plain(repair.textContent)).toContain('Водій: Водій Два (колишній учасник)');
     expect(plain(repair.textContent)).toContain('Додано: Колишній учасник');
     expect(plain(repair.textContent)).not.toContain('Змінено');
 

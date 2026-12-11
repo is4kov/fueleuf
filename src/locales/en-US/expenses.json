@@ -133,7 +133,7 @@
       "yes": "Yes",
       "no": "No",
       "odometer": "Odometer",
-      "driver": "Driver",
+      "driver": "Driver: {{name}}",
       "description": "What was done",
       "addedBy": "Added by {{name}}, {{date}}",
       "editedBy": "Edited by {{name}}, {{date}}",

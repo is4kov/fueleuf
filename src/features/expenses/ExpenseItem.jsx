@@ -78,9 +78,11 @@ export default function ExpenseItem({ expense, vehicle, members, fuelUnits, retu
             <span>{formatDate(expense.expenseDate, language)}</span>
             <span>{vehicle?.name}</span>
             <span>
-              {expense.isDriverActive
-                ? expense.driverName
-                : t('history.item.formerMember', { name: expense.driverName })}
+              {t('history.item.driver', {
+                name: expense.isDriverActive
+                  ? expense.driverName
+                  : t('history.item.formerMember', { name: expense.driverName }),
+              })}
             </span>
           </span>
         </summary>

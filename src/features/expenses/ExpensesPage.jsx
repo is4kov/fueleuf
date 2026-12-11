@@ -114,8 +114,13 @@ export default function ExpensesPage() {
         </div>
       );
     }
+    // While new filters load, the previous results stay on screen: mark and dim them as outdated.
+    const isOutdated = totals.isPlaceholderData || history.isPlaceholderData;
     return (
-      <>
+      <div
+        className={isOutdated ? `${styles.results} ${styles.outdated}` : styles.results}
+        aria-busy={isOutdated}
+      >
         <HistoryTotals cars={summarizeTotals(totals.data, vehicles.data, categories.data)} />
         <HistoryList
           expenses={history.data.pages.flatMap((page) => page.expenses)}
@@ -127,7 +132,7 @@ export default function ExpensesPage() {
           isLoadingMore={history.isFetchingNextPage}
           onShowMore={() => history.fetchNextPage()}
         />
-      </>
+      </div>
     );
   };
 
