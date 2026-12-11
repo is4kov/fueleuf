@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createFamily, PG, removeFamilies } from './fixtures.js';
+import { createFamily, must, PG, removeFamilies } from './fixtures.js';
 import { createPublicClient } from './supabaseClient.js';
 
 describe('expenses RLS', () => {
@@ -59,6 +59,33 @@ describe('expenses RLS', () => {
 
     expect(error).toBeNull();
     expect(data.map((row) => row.key)).toContain('fuel');
+  });
+
+  it('lists tires and wheels right after maintenance', async () => {
+    const keys = must(
+      await a.as.member.from('expense_categories').select('key').order('sort_order'),
+    ).map((row) => row.key);
+
+    expect(keys.indexOf('tires_wheels')).toBe(keys.indexOf('maintenance') + 1);
+  });
+
+  it('a member adds a tires and wheels expense', async () => {
+    const row = must(
+      await a.as.member
+        .from('expenses')
+        .insert({
+          family_id: a.family.id,
+          vehicle_id: a.vehicle.id,
+          category_key: 'tires_wheels',
+          expense_date: '2025-10-20',
+          amount_kop: 240_000,
+          driver_member_id: a.members.member,
+        })
+        .select('category_key')
+        .single(),
+    );
+
+    expect(row.category_key).toBe('tires_wheels');
   });
 
   it('a member adds a fuel expense with an id made on the phone, for another driver', async () => {
