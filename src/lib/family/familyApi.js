@@ -71,6 +71,31 @@ export async function fetchFamilyMembers(familyId) {
 }
 
 /**
+ * @typedef {object} MemberName - a member as shown next to entries they added or changed
+ * @property {string} displayName - the name the member chose
+ * @property {boolean} isActive - false once the member left or was deactivated
+ */
+
+/**
+ * Every member of a family with an account, former ones included, keyed by account id: for "added
+ * by" and "edited by", which store the account, not the member.
+ * @param {string} familyId - the family
+ * @returns {Promise<Map<string, MemberName>>}
+ */
+export async function fetchMemberDirectory(familyId) {
+  const rows = unwrap(
+    await supabase
+      .from('family_members')
+      .select('user_id, display_name, is_active')
+      .eq('family_id', familyId)
+      .not('user_id', 'is', null),
+  );
+  return new Map(
+    rows.map((row) => [row.user_id, { displayName: row.display_name, isActive: row.is_active }]),
+  );
+}
+
+/**
  * The admin hands the admin role to another active member (`transfer_family_admin()`).
  * The caller becomes a regular member.
  * @param {string} memberId - the new admin's member id

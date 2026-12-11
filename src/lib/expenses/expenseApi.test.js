@@ -6,6 +6,8 @@ import {
   deleteExpense,
   fetchExpense,
   fetchExpenseCategories,
+  fetchExpenseHistory,
+  fetchExpenseTotals,
   fetchLatestExpenses,
   fetchOdometerNeighbors,
   updateExpense,
@@ -25,7 +27,10 @@ function mockQueries(...results) {
       'not',
       'lt',
       'gt',
+      'gte',
+      'lte',
       'order',
+      'range',
       'limit',
       'single',
       'maybeSingle',
@@ -212,6 +217,104 @@ describe('fetchLatestExpenses', () => {
     ]);
     expect(supabase.rpc).toHaveBeenCalledWith('latest_expenses_by_category', {
       p_vehicle_id: 'car-1',
+    });
+  });
+});
+
+describe('fetchExpenseHistory', () => {
+  const audit = {
+    created_at: '2026-12-05T10:00:00Z',
+    created_by: 'user-1',
+    updated_at: '2026-12-06T09:00:00Z',
+    updated_by: 'user-2',
+  };
+  const saved = (id) => ({
+    id,
+    currency: 'UAH',
+    ...row,
+    ...audit,
+    driver: { display_name: 'Driver', is_active: true },
+  });
+
+  it('reads a page of 10, newest first, with the car and date filters', async () => {
+    const [query] = mockQueries({ data: [saved('e-1')], error: null });
+
+    const page = await fetchExpenseHistory(
+      { vehicleId: 'car-1', from: '2026-11-12', to: '2026-12-11' },
+      1,
+    );
+
+    expect(page).toEqual({
+      expenses: [
+        {
+          id: 'e-1',
+          currency: 'UAH',
+          ...values,
+          driverName: 'Driver',
+          isDriverActive: true,
+          createdAt: audit.created_at,
+          createdBy: 'user-1',
+          updatedAt: audit.updated_at,
+          updatedBy: 'user-2',
+        },
+      ],
+      hasMore: false,
+    });
+    expect(query.is).toHaveBeenCalledWith('deleted_at', null);
+    expect(query.eq).toHaveBeenCalledWith('vehicle_id', 'car-1');
+    expect(query.gte).toHaveBeenCalledWith('expense_date', '2026-11-12');
+    expect(query.lte).toHaveBeenCalledWith('expense_date', '2026-12-11');
+    expect(query.order).toHaveBeenNthCalledWith(1, 'expense_date', { ascending: false });
+    expect(query.range).toHaveBeenCalledWith(10, 20);
+  });
+
+  it('skips missing filters and tells when there is a next page', async () => {
+    const rows = Array.from({ length: 11 }, (_, index) => saved(`e-${index}`));
+    const [query] = mockQueries({ data: rows, error: null });
+
+    const page = await fetchExpenseHistory({ vehicleId: null, from: null, to: null }, 0);
+
+    expect(page.expenses).toHaveLength(10);
+    expect(page.hasMore).toBe(true);
+    expect(query.eq).not.toHaveBeenCalled();
+    expect(query.gte).not.toHaveBeenCalled();
+    expect(query.lte).not.toHaveBeenCalled();
+    expect(query.range).toHaveBeenCalledWith(0, 10);
+  });
+});
+
+describe('fetchExpenseTotals', () => {
+  it('calls expense_totals() with the filters and maps the rows', async () => {
+    vi.spyOn(supabase, 'rpc').mockResolvedValue({
+      data: [
+        {
+          vehicle_id: 'car-1',
+          year: 2026,
+          category_key: 'fuel',
+          currency: 'UAH',
+          amount_kop: 150_000,
+          entry_count: 3,
+        },
+      ],
+      error: null,
+    });
+
+    await expect(
+      fetchExpenseTotals({ vehicleId: null, from: '2026-01-01', to: '2026-12-11' }),
+    ).resolves.toEqual([
+      {
+        vehicleId: 'car-1',
+        year: 2026,
+        categoryKey: 'fuel',
+        currency: 'UAH',
+        amountKop: 150_000,
+        entryCount: 3,
+      },
+    ]);
+    expect(supabase.rpc).toHaveBeenCalledWith('expense_totals', {
+      p_vehicle_id: null,
+      p_from: '2026-01-01',
+      p_to: '2026-12-11',
     });
   });
 });

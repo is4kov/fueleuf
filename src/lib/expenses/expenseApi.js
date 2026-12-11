@@ -1,3 +1,4 @@
+import { EXPENSE_HISTORY_PAGE_SIZE } from '../../constants/limits.js';
 import { supabase } from '../supabase/client.js';
 import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
 
@@ -22,7 +23,12 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  *   currency: string,
  *   driverName: string,
  *   isDriverActive: boolean,
- * }} Expense - a saved expense, with the driver's name for display
+ *   createdAt: string,
+ *   createdBy: string | null,
+ *   updatedAt: string,
+ *   updatedBy: string | null,
+ * }} Expense - a saved expense, with the driver's name for display; `created*` and `updated*`
+ *   are who added and who last changed it (account ids, null when the account was removed)
  */
 
 /**
@@ -44,6 +50,7 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
 const EXPENSE_COLUMNS =
   'id, vehicle_id, category_key, expense_date, amount_kop, currency, odometer_km, fuel_type, ' +
   'quantity, price_per_unit_kop, is_full_tank, description, driver_member_id, ' +
+  'created_at, created_by, updated_at, updated_by, ' +
   'driver:family_members!expenses_driver_fkey (display_name, is_active)';
 
 /** Maps {@link ExpenseValues} to the columns of `expenses`. */
@@ -82,6 +89,10 @@ function toExpense(row) {
     driverMemberId: row.driver_member_id,
     driverName: row.driver.display_name,
     isDriverActive: row.driver.is_active,
+    createdAt: row.created_at,
+    createdBy: row.created_by,
+    updatedAt: row.updated_at,
+    updatedBy: row.updated_by,
   };
 }
 
@@ -217,5 +228,66 @@ export async function fetchLatestExpenses(vehicleId) {
     odometerKm: row.odometer_km,
     amountKop: row.amount_kop,
     currency: row.currency,
+  }));
+}
+
+/**
+ * @typedef {object} HistoryQuery - which expenses the Expenses tab shows
+ * @property {string | null} vehicleId - one car, or null for all cars
+ * @property {string | null} from - first day (ISO date), or null for no limit
+ * @property {string | null} to - last day (ISO date), or null for no limit
+ */
+
+/** Adds the car and date filters of a {@link HistoryQuery} to a query on `expenses`. */
+function withHistoryFilters(query, { vehicleId, from, to }) {
+  let filtered = query;
+  if (vehicleId) filtered = filtered.eq('vehicle_id', vehicleId);
+  if (from) filtered = filtered.gte('expense_date', from);
+  if (to) filtered = filtered.lte('expense_date', to);
+  return filtered;
+}
+
+/**
+ * One page of the family's expenses, newest first (by date, then by when they were added).
+ * Deleted entries are left out.
+ * @param {HistoryQuery} filters - car and days
+ * @param {number} page - page number, from 0
+ * @returns {Promise<{ expenses: Expense[], hasMore: boolean }>} `hasMore` when a next page exists
+ */
+export async function fetchExpenseHistory(filters, page) {
+  const offset = page * EXPENSE_HISTORY_PAGE_SIZE;
+  const rows = unwrap(
+    await withHistoryFilters(
+      supabase.from('expenses').select(EXPENSE_COLUMNS).is('deleted_at', null),
+      filters,
+    )
+      .order('expense_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      // One row more than a page tells whether there is a next page; `range` includes both ends.
+      .range(offset, offset + EXPENSE_HISTORY_PAGE_SIZE),
+  );
+  return {
+    expenses: rows.slice(0, EXPENSE_HISTORY_PAGE_SIZE).map(toExpense),
+    hasMore: rows.length > EXPENSE_HISTORY_PAGE_SIZE,
+  };
+}
+
+/**
+ * Spending per car, year and category for the Expenses tab (`expense_totals()`).
+ * @param {HistoryQuery} filters - car and days
+ * @returns {Promise<import('./expenseTotals.js').TotalsRow[]>}
+ */
+export async function fetchExpenseTotals({ vehicleId, from, to }) {
+  const rows = unwrap(
+    await supabase.rpc('expense_totals', { p_vehicle_id: vehicleId, p_from: from, p_to: to }),
+  );
+  return rows.map((row) => ({
+    vehicleId: row.vehicle_id,
+    year: row.year,
+    categoryKey: row.category_key,
+    currency: row.currency,
+    amountKop: row.amount_kop,
+    entryCount: row.entry_count,
   }));
 }

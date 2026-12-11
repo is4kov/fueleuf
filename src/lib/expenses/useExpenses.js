@@ -1,9 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { QUERY_KEYS } from '../../constants/queryKeys.js';
 import {
   fetchExpense,
   fetchExpenseCategories,
+  fetchExpenseHistory,
+  fetchExpenseTotals,
   fetchLatestExpenses,
   fetchOdometerNeighbors,
 } from './expenseApi.js';
@@ -78,6 +80,39 @@ export function useLatestExpenses(familyId, vehicleId) {
   return useQuery({
     queryKey: QUERY_KEYS.latestExpenses(familyId, vehicleId),
     queryFn: () => fetchLatestExpenses(vehicleId),
+    enabled: Boolean(familyId),
+  });
+}
+
+/**
+ * The Expenses tab list, a page at a time (cached). `fetchNextPage()` loads the next page while
+ * `hasNextPage` is true. While the filters change, the previous list stays on screen.
+ * @param {string | undefined} familyId - the family; the query waits until it is known
+ * @param {import('./expenseApi.js').HistoryQuery} filters - car and days
+ * @returns {import('@tanstack/react-query').UseInfiniteQueryResult}
+ */
+export function useExpenseHistory(familyId, filters) {
+  return useInfiniteQuery({
+    queryKey: QUERY_KEYS.expenseHistory(familyId, filters),
+    queryFn: ({ pageParam }) => fetchExpenseHistory(filters, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length : undefined),
+    placeholderData: keepPreviousData,
+    enabled: Boolean(familyId),
+  });
+}
+
+/**
+ * Spending per car, year and category for the Expenses tab (cached).
+ * @param {string | undefined} familyId - the family; the query waits until it is known
+ * @param {import('./expenseApi.js').HistoryQuery} filters - car and days
+ * @returns {import('@tanstack/react-query').UseQueryResult<import('./expenseTotals.js').TotalsRow[]>}
+ */
+export function useExpenseTotals(familyId, filters) {
+  return useQuery({
+    queryKey: QUERY_KEYS.expenseTotals(familyId, filters),
+    queryFn: () => fetchExpenseTotals(filters),
+    placeholderData: keepPreviousData,
     enabled: Boolean(familyId),
   });
 }
