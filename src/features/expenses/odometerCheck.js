@@ -34,10 +34,23 @@ export function checkOdometer(odometerKm, { previous, next }, startKm = 0, isApp
   if (odometerKm === null) return null;
   const before = previous ?? (startKm > 0 ? { expenseDate: null, odometerKm: startKm } : null);
   const isRough = (entry) => isApprox || entry.isApprox === true;
-  if (before && odometerKm < before.odometerKm)
-    return { issue: ODOMETER_ISSUES.BELOW_PREVIOUS, entry: before, canConfirm: isRough(before) };
-  if (next && odometerKm > next.odometerKm)
-    return { issue: ODOMETER_ISSUES.ABOVE_NEXT, entry: next, canConfirm: isRough(next) };
+  // Both sides are checked: once rough entries exist, the neighbours themselves may overlap, and
+  // an exact side that is out of order still blocks even when the other side could be confirmed.
+  const outOfOrder = [
+    before &&
+      odometerKm < before.odometerKm && {
+        issue: ODOMETER_ISSUES.BELOW_PREVIOUS,
+        entry: before,
+        canConfirm: isRough(before),
+      },
+    next &&
+      odometerKm > next.odometerKm && {
+        issue: ODOMETER_ISSUES.ABOVE_NEXT,
+        entry: next,
+        canConfirm: isRough(next),
+      },
+  ].filter(Boolean);
+  if (outOfOrder.length > 0) return outOfOrder.find((found) => !found.canConfirm) ?? outOfOrder[0];
   if (before && odometerKm - before.odometerKm > ODOMETER_JUMP_CONFIRM_KM)
     return {
       issue: ODOMETER_ISSUES.BIG_JUMP,

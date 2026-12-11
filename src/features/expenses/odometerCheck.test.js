@@ -70,6 +70,13 @@ describe('checkOdometer', () => {
       issue: ODOMETER_ISSUES.ABOVE_NEXT,
       canConfirm: true,
     });
+    // An exact side out of order blocks, even when the other side is rough and could be confirmed.
+    expect(
+      checkOdometer(119_000, {
+        previous: { ...previous, isApprox: true },
+        next: { ...next, odometerKm: 118_000 },
+      }),
+    ).toMatchObject({ issue: ODOMETER_ISSUES.ABOVE_NEXT, canConfirm: false });
     // Only the entry it is out of order with counts: a rough next entry does not help a low one.
     expect(checkOdometer(119_999, { previous, next: roughNext })).toMatchObject({
       canConfirm: false,

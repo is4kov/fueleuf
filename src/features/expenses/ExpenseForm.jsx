@@ -189,7 +189,9 @@ export default function ExpenseForm({
 
   /** Describes another entry of the car for a message: its reading and date. */
   const entryParams = (entry) => ({
-    km: formatKm(entry.odometerKm, language),
+    km: entry.isApprox
+      ? t('common:approx', { value: formatKm(entry.odometerKm, language) })
+      : formatKm(entry.odometerKm, language),
     date: entry.expenseDate && formatDate(entry.expenseDate, language),
   });
 
@@ -360,11 +362,14 @@ export default function ExpenseForm({
         error={fieldError('odometerKm')}
         {...register('odometerKm')}
       />
-      <CheckboxField
-        label={t('form.approx')}
-        aria-label={t('form.odometerApprox')}
-        {...register('odometerIsApprox')}
-      />
+      {/* Only a reading that is there can be rough: the mark would be dropped on save otherwise. */}
+      {odometerKm.trim() !== '' && (
+        <CheckboxField
+          label={t('form.approx')}
+          aria-label={t('form.odometerApprox')}
+          {...register('odometerIsApprox')}
+        />
+      )}
       <SelectField
         label={t('form.driver')}
         hint={t('form.driverHint')}

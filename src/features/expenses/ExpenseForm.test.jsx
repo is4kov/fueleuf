@@ -272,6 +272,20 @@ describe('ExpenseForm', () => {
     });
   });
 
+  it('offers the odometer mark only once a reading is typed, and shows a rough previous one with ≈', async () => {
+    fetchOdometerNeighbors.mockResolvedValue({
+      previous: { ...PREVIOUS, isApprox: true },
+      next: null,
+    });
+    const user = userEvent.setup();
+    await renderForm({ vehicleId: 'car-1', categoryKey: 'repair' });
+
+    expect(await screen.findByText(/Попередній запис: ≈ 120\s000\sкм/)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Приблизно (пробіг)' })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Пробіг/), '1');
+    expect(screen.getByRole('checkbox', { name: 'Приблизно (пробіг)' })).toBeInTheDocument();
+  });
+
   it('asks instead of blocking when the later entry is approximate', async () => {
     fetchOdometerNeighbors.mockResolvedValue({
       previous: null,
@@ -285,7 +299,7 @@ describe('ExpenseForm', () => {
     await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
 
     expect(
-      await screen.findByText(/^Пробіг більший за 121\s000\sкм .*приблизне/),
+      await screen.findByText(/^Пробіг більший за ≈ 121\s000\sкм .*приблизне/),
     ).toBeInTheDocument();
   });
 
