@@ -3,14 +3,25 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { routes } from '../../app/routes.jsx';
-import { fetchFamilyMembers, fetchMembership, transferAdmin } from '../../lib/family/familyApi.js';
+import {
+  deactivateMember,
+  fetchFamilyMembers,
+  fetchMembership,
+  transferAdmin,
+} from '../../lib/family/familyApi.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
 
+vi.mock('../../lib/family/inviteApi.js', () => ({
+  fetchActiveInvites: vi.fn(async () => []),
+  createInvite: vi.fn(),
+  revokeInvite: vi.fn(),
+}));
 vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
   fetchFamilyMembers: vi.fn(),
   transferAdmin: vi.fn(),
+  deactivateMember: vi.fn(),
 }));
 
 const FAMILY = { id: 'family-1', name: 'Test family' };
@@ -45,6 +56,7 @@ describe('FamilyPage', () => {
   beforeEach(() => {
     fetchFamilyMembers.mockResolvedValue([ADMIN, MEMBER, NO_ACCOUNT]);
     transferAdmin.mockResolvedValue(undefined);
+    deactivateMember.mockResolvedValue(undefined);
   });
 
   it('lists the members, marking the admin and the signed-in user', async () => {
@@ -65,7 +77,9 @@ describe('FamilyPage', () => {
     expect(
       within(itemOf('Sam')).getByRole('button', { name: 'Зробити адміністратором' }),
     ).toBeInTheDocument();
-    expect(within(itemOf('Kim')).queryByRole('button')).not.toBeInTheDocument();
+    expect(
+      within(itemOf('Kim')).queryByRole('button', { name: 'Зробити адміністратором' }),
+    ).not.toBeInTheDocument();
     expect(within(itemOf('Alex')).queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -113,6 +127,41 @@ describe('FamilyPage', () => {
     await user.click(screen.getByRole('button', { name: 'Так, передати' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('У вас немає на це прав.');
+  });
+
+  it('a member sees no invite link and no remove actions', async () => {
+    await renderFamily('member');
+
+    expect(screen.queryByRole('link', { name: "Запросити в сім'ю" })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: "Вилучити з сім'ї" })).not.toBeInTheDocument();
+  });
+
+  it('the admin opens the invite page from here', async () => {
+    const user = userEvent.setup();
+    const { router } = await renderFamily('admin');
+
+    await user.click(screen.getByRole('link', { name: "Запросити в сім'ю" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/family/invite'));
+  });
+
+  it('the admin removes a member after confirmation, never themselves', async () => {
+    const user = userEvent.setup();
+    await renderFamily('admin');
+    expect(within(itemOf('Alex')).queryByRole('button')).not.toBeInTheDocument();
+
+    await user.click(within(itemOf('Kim')).getByRole('button', { name: "Вилучити з сім'ї" }));
+    expect(screen.getByText(/Вилучити Kim з сім'ї\?/)).toHaveFocus();
+    fetchFamilyMembers.mockResolvedValue([ADMIN, MEMBER]);
+    await user.click(screen.getByRole('button', { name: 'Так, вилучити' }));
+
+    expect(deactivateMember).toHaveBeenCalledWith('member-3');
+    expect(await screen.findByText("Kim більше не в сім'ї. Записи збережено.")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('list', { name: 'Учасники' })).queryByText('Kim'),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it('is reached from Settings', async () => {

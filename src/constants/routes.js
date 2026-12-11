@@ -9,6 +9,8 @@ export const ROUTES = Object.freeze({
   ONBOARDING: '/onboarding',
   SETTINGS: '/settings',
   FAMILY: '/family',
+  FAMILY_INVITE: '/family/invite',
+  INVITE: '/invite/:token',
   INSTALL: '/install',
   NOT_FOUND: '*',
 });

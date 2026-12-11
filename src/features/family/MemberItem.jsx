@@ -2,31 +2,37 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Button from '../../components/button/Button.jsx';
-import { MEMBER_ROLES } from '../../constants/family.js';
+import { MEMBER_ACTIONS, MEMBER_ROLES } from '../../constants/family.js';
 import { NAMESPACES } from '../../constants/i18n.js';
 import styles from './FamilyPage.module.css';
 
 /**
- * One member in the family list. For the admin, other members with an account get a
- * "make admin" action that asks for confirmation in place before handing the role over.
+ * One member in the family list. For the admin, other members get "make admin" (only with an
+ * account) and "remove from family" actions; each asks for confirmation in place first.
  * @param {object} props
  * @param {import('../../lib/family/familyApi.js').FamilyMember} props.member - the member
  * @param {boolean} props.isMe - this is the signed-in user
- * @param {boolean} props.canHandOver - the signed-in user is the admin
- * @param {boolean} props.isBusy - a handover is being saved
- * @param {(member: import('../../lib/family/familyApi.js').FamilyMember) => void} props.onHandOver - confirmed handover
+ * @param {boolean} props.canManage - the signed-in user is the admin
+ * @param {boolean} props.isBusy - an action is being saved
+ * @param {(action: string, member: import('../../lib/family/familyApi.js').FamilyMember) => void} props.onAction
+ *   - a confirmed `MEMBER_ACTIONS` action
  * @returns {JSX.Element} the list item
  */
-export default function MemberItem({ member, isMe, canHandOver, isBusy, onHandOver }) {
+export default function MemberItem({ member, isMe, canManage, isBusy, onAction }) {
   const { t } = useTranslation(NAMESPACES.FAMILY);
-  const [isConfirming, setIsConfirming] = useState(false);
+  const [asked, setAsked] = useState(null);
   const questionRef = useRef(null);
   const isAdmin = member.role === MEMBER_ROLES.ADMIN;
-  const showHandOver = canHandOver && !isAdmin && member.userId !== null;
+  const actions = [
+    canManage && !isAdmin && member.userId !== null && MEMBER_ACTIONS.HAND_OVER,
+    canManage && !isAdmin && MEMBER_ACTIONS.DEACTIVATE,
+  ].filter(Boolean);
+  // An action that no longer applies (e.g. the member just became the admin) closes its question.
+  const confirming = actions.includes(asked) ? asked : null;
 
   useEffect(() => {
-    if (isConfirming) questionRef.current?.focus();
-  }, [isConfirming]);
+    if (confirming) questionRef.current?.focus();
+  }, [confirming]);
 
   return (
     <li className={styles.member}>
@@ -36,22 +42,28 @@ export default function MemberItem({ member, isMe, canHandOver, isBusy, onHandOv
           {isMe && <span className={styles.me}> {t('members.me')}</span>}
         </span>
         {isAdmin && <span className={styles.role}>{t('members.admin')}</span>}
-        {showHandOver && !isConfirming && (
-          <Button variant="secondary" disabled={isBusy} onClick={() => setIsConfirming(true)}>
-            {t('handOver.action')}
-          </Button>
-        )}
+        {!confirming &&
+          actions.map((action) => (
+            <Button
+              key={action}
+              variant="secondary"
+              disabled={isBusy}
+              onClick={() => setAsked(action)}
+            >
+              {t(`${action}.action`)}
+            </Button>
+          ))}
       </div>
-      {showHandOver && isConfirming && (
+      {confirming && (
         <div className={styles.confirm}>
           <p ref={questionRef} tabIndex={-1}>
-            {t('handOver.question', { name: member.displayName })}
+            {t(`${confirming}.question`, { name: member.displayName })}
           </p>
           <div className={styles.confirmActions}>
-            <Button disabled={isBusy} onClick={() => onHandOver(member)}>
-              {t('handOver.confirm')}
+            <Button disabled={isBusy} onClick={() => onAction(confirming, member)}>
+              {t(`${confirming}.confirm`)}
             </Button>
-            <Button variant="secondary" disabled={isBusy} onClick={() => setIsConfirming(false)}>
+            <Button variant="secondary" disabled={isBusy} onClick={() => setAsked(null)}>
               {t('common:actions.cancel')}
             </Button>
           </div>

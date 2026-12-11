@@ -13,5 +13,6 @@
     "submit": "Create family",
     "creating": "Creating…"
   },
-  "account": "Signed in as {{email}}."
+  "account": "Signed in as {{email}}.",
+  "invited": "Were you invited to a family? Then do not create a new one: open the invite link instead."
 }

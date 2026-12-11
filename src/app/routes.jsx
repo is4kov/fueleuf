@@ -1,6 +1,7 @@
 import AppLayout from '../components/layout/AppLayout.jsx';
 import { ROUTES } from '../constants/routes.js';
 import RouteErrorPage from '../features/errors/RouteErrorPage.jsx';
+import RequireAdmin from './guards/RequireAdmin.jsx';
 import RequireAuth from './guards/RequireAuth.jsx';
 import RequireFamily from './guards/RequireFamily.jsx';
 import RequireNoFamily from './guards/RequireNoFamily.jsx';
@@ -44,6 +45,11 @@ export const routes = [
         element: <RequireAuth />,
         children: [
           {
+            // Signed in, with or without a family: the page explains when someone already has one.
+            path: ROUTES.INVITE,
+            lazy: lazyPage(() => import('../features/invite/JoinFamilyPage.jsx')),
+          },
+          {
             element: <RequireNoFamily />,
             children: [
               {
@@ -66,6 +72,15 @@ export const routes = [
                   {
                     path: ROUTES.SETTINGS,
                     lazy: lazyPage(() => import('../features/settings/SettingsPage.jsx')),
+                  },
+                  {
+                    element: <RequireAdmin />,
+                    children: [
+                      {
+                        path: ROUTES.FAMILY_INVITE,
+                        lazy: lazyPage(() => import('../features/family/InvitePage.jsx')),
+                      },
+                    ],
                   },
                 ],
               },
