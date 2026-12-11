@@ -69,6 +69,7 @@
   "expenseCategories": {
     "fuel": "Пальне",
     "maintenance": "Техобслуговування",
+    "tires_wheels": "Шини/Диски",
     "repair": "Ремонт",
     "parts": "Запчастини",
     "wash": "Мийка",

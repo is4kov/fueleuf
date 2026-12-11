@@ -69,6 +69,7 @@
   "expenseCategories": {
     "fuel": "Fuel",
     "maintenance": "Maintenance",
+    "tires_wheels": "Tires & wheels",
     "repair": "Repair",
     "parts": "Parts",
     "wash": "Car wash",
