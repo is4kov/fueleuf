@@ -45,6 +45,7 @@
   "nav": {
     "label": "Main sections",
     "home": "Home",
+    "add": "Add",
     "cars": "Cars",
     "settings": "Settings"
   },
@@ -63,5 +64,16 @@
     "l": "l",
     "m3": "m³",
     "kwh": "kWh"
+  },
+  "expenseCategories": {
+    "fuel": "Fuel",
+    "maintenance": "Maintenance",
+    "repair": "Repair",
+    "parts": "Parts",
+    "wash": "Car wash",
+    "parking": "Parking",
+    "insurance": "Insurance",
+    "tax": "Taxes and fees",
+    "other": "Other"
   }
 }

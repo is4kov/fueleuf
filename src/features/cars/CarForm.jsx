@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import Button from '../../components/button/Button.jsx';
+import ChoiceFieldset from '../../components/form/ChoiceFieldset.jsx';
 import FormAlert from '../../components/form/FormAlert.jsx';
 import TextField from '../../components/form/TextField.jsx';
 import { NAMESPACES } from '../../constants/i18n.js';
@@ -15,7 +16,6 @@ import {
 } from '../../constants/limits.js';
 import { carSchema, EMPTY_CAR_VALUES } from './carSchema.js';
 import styles from './CarForm.module.css';
-import FuelTypeFieldset from './FuelTypeFieldset.jsx';
 
 /**
  * The car form for adding and editing: name, make, model, year, plate, starting odometer and
@@ -74,8 +74,10 @@ export default function CarForm({
         error={fieldError('name')}
         {...register('name')}
       />
-      <FuelTypeFieldset
-        fuelTypes={fuelTypes}
+      <ChoiceFieldset
+        legend={t('form.fuelTypes')}
+        hint={t('form.fuelTypesHint')}
+        options={fuelTypes.map(({ key }) => ({ value: key, label: t(`common:fuelTypes.${key}`) }))}
         error={fieldError('fuelTypes')}
         {...register('fuelTypes')}
       />

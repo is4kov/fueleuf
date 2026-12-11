@@ -69,7 +69,7 @@ describe('CarForm', () => {
     expect(await screen.findByText('Введіть назву.')).toBeInTheDocument();
     expect(screen.getByLabelText('Назва')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('group', { name: 'Пальне' })).toHaveAccessibleDescription(
-      'Позначте хоча б один вид пального.',
+      /Позначте хоча б один вид пального\.$/,
     );
     expect(onSubmit).not.toHaveBeenCalled();
   });
