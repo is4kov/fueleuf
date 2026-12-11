@@ -74,7 +74,8 @@ const expense = (id, overrides = {}) => ({
 /** Renders the real routes at `path` (the Expenses tab with a query) for a member. */
 async function renderAt(path = '/expenses') {
   const result = renderWithProviders({ routes, path, session: SESSION });
-  await screen.findByRole('heading', { level: 1, name: 'Витрати' });
+  // The first test pays for loading the lazy page module, which can take over a second on CI.
+  await screen.findByRole('heading', { level: 1, name: 'Витрати' }, { timeout: 5000 });
   return result;
 }
 
