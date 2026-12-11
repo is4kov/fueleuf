@@ -71,8 +71,14 @@ describe('create_vehicle() and update_vehicle()', () => {
       .select('id')
       .in('name', ['No fuel', 'Bad fuel']);
 
-    expect(none.error?.code).toBe(PG.INVALID_PARAMETER_VALUE);
-    expect(unknown.error?.code).toBe(PG.INVALID_PARAMETER_VALUE);
+    expect(none.error).toMatchObject({
+      code: PG.INVALID_PARAMETER_VALUE,
+      hint: 'vehicle_without_fuel',
+    });
+    expect(unknown.error).toMatchObject({
+      code: PG.INVALID_PARAMETER_VALUE,
+      hint: 'unknown_fuel_type',
+    });
     expect(saved.data).toEqual([]);
   });
 

@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -28,6 +29,8 @@ import FuelTypeFieldset from './FuelTypeFieldset.jsx';
  * @param {string} [props.error] - why saving failed (translated)
  * @param {(values: import('../../lib/vehicles/vehicleApi.js').VehicleValues) => void} props.onSubmit
  *   - called with the checked values
+ * @param {(isDirty: boolean) => void} [props.onDirtyChange] - told whether the values differ from
+ *   `defaultValues`, e.g. to hold back actions that would leave the page
  * @returns {JSX.Element} the form
  */
 export default function CarForm({
@@ -38,13 +41,18 @@ export default function CarForm({
   isPending,
   error,
   onSubmit,
+  onDirtyChange,
 }) {
   const { t } = useTranslation(NAMESPACES.CARS);
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm({ resolver: zodResolver(carSchema), defaultValues });
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   /** Translated message of a field's error, with the limits it may mention. */
   const fieldError = (name, max = VEHICLE_TEXT_MAX_LENGTH) =>

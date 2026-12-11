@@ -218,6 +218,17 @@ describe('EditCarPage', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/cars'));
   });
 
+  it('holds archiving back while the form has unsaved changes', async () => {
+    const user = userEvent.setup();
+    await renderAt('/cars/car-1/edit');
+
+    await user.type(await screen.findByLabelText('Назва'), ' 2');
+
+    const archive = screen.getByRole('button', { name: 'Перенести в архів' });
+    expect(archive).toBeDisabled();
+    expect(archive).toHaveAccessibleDescription('Спершу збережіть зміни вище.');
+  });
+
   it('cancels archiving', async () => {
     const user = userEvent.setup();
     await renderAt('/cars/car-1/edit');

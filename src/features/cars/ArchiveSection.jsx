@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Button from '../../components/button/Button.jsx';
@@ -10,14 +10,17 @@ import styles from './CarsPage.module.css';
  * @param {object} props
  * @param {import('../../lib/vehicles/vehicleApi.js').Vehicle} props.vehicle - the car
  * @param {boolean} props.isBusy - a change is being saved
+ * @param {boolean} [props.hasUnsavedChanges=false] - the form above has unsaved changes; archiving
+ *   leaves the page, so it waits until they are saved
  * @param {(isArchived: boolean) => void} props.onChange - archive (true) or restore (false)
  * @returns {JSX.Element} the section
  */
-export default function ArchiveSection({ vehicle, isBusy, onChange }) {
+export default function ArchiveSection({ vehicle, isBusy, hasUnsavedChanges = false, onChange }) {
   const { t } = useTranslation(NAMESPACES.CARS);
   const [isAsking, setIsAsking] = useState(false);
   const questionRef = useRef(null);
-  const confirming = isAsking && !vehicle.isArchived;
+  const saveFirstId = useId();
+  const confirming = isAsking && !vehicle.isArchived && !hasUnsavedChanges;
 
   useEffect(() => {
     if (confirming) questionRef.current?.focus();
@@ -52,11 +55,23 @@ export default function ArchiveSection({ vehicle, isBusy, onChange }) {
           </div>
         </>
       ) : (
-        <div className={styles.actions}>
-          <Button variant="secondary" disabled={isBusy} onClick={() => setIsAsking(true)}>
-            {t('archive.action')}
-          </Button>
-        </div>
+        <>
+          {hasUnsavedChanges && (
+            <p className={styles.muted} id={saveFirstId}>
+              {t('archive.saveFirst')}
+            </p>
+          )}
+          <div className={styles.actions}>
+            <Button
+              variant="secondary"
+              disabled={isBusy || hasUnsavedChanges}
+              aria-describedby={hasUnsavedChanges ? saveFirstId : undefined}
+              onClick={() => setIsAsking(true)}
+            >
+              {t('archive.action')}
+            </Button>
+          </div>
+        </>
       )}
     </section>
   );

@@ -3,7 +3,7 @@
 -- run as the caller (security invoker), so the RLS rules of vehicles and vehicle_fuel_types still
 -- decide: only the family admin adds or edits cars. Archiving stays a plain UPDATE of is_archived.
 
--- Refuses an empty fuel list or an unknown fuel key (22023). Internal helper.
+-- Refuses an empty fuel list or an unknown fuel key (22023, told apart by the hint). Internal helper.
 create or replace function public.check_vehicle_fuel_types(p_fuel_types text[])
 returns void
 language plpgsql
@@ -13,7 +13,8 @@ set search_path = ''
 as $$
 begin
   if coalesce(cardinality(p_fuel_types), 0) = 0 then
-    raise exception 'A car needs at least one fuel' using errcode = '22023';
+    raise exception 'A car needs at least one fuel'
+      using errcode = '22023', hint = 'vehicle_without_fuel';
   end if;
 
   if exists (
@@ -21,7 +22,8 @@ begin
     from unnest(p_fuel_types) as f (key)
     where not exists (select 1 from public.fuel_types t where t.key = f.key)
   ) then
-    raise exception 'Unknown fuel type' using errcode = '22023';
+    -- E.g. the app's cached fuel list is older than a migration; the hint tells the two apart.
+    raise exception 'Unknown fuel type' using errcode = '22023', hint = 'unknown_fuel_type';
   end if;
 end;
 $$;

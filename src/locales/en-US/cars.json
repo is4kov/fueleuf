@@ -34,10 +34,11 @@
   "archive": {
     "title": "Archive",
     "action": "Archive car",
-    "question": "Archive {{name}}? The car disappears from lists and new entries, but its history stays.",
+    "question": "Archive {{name}}? It moves to the archive and is no longer offered for new entries; its history stays.",
     "confirm": "Archive",
     "restore": "Restore car",
-    "restoreHint": "This car is archived. Restore it to add entries for it again."
+    "restoreHint": "This car is archived. Restore it to add entries for it again.",
+    "saveFirst": "Save your changes above first."
   },
   "onboarding": {
     "title": "Add your first car",
@@ -63,6 +64,7 @@
   },
   "errors": {
     "fuelInUse": "This fuel is used in this car's entries and can't be removed.",
-    "fuelRequired": "Pick at least one fuel."
+    "fuelRequired": "Pick at least one fuel.",
+    "fuelListChanged": "The list of fuels has changed. Reload the app and try again."
   }
 }

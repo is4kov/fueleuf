@@ -9,11 +9,19 @@ const MESSAGE_KEYS = Object.freeze({
 });
 
 /**
+ * Hints the car functions add to `22023`, mapped to locale keys. `unknown_fuel_type`: the app's
+ * cached fuel list is older than the database (a fuel was removed by a migration).
+ */
+const HINT_KEYS = Object.freeze({
+  unknown_fuel_type: 'cars:errors.fuelListChanged',
+});
+
+/**
  * Picks the message for a failed car request.
- * @param {unknown} error - error from supabase-js (PostgREST errors carry the Postgres `code`)
+ * @param {unknown} error - error from supabase-js (PostgREST errors carry the Postgres `code` and `hint`)
  * @returns {string} locale key with its namespace, e.g. `cars:errors.fuelInUse`
  */
 export function vehicleErrorKey(error) {
-  const code = /** @type {{ code?: string }} */ (error)?.code;
-  return MESSAGE_KEYS[code] ?? 'common:errors.saveFailed';
+  const { code, hint } = /** @type {{ code?: string, hint?: string }} */ (error ?? {});
+  return HINT_KEYS[hint] ?? MESSAGE_KEYS[code] ?? 'common:errors.saveFailed';
 }

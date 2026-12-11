@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generatePath, Link, useNavigate, useParams } from 'react-router';
 
@@ -21,7 +22,7 @@ import styles from './CarsPage.module.css';
 
 /**
  * The admin edits a car and its fuels, archives a sold car or restores it.
- * Saving goes back to the car's page; archiving goes to the list.
+ * Saving goes back to the car's page; archiving goes to the list, so it waits for unsaved changes.
  * @returns {JSX.Element} the edit car page
  */
 export default function EditCarPage() {
@@ -33,6 +34,7 @@ export default function EditCarPage() {
   const { data: membership } = useMembership();
   const familyId = membership?.family.id;
   const vehicle = useVehicle(familyId, carId);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const fuelTypes = useFuelTypes();
   const carPath = generatePath(ROUTES.CAR, { carId });
   const refreshVehicles = () =>
@@ -69,10 +71,12 @@ export default function EditCarPage() {
         isPending={update.isPending}
         error={update.error && t(vehicleErrorKey(update.error))}
         onSubmit={(values) => update.mutate(values)}
+        onDirtyChange={setHasUnsavedChanges}
       />
       <ArchiveSection
         vehicle={vehicle.data}
         isBusy={archive.isPending || update.isPending}
+        hasUnsavedChanges={hasUnsavedChanges}
         onChange={(isArchived) => archive.mutate(isArchived)}
       />
       <FormAlert>{archive.error && t(vehicleErrorKey(archive.error))}</FormAlert>
