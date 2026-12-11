@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { supabase } from '../supabase/client.js';
-import { createFamily, fetchFamilyMembers, fetchMembership, transferAdmin } from './familyApi.js';
+import {
+  createFamily,
+  deactivateMember,
+  fetchFamilyMembers,
+  fetchMembership,
+  transferAdmin,
+} from './familyApi.js';
 
 /** A chainable stand-in for a supabase-js query that ends in `maybeSingle()`. */
 function mockQuery(result) {
@@ -96,4 +102,32 @@ describe('transferAdmin', () => {
     await expect(transferAdmin('member-2')).rejects.toBe(error);
     expect(supabase.rpc).toHaveBeenCalledWith('transfer_family_admin', { p_member_id: 'member-2' });
   });
+});
+
+describe('deactivateMember', () => {
+  it('sets is_active to false on the member row', async () => {
+    const query = {
+      update: vi.fn(() => query),
+      eq: vi.fn(() => query),
+      select: vi.fn().mockResolvedValue({ data: [{ id: 'member-2' }], error: null }),
+    };
+    vi.spyOn(supabase, 'from').mockReturnValue(query);
+
+    await deactivateMember('member-2');
+
+    expect(supabase.from).toHaveBeenCalledWith('family_members');
+    expect(query.update).toHaveBeenCalledWith({ is_active: false });
+    expect(query.eq).toHaveBeenCalledWith('id', 'member-2');
+  });
+});
+
+it('deactivateMember fails when RLS skipped the row', async () => {
+  const query = {
+    update: vi.fn(() => query),
+    eq: vi.fn(() => query),
+    select: vi.fn().mockResolvedValue({ data: [], error: null }),
+  };
+  vi.spyOn(supabase, 'from').mockReturnValue(query);
+
+  await expect(deactivateMember('member-2')).rejects.toMatchObject({ code: '42501' });
 });

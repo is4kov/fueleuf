@@ -4,4 +4,8 @@ export const QUERY_KEYS = Object.freeze({
   membership: (userId) => ['membership', userId],
   /** Members of a family. */
   familyMembers: (familyId) => ['familyMembers', familyId],
+  /** Invite links of a family that still work. */
+  activeInvites: (familyId) => ['activeInvites', familyId],
+  /** The family and status behind an invite token. */
+  invite: (token) => ['invite', token],
 });

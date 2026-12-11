@@ -2,21 +2,21 @@
 
 The page map of FueLeuf, agreed on 8 Dec 2026 (#2). Rules for adding routes are in [.claude/rules/routing.md](../.claude/rules/routing.md). Paths are shown without the hash: `/cars` is `https://<owner>.github.io/fueleuf/#/cars` in the browser.
 
-Access: **public** = anyone; **no family** = signed in, not in a family yet; **member** = any family member; **admin** = the family admin only.
+Access: **public** = anyone; **signed in** = any signed-in user; **no family** = signed in, not in a family yet; **member** = any family member; **admin** = the family admin only.
 
 ## Public
 
 | Path | Page | Access | Issue |
 | --- | --- | --- | --- |
 | `/sign-in` | Email, then 6-digit code | public | #7 |
-| `/invite/:token` | Accept a family invite (signs in first if needed) | public | #8 |
+| `/invite/:token` | Accept a family invite (signs in first if needed; explains used, revoked, expired links and an existing family) | signed in | #8 |
 | `/install` | How to add the app to the home screen (iPhone, Android) | public | #4 |
 
 ## Onboarding
 
 | Path | Page | Access | Issue |
 | --- | --- | --- | --- |
-| `/onboarding` | Create a family; the creator becomes admin | no family | #7 |
+| `/onboarding` | Create a family; the creator becomes admin, then goes on to `/family/invite` | no family | #7, #8 |
 
 ## App
 
@@ -34,7 +34,7 @@ Access: **public** = anyone; **no family** = signed in, not in a family yet; **m
 | `/cars/:carId` | Car details and fuel types | member | #9 |
 | `/cars/:carId/edit` | Edit or archive a car | admin | #9 |
 | `/family` | Members; the admin hands over the admin role (#7) and deactivates members (#8) | member | #7, #8 |
-| `/family/invite` | Create, copy and revoke invite links | admin | #8 |
+| `/family/invite` | Create, share (share sheet or copy) and revoke single-use invite links | admin | #8 |
 | `/settings` | Account, link to the family, language, sign out | member | #7 |
 
 ## Always
@@ -50,6 +50,6 @@ Bottom tabs on phones: **Home** (`/`) · **Expenses** (`/expenses`) · **Add** (
 
 ## Built so far
 
-`/`, `*` and the error page (#2); `/install` (#4); `/sign-in`, `/onboarding`, `/settings` and `/family` (#7). Everything else is a plan; the issue that builds a route also updates this file if the route changes.
+`/`, `*` and the error page (#2); `/install` (#4); `/sign-in`, `/onboarding`, `/settings` and `/family` (#7); `/invite/:token` and `/family/invite` (#8). Everything else is a plan; the issue that builds a route also updates this file if the route changes.
 
 Tabs built so far: **Home** and **Settings**; each issue adds the tab of the page it builds.

@@ -12,6 +12,11 @@ vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
   createFamily: vi.fn(),
 }));
+vi.mock('../../lib/family/inviteApi.js', () => ({
+  fetchActiveInvites: vi.fn(async () => []),
+  createInvite: vi.fn(),
+  revokeInvite: vi.fn(),
+}));
 vi.mock('../../lib/auth/authApi.js', () => ({ signOut: vi.fn() }));
 
 const SESSION = { user: { id: 'user-1', email: 'driver@example.com' } };
@@ -51,7 +56,7 @@ describe('OnboardingPage', () => {
     expect(createFamily).not.toHaveBeenCalled();
   });
 
-  it('creates the family with trimmed names and opens the app', async () => {
+  it('creates the family with trimmed names and goes on to inviting relatives', async () => {
     const user = userEvent.setup();
     const { router } = await renderOnboarding();
 
@@ -64,8 +69,11 @@ describe('OnboardingPage', () => {
       displayName: 'Driver',
       familyName: 'Test family',
     });
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
-    expect(await screen.findByText('Test family')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Запрошення' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/family/invite');
+    expect(screen.getByRole('link', { name: 'Далі, до застосунку' })).toBeInTheDocument();
   });
 
   it('shows why creating failed', async () => {

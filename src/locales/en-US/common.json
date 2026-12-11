@@ -11,7 +11,8 @@
     },
     "alreadyInFamily": "You are already in a family. Reload the app.",
     "notAllowed": "You are not allowed to do this.",
-    "saveFailed": "Could not save. Check the internet and try again."
+    "saveFailed": "Could not save. Check the internet and try again.",
+    "inviteUnusable": "This invite link no longer works. Ask the family admin to send a new one."
   },
   "language": {
     "label": "Language"
@@ -45,5 +46,9 @@
     "label": "Main sections",
     "home": "Home",
     "settings": "Settings"
+  },
+  "noAccess": {
+    "title": "No access",
+    "text": "This page is for the family admin only."
   }
 }

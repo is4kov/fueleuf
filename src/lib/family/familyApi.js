@@ -1,15 +1,5 @@
 import { supabase } from '../supabase/client.js';
-
-/**
- * Throws the Supabase error, if any, so TanStack Query sees a failed request.
- * @template T
- * @param {{ data: T, error: Error | null }} result - supabase-js result
- * @returns {T} the data
- */
-function unwrap({ data, error }) {
-  if (error) throw error;
-  return data;
-}
+import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
 
 /**
  * @typedef {object} Membership
@@ -88,4 +78,20 @@ export async function fetchFamilyMembers(familyId) {
  */
 export async function transferAdmin(memberId) {
   unwrap(await supabase.rpc('transfer_family_admin', { p_member_id: memberId }));
+}
+
+/**
+ * The admin deactivates a member: they lose access, their history stays.
+ * @param {string} memberId - the member row id
+ * @returns {Promise<void>}
+ * @throws when the change was refused, also when RLS skipped the row (e.g. no longer the admin)
+ */
+export async function deactivateMember(memberId) {
+  unwrapChanged(
+    await supabase
+      .from('family_members')
+      .update({ is_active: false })
+      .eq('id', memberId)
+      .select('id'),
+  );
 }

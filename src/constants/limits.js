@@ -11,3 +11,6 @@ export const FAMILY_NAME_MAX_LENGTH = 100;
 
 /** Longest member name (check `family_members_display_name_length`). */
 export const DISPLAY_NAME_MAX_LENGTH = 50;
+
+/** Hours an invite link works (`create_invite()`, check `invites_expires_within_1_day`). */
+export const INVITE_LIFETIME_HOURS = 24;

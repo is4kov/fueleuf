@@ -1,0 +1,21 @@
+{
+  "title": "Family invite",
+  "lead": "You are invited to the family \"{{familyName}}\". Enter your name to join.",
+  "form": {
+    "displayName": "Your name",
+    "displayNameHint": "This is how others in the family see you.",
+    "displayNameRequired": "Enter your name.",
+    "tooLong": "At most {{max}} characters.",
+    "submit": "Join",
+    "joining": "Joining…"
+  },
+  "unusable": {
+    "used": "This link has already been used. Ask the family admin to send a new one.",
+    "revoked": "The admin revoked this link. Ask them to send a new one.",
+    "expired": "This link has expired. Ask the family admin to send a new one.",
+    "notFound": "There is no such invite. Check that the whole link was copied."
+  },
+  "alreadyInFamily": "You are already in the family \"{{familyName}}\". For now a person can be in one family only.",
+  "continue": "Go to the app",
+  "account": "Signed in as {{email}}."
+}

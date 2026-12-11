@@ -15,6 +15,7 @@ export const NAMESPACES = Object.freeze({
   FAMILY: 'family',
   HOME: 'home',
   INSTALL: 'install',
+  INVITE: 'invite',
   ONBOARDING: 'onboarding',
   SETTINGS: 'settings',
 });

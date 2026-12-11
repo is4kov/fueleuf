@@ -1,13 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
 import LoadingScreen from '../../components/feedback/LoadingScreen.jsx';
 import FormAlert from '../../components/form/FormAlert.jsx';
-import { MEMBER_ROLES } from '../../constants/family.js';
+import { MEMBER_ACTIONS, MEMBER_ROLES } from '../../constants/family.js';
 import { NAMESPACES } from '../../constants/i18n.js';
 import { QUERY_KEYS } from '../../constants/queryKeys.js';
+import { ROUTES } from '../../constants/routes.js';
 import { useAuth } from '../../lib/auth/useAuth.js';
-import { transferAdmin } from '../../lib/family/familyApi.js';
+import { deactivateMember, transferAdmin } from '../../lib/family/familyApi.js';
 import { familyErrorKey } from '../../lib/family/familyErrorKey.js';
 import { useFamilyMembers } from '../../lib/family/useFamilyMembers.js';
 import { useMembership } from '../../lib/family/useMembership.js';
@@ -15,9 +17,15 @@ import { usePageTitle } from '../../lib/routing/usePageTitle.js';
 import styles from './FamilyPage.module.css';
 import MemberItem from './MemberItem.jsx';
 
+/** What each confirmed member action calls. */
+const ACTION_CALLS = Object.freeze({
+  [MEMBER_ACTIONS.HAND_OVER]: (member) => transferAdmin(member.id),
+  [MEMBER_ACTIONS.DEACTIVATE]: (member) => deactivateMember(member.id),
+});
+
 /**
- * The family's members and who the admin is. The admin can hand the admin role to another member;
- * inviting (#8) and deactivating members come later.
+ * The family's members and who the admin is. The admin invites relatives (link to the invite page),
+ * hands the admin role to another member, and removes (deactivates) members; their records stay.
  * @returns {JSX.Element} the family page
  */
 export default function FamilyPage() {
@@ -29,8 +37,10 @@ export default function FamilyPage() {
   const members = useFamilyMembers(familyId);
   const queryClient = useQueryClient();
 
-  const handOver = useMutation({
-    mutationFn: (member) => transferAdmin(member.id),
+  const isAdmin = membership?.role === MEMBER_ROLES.ADMIN;
+
+  const memberAction = useMutation({
+    mutationFn: ({ action, member }) => ACTION_CALLS[action](member),
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.membership(user.id) }),
@@ -46,9 +56,20 @@ export default function FamilyPage() {
       <p className={styles.familyName}>{membership?.family.name}</p>
 
       <p className={styles.status} role="status">
-        {handOver.isSuccess && t('handOver.done', { name: handOver.variables.displayName })}
+        {memberAction.isSuccess &&
+          t(`${memberAction.variables.action}.done`, {
+            name: memberAction.variables.member.displayName,
+          })}
       </p>
-      <FormAlert>{handOver.error && t(`common:${familyErrorKey(handOver.error)}`)}</FormAlert>
+      <FormAlert>
+        {memberAction.error && t(`common:${familyErrorKey(memberAction.error)}`)}
+      </FormAlert>
+
+      {isAdmin && (
+        <Link className={styles.link} to={ROUTES.FAMILY_INVITE}>
+          {t('invite.open')}
+        </Link>
+      )}
 
       <section className={styles.section} aria-labelledby="family-members">
         <h2 className={styles.sectionTitle} id="family-members">
@@ -63,16 +84,15 @@ export default function FamilyPage() {
                 key={member.id}
                 member={member}
                 isMe={member.userId === user.id}
-                canHandOver={membership?.role === MEMBER_ROLES.ADMIN}
-                isBusy={handOver.isPending}
-                onHandOver={(target) => handOver.mutate(target)}
+                canManage={isAdmin}
+                isBusy={memberAction.isPending}
+                onAction={(action, target) => memberAction.mutate({ action, member: target })}
               />
             ))}
           </ul>
         )}
-        {membership?.role === MEMBER_ROLES.ADMIN && (
-          <p className={styles.muted}>{t('handOver.hint')}</p>
-        )}
+        {isAdmin && <p className={styles.muted}>{t('handOver.hint')}</p>}
+        {isAdmin && <p className={styles.muted}>{t('deactivate.hint')}</p>}
       </section>
     </main>
   );

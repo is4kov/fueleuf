@@ -28,7 +28,8 @@ const MAX_LENGTHS = Object.freeze({
 
 /**
  * First screen after sign-in for someone without a family: their own name and the family's name.
- * Creating the family makes them its admin. Cars (#9) and invites (#8) add their steps later.
+ * Creating the family makes them its admin; the next step is inviting relatives (the invite page).
+ * Someone who was invited should open their link instead, which the page says. Cars (#9) come later.
  * @returns {JSX.Element} the onboarding page
  */
 export default function OnboardingPage() {
@@ -50,7 +51,7 @@ export default function OnboardingPage() {
     mutationFn: createFamily,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.membership(user.id) });
-      navigate(ROUTES.HOME, { replace: true });
+      navigate(ROUTES.FAMILY_INVITE, { replace: true, state: { fromOnboarding: true } });
     },
   });
 
@@ -61,6 +62,7 @@ export default function OnboardingPage() {
     <main className={styles.page}>
       <h1 className={styles.title}>{t('heading', { appName: APP_NAME })}</h1>
       <p className={styles.lead}>{t('lead')}</p>
+      <p className={styles.lead}>{t('invited')}</p>
       <form
         className={styles.form}
         noValidate

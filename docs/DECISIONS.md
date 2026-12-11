@@ -55,6 +55,7 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 | Secrets | `.env.local` never committed, `.env.example` in repo; only Supabase URL and publishable key in the app; service keys in Supabase and GitHub secrets; GitHub secret scanning with push protection is on | Public repo stays safe |
 | Dependency updates | Dependabot weekly for npm and GitHub Actions, minor and patch grouped, majors one PR each; ESLint majors ignored while it is pinned to 9 | Current packages, little noise |
 | Code standards | SOLID, DRY, YAGNI; reuse components and helpers; JSDoc on exported functions, hooks and components; essential values as named constants in `src/constants/`, styling values as CSS custom properties in `src/styles/tokens.css` | Readable, consistent code that is easy to maintain |
+| Invite links ★ | Server-made 256-bit token, only its SHA-256 stored; 1-day expiry; one link per person for now. The use limit is data (`invites.max_uses`, default 1; `use_count`; generated `is_used_up`), and joins record `family_members.invite_id`. Links for several people need only a new default or a `create_invite()` parameter plus UI text, no change to the join logic | Owner's choice: one link per person, easy to change later without a feature switch |
 | Folder structure | Feature folders (`src/features/expenses`); shared code grouped by scope: `src/components/<scope>/` (e.g. `language/`) and `src/lib/<scope>/` (e.g. `i18n/`, `routing/`), never flat | Each issue touches one area; shared folders stay navigable as they grow |
 
 ## Change log
@@ -66,3 +67,4 @@ Decisions for FueLeuf, agreed with the owner on 7-8 Dec 2026. Picks the owner ma
 - 2026-12-09: No default privileges in `public` for API roles; every migration grants explicitly (#22).
 - 2026-12-10: Core schema (families, members, cars, fuel types, expenses, invites) with RLS; DATABASE.md as the schema overview, required by CI with every migration change; `npm run db:schema` dumps the schema on demand, not committed (#6).
 - 2026-12-10: Sign-in details (code in the subject, 10-minute expiry, paste-friendly field), one family per person, route guards; TanStack Query, React Hook Form + Zod and Lucide installed with their first use; Supabase URL and publishable key come from repository variables in the deploy workflow; bundle size budget checked in CI; sign-in abuse risk noted (#7).
+- 2026-12-11: Invite links: 1 day, one person per link via a `max_uses` limit kept as data; Android "Open in Chrome" carries the `#` route as `?route=` (#8).

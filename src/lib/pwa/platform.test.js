@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   buildOpenInBrowserUrl,
+  restoreRouteFromQuery,
   detectPlatform,
   isInAppBrowser,
   isStandalone,
@@ -83,8 +84,22 @@ describe('buildOpenInBrowserUrl', () => {
     );
   });
 
-  it('opens Chrome on Android', () => {
+  it('opens Chrome on Android, carrying the route as ?route=', () => {
     expect(buildOpenInBrowserUrl(url, PLATFORMS.ANDROID)).toBe(
+      'intent://example.github.io/fueleuf/?route=%2Finstall#Intent;scheme=https;package=com.android.chrome;end',
+    );
+  });
+
+  it('keeps an invite link through the Android intent', () => {
+    const invite = new URL('https://example.github.io/fueleuf/?lang=x#/invite/abc_DEF-123');
+    expect(buildOpenInBrowserUrl(invite, PLATFORMS.ANDROID)).toBe(
+      'intent://example.github.io/fueleuf/?lang=x&route=%2Finvite%2Fabc_DEF-123#Intent;scheme=https;package=com.android.chrome;end',
+    );
+  });
+
+  it('adds no query on Android without a route', () => {
+    const home = new URL('https://example.github.io/fueleuf/');
+    expect(buildOpenInBrowserUrl(home, PLATFORMS.ANDROID)).toBe(
       'intent://example.github.io/fueleuf/#Intent;scheme=https;package=com.android.chrome;end',
     );
   });
@@ -92,5 +107,28 @@ describe('buildOpenInBrowserUrl', () => {
   it('has no link elsewhere or without https', () => {
     expect(buildOpenInBrowserUrl(url, PLATFORMS.OTHER)).toBeNull();
     expect(buildOpenInBrowserUrl(new URL('http://localhost/'), PLATFORMS.IOS)).toBeNull();
+  });
+});
+
+describe('restoreRouteFromQuery', () => {
+  /** A fake location and history; returns the URL written by replaceState. */
+  const restore = (search, hash = '') => {
+    const history = { state: null, replaceState: vi.fn() };
+    restoreRouteFromQuery({ pathname: '/fueleuf/', search, hash }, history);
+    return history.replaceState.mock.calls[0]?.[2];
+  };
+
+  it('moves ?route= into the hash and keeps other params', () => {
+    expect(restore('?route=%2Finvite%2Fabc_DEF-123')).toBe('/fueleuf/#/invite/abc_DEF-123');
+    expect(restore('?lang=x&route=%2Finstall')).toBe('/fueleuf/?lang=x#/install');
+  });
+
+  it('does nothing without the param', () => {
+    expect(restore('?lang=x', '#/install')).toBeUndefined();
+  });
+
+  it('ignores a route that is not an app path', () => {
+    expect(restore('?route=%2F%2Fevil.example', '#/')).toBe('/fueleuf/#/');
+    expect(restore('?route=https%3A%2F%2Fevil.example')).toBe('/fueleuf/');
   });
 });

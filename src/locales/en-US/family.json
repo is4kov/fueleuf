@@ -11,5 +11,40 @@
     "confirm": "Yes, hand over",
     "done": "{{name}} is now the family admin.",
     "hint": "A family has one admin. The role can go to a member who has an account."
+  },
+  "deactivate": {
+    "action": "Remove from family",
+    "question": "Remove {{name}} from the family? They lose access to the app; their records stay. A new invite brings them back.",
+    "confirm": "Yes, remove",
+    "done": "{{name}} is no longer in the family. Their records are kept.",
+    "hint": "A removed member loses access, but their expenses stay in the history."
+  },
+  "invite": {
+    "open": "Invite to the family",
+    "title": "Invite",
+    "lead": "Create a link and send it to a relative in a messenger. One link is for one person and works for {{hours}} hours. They sign in with their email and join the family.",
+    "create": "Create link",
+    "createAnother": "Create another link",
+    "creating": "Creating…",
+    "link": {
+      "label": "Invite link",
+      "hint": "Shown only now. If you lose it, create a new one.",
+      "send": "Send",
+      "copy": "Copy",
+      "message": "Join the family \"{{familyName}}\" in {{appName}}:",
+      "shared": "Link sent.",
+      "copied": "Link copied. Paste it into a messenger.",
+      "failed": "That did not work. Select the link in the field and copy it by hand."
+    },
+    "active": {
+      "title": "Active links",
+      "empty": "No active links.",
+      "until": "Works until {{time}}",
+      "revoke": "Revoke",
+      "revokeLabel": "Revoke the link that works until {{time}}",
+      "hint": "A revoked, used or expired link no longer works."
+    },
+    "continue": "Continue to the app",
+    "back": "Back to the family"
   }
 }
