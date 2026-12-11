@@ -17,6 +17,13 @@ const FUEL_TYPES = [
 ];
 const GREY = { id: 'car-1', name: 'Сіра', isArchived: false, fuelTypes: ['petrol', 'lpg'] };
 const VOLT = { id: 'car-2', name: 'Струм', isArchived: false, fuelTypes: ['electric'] };
+const NEW_CAR = {
+  id: 'car-3',
+  name: 'Нова',
+  isArchived: false,
+  initialOdometerKm: 80_000,
+  fuelTypes: ['petrol'],
+};
 const DRIVERS = [
   { value: 'member-1', label: 'Водій Один' },
   { value: 'member-2', label: 'Водій Два' },
@@ -30,7 +37,7 @@ async function renderForm(values = {}) {
     ui: (
       <ExpenseForm
         familyId="family-1"
-        vehicles={[GREY, VOLT]}
+        vehicles={[GREY, VOLT, NEW_CAR]}
         categories={['fuel', 'repair', 'other']}
         fuelTypes={FUEL_TYPES}
         drivers={DRIVERS}
@@ -67,7 +74,7 @@ describe('ExpenseForm', () => {
     await user.click(screen.getByRole('radio', { name: 'Газ (LPG)' }));
     await user.type(screen.getByLabelText('Сплачено всього, ₴'), '2000,50');
     await user.type(screen.getByLabelText('Кількість, л'), '45,5');
-    expect(screen.getByText(text('Ви заплатили 43,97 ₴ за л.'))).toBeInTheDocument();
+    expect(screen.getByText(text('Ви заплатили 43,97 ₴ за л.'))).toHaveAttribute('role', 'status');
     await user.click(screen.getByRole('checkbox', { name: 'Повний бак' }));
     await user.type(screen.getByLabelText('Пробіг, км'), '120 500');
     await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
@@ -100,11 +107,42 @@ describe('ExpenseForm', () => {
     expect(screen.getByLabelText(/Сплачено всього/)).toHaveAccessibleDescription(
       /Введіть сплачену суму\.$/,
     );
-    expect(screen.getByText('Оберіть пальне.')).toBeInTheDocument();
+    expect(screen.getByText('Спершу оберіть авто.')).toBeInTheDocument();
     expect(screen.getByText('Введіть, скільки пального купили.')).toBeInTheDocument();
     expect(screen.getByText('Введіть пробіг.')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
     expect(await getA11yViolations(container)).toEqual([]);
+  });
+
+  it('asks for a car before offering fuels', async () => {
+    await renderForm({ categoryKey: 'fuel' });
+
+    expect(screen.getByText('Спершу оберіть авто.')).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  });
+
+  it("compares the car's first entry with its starting odometer", async () => {
+    fetchOdometerNeighbors.mockResolvedValue({ previous: null, next: null });
+    const user = userEvent.setup();
+    const { onSubmit } = await renderForm({ vehicleId: 'car-3', categoryKey: 'repair' });
+
+    expect(screen.getByText(/Початковий пробіг авто: 80\s000\sкм/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Сплачено всього, ₴'), '100');
+    await user.type(screen.getByLabelText(/Пробіг/), '79 000');
+    await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
+    expect(
+      await screen.findByText(
+        text('Пробіг не може бути меншим за 80 000 км, початковий пробіг авто.'),
+      ),
+    ).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText(/Пробіг/));
+    await user.type(screen.getByLabelText(/Пробіг/), '95 000');
+    await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
+    expect(
+      await screen.findByText(text('Це на 15 000 км більше за початковий пробіг авто.')),
+    ).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('picks the only fuel of a car and uses its unit', async () => {

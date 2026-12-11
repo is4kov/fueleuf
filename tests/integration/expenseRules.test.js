@@ -132,3 +132,53 @@ describe('latest_expenses_by_category()', () => {
     expect(data).toEqual([]);
   });
 });
+
+describe('expense date and fuel odometer', () => {
+  let a;
+  /** A valid repair of family A dated `date`. */
+  const repair = (date) => ({
+    family_id: a.family.id,
+    vehicle_id: a.vehicle.id,
+    category_key: 'repair',
+    expense_date: date,
+    amount_kop: 10_000,
+    driver_member_id: a.members.member,
+  });
+  /** An ISO date `days` from today in Kyiv. */
+  const kyivDate = (days) => {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv' }).format(new Date());
+    const date = new Date(`${today}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  };
+
+  beforeAll(async () => {
+    a = await createFamily('exp-dates');
+  });
+
+  afterAll(() => removeFamilies([a]));
+
+  it('takes today and past dates in Kyiv, refuses future ones', async () => {
+    const today = await a.as.member.from('expenses').insert(repair(kyivDate(0)));
+    const tomorrow = await a.as.member.from('expenses').insert(repair(kyivDate(1)));
+    const moved = await a.as.member
+      .from('expenses')
+      .update({ expense_date: kyivDate(2) })
+      .eq('id', a.expense.id);
+
+    expect(today.error).toBeNull();
+    expect(tomorrow.error?.hint).toBe('expense_date_in_future');
+    expect(moved.error?.hint).toBe('expense_date_in_future');
+  });
+
+  it('refuses a fuel expense without the odometer', async () => {
+    const { error } = await a.as.member.from('expenses').insert({
+      ...repair(kyivDate(0)),
+      category_key: 'fuel',
+      fuel_type: 'petrol',
+      quantity: 30,
+    });
+
+    expect(error?.code).toBe(PG.CHECK_VIOLATION);
+  });
+});

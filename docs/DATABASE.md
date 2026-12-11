@@ -53,6 +53,7 @@ Every table except the lookups and `vehicle_fuel_types` has `created_at`, `creat
   - `(family_id, vehicle_id)` → `vehicles (family_id, id)`
   - `(family_id, driver_member_id)` → `family_members (family_id, id)`
   - `(vehicle_id, fuel_type)` → `vehicle_fuel_types`, so the fuel is one the car takes.
+- A fuel expense needs the odometer (check `expenses_fuel_needs_odometer`). No expense is dated after today in Kyiv: insert or a date change fails with `22023`, hint `expense_date_in_future` (trigger `expenses_date_not_future`).
 - An archived car takes no new expenses: adding one, or moving an expense onto it, fails with `22023`, hint `vehicle_archived` (trigger `expenses_need_active_vehicle`). Its existing expenses can still be edited, deleted and restored.
 - Soft delete: setting `deleted_at` stores the server's time (not the phone's) and fills `deleted_by` (trigger `set_deleted_by`); clearing it restores the entry. Deleted rows stay readable to members, and the app hides them.
 
@@ -92,6 +93,7 @@ Every foreign key, including the audit columns to `auth.users`, has an index. Gr
 | `set_audit_columns()` | Trigger | Fills `created_*` and `updated_*` | Trigger only |
 | `set_deleted_by()` | Trigger | Stamps `deleted_at` and `deleted_by` on `expenses`, clears `deleted_by` on restore | Trigger only |
 | `check_expense_vehicle_active()` | Trigger (`expenses_need_active_vehicle`), invoker | Refuses a new expense, or one moved, onto an archived car (`22023`, hint `vehicle_archived`) | Trigger only |
+| `check_expense_date_not_future()` | Trigger (`expenses_date_not_future`), invoker | Refuses an expense dated after today in Kyiv, on insert or when the date changes (`22023`, hint `expense_date_in_future`) | Trigger only |
 | `check_family_member_update()` | Trigger | Through the API (`authenticated`) only the admin changes `is_active` on `family_members`; `accept_invite()` re-activates a returning member | Trigger only |
 | `set_invite_revoked_at()` | Trigger | Stamps `revoked_at` with the server time and makes revoking final | Trigger only |
 | `check_vehicle_has_fuel()` | Constraint trigger, `security definer`, deferred | At commit, a car that still exists must have at least one fuel (`22023`, hint `vehicle_without_fuel`); fires after a car is inserted and after a fuel is deleted. Definer, so it sees every fuel row of the car | Trigger only |

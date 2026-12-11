@@ -12,9 +12,29 @@ describe('checkOdometer', () => {
     expect(checkOdometer(120_800, { previous, next })).toBeNull();
   });
 
-  it('skips the check without a reading or without neighbours', () => {
+  it('skips the check without a reading, or without neighbours and a starting odometer', () => {
     expect(checkOdometer(null, { previous, next })).toBeNull();
     expect(checkOdometer(5, { previous: null, next: null })).toBeNull();
+  });
+
+  it("compares the car's first entry with its starting odometer", () => {
+    const start = { expenseDate: null, odometerKm: 100_000 };
+    const none = { previous: null, next: null };
+
+    expect(checkOdometer(101_500, none, 100_000)).toBeNull();
+    expect(checkOdometer(99_999, none, 100_000)).toEqual({
+      issue: ODOMETER_ISSUES.BELOW_PREVIOUS,
+      entry: start,
+    });
+    expect(checkOdometer(120_000, none, 100_000)).toEqual({
+      issue: ODOMETER_ISSUES.BIG_JUMP,
+      entry: start,
+      distanceKm: 20_000,
+    });
+    // A start of 0 means "not given".
+    expect(checkOdometer(50_000, none, 0)).toBeNull();
+    // An earlier entry wins over the starting odometer.
+    expect(checkOdometer(120_400, { previous, next: null }, 100_000)).toBeNull();
   });
 
   it('blocks a reading lower than the previous entry', () => {
@@ -35,6 +55,7 @@ describe('checkOdometer', () => {
     expect(checkOdometer(122_000, { previous, next: null })).toBeNull();
     expect(checkOdometer(122_340, { previous, next: null })).toEqual({
       issue: ODOMETER_ISSUES.BIG_JUMP,
+      entry: previous,
       distanceKm: 2_340,
     });
   });

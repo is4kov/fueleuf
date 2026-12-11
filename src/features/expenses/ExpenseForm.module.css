@@ -3,6 +3,11 @@
   gap: var(--space-4);
 }
 
+.group {
+  display: grid;
+  gap: var(--space-1);
+}
+
 .info {
   color: var(--color-text-muted);
 }

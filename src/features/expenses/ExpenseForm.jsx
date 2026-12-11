@@ -107,7 +107,9 @@ export default function ExpenseForm({
   const jumpRef = useRef(null);
 
   const isFuel = categoryKey === EXPENSE_CATEGORY_KEYS.FUEL;
-  const carFuels = vehicles.find((vehicle) => vehicle.id === vehicleId)?.fuelTypes ?? [];
+  const vehicle = vehicles.find((car) => car.id === vehicleId);
+  const carFuels = vehicle?.fuelTypes ?? [];
+  const startKm = vehicle?.initialOdometerKm ?? 0;
   const carFuelsKey = carFuels.join(',');
   const unitKey =
     fuelTypes.find((fuel) => fuel.key === (fuelType || carFuels[0]))?.unit ?? DEFAULT_FUEL_UNIT;
@@ -153,10 +155,17 @@ export default function ExpenseForm({
     return t(fieldErrorValue.message, errorParams[name]);
   };
 
+  /**
+   * Message key of a blocking odometer issue. An entry without a date is the car's starting
+   * odometer, which has its own wording.
+   */
+  const blockingKey = ({ issue, entry }) =>
+    entry.expenseDate === null ? 'form.errors.odometerBelowStart' : BLOCKING_ODOMETER_KEYS[issue];
+
   /** Describes another entry of the car for a message: its reading and date. */
   const entryParams = (entry) => ({
     km: formatKm(entry.odometerKm, language),
-    date: formatDate(entry.expenseDate, language),
+    date: entry.expenseDate && formatDate(entry.expenseDate, language),
   });
 
   /** Checks the odometer against the car's other entries, then saves (or asks about a jump). */
@@ -173,13 +182,13 @@ export default function ExpenseForm({
         setCheckFailed(true);
         return;
       }
-      const found = checkOdometer(values.odometerKm, around);
+      const found = checkOdometer(values.odometerKm, around, startKm);
       if (found && BLOCKING_ODOMETER_KEYS[found.issue]) {
         setError(
           'odometerKm',
           {
             type: ODOMETER_ORDER_ERROR,
-            message: t(BLOCKING_ODOMETER_KEYS[found.issue], entryParams(found.entry)),
+            message: t(blockingKey(found), entryParams(found.entry)),
           },
           { shouldFocus: true },
         );
@@ -191,7 +200,7 @@ export default function ExpenseForm({
           vehicleId,
           expenseDate,
           distanceKm: found.distanceKm,
-          entry: around.previous,
+          entry: found.entry,
         });
         return;
       }
@@ -239,28 +248,34 @@ export default function ExpenseForm({
 
       {isFuel && (
         <>
-          <ChoiceFieldset
-            legend={t('form.fuelType')}
-            type="radio"
-            options={carFuels.map((key) => ({ value: key, label: t(`common:fuelTypes.${key}`) }))}
-            error={fieldError('fuelType')}
-            {...register('fuelType')}
-          />
-          <TextField
-            label={t('form.quantity', { unit })}
-            inputMode="decimal"
-            autoComplete="off"
-            error={fieldError('quantity')}
-            {...register('quantity')}
-          />
-          {paidKop !== null && (
-            <p className={styles.info}>
-              {t('form.paidPerUnit', {
-                price: formatMoney(paidKop, DEFAULT_CURRENCY, language),
-                unit,
-              })}
-            </p>
+          {carFuels.length > 0 ? (
+            <ChoiceFieldset
+              legend={t('form.fuelType')}
+              type="radio"
+              options={carFuels.map((key) => ({ value: key, label: t(`common:fuelTypes.${key}`) }))}
+              error={fieldError('fuelType')}
+              {...register('fuelType')}
+            />
+          ) : (
+            <p className={styles.info}>{t('form.fuelPickCarFirst')}</p>
           )}
+          <div className={styles.group}>
+            <TextField
+              label={t('form.quantity', { unit })}
+              inputMode="decimal"
+              autoComplete="off"
+              error={fieldError('quantity')}
+              {...register('quantity')}
+            />
+            {/* Always present while fuel is shown, so screen readers announce the price as it changes. */}
+            <p className={styles.info} role="status">
+              {paidKop !== null &&
+                t('form.paidPerUnit', {
+                  price: formatMoney(paidKop, DEFAULT_CURRENCY, language),
+                  unit,
+                })}
+            </p>
+          </div>
           <TextField
             label={t('form.pricePerUnit', { unit })}
             hint={t('form.pricePerUnitHint')}
@@ -279,7 +294,13 @@ export default function ExpenseForm({
 
       <TextField
         label={t(isFuel ? 'form.odometer' : 'form.odometerOptional')}
-        hint={previous ? t('form.odometerPrevious', entryParams(previous)) : undefined}
+        hint={
+          previous
+            ? t('form.odometerPrevious', entryParams(previous))
+            : startKm > 0
+              ? t('form.odometerStart', { km: formatKm(startKm, language) })
+              : undefined
+        }
         inputMode="numeric"
         autoComplete="off"
         error={fieldError('odometerKm')}
@@ -304,13 +325,15 @@ export default function ExpenseForm({
       {isJumpCurrent && (
         <div className={styles.confirm}>
           <p ref={jumpRef} tabIndex={-1}>
-            {t('jump.question', {
-              distance: formatKm(jump.distanceKm, language),
-              date: formatDate(jump.entry.expenseDate, language),
-            })}
+            {jump.entry.expenseDate === null
+              ? t('jump.questionFromStart', { distance: formatKm(jump.distanceKm, language) })
+              : t('jump.question', {
+                  distance: formatKm(jump.distanceKm, language),
+                  date: formatDate(jump.entry.expenseDate, language),
+                })}
           </p>
           <div className={styles.actions}>
-            <Button disabled={isPending} onClick={handleSubmit(onSubmit)}>
+            <Button disabled={isPending || isSubmitting} onClick={handleSubmit(onSubmit)}>
               {t('jump.confirm')}
             </Button>
             <Button

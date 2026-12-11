@@ -7,6 +7,9 @@ describe('expenseErrorKey', () => {
     expect(expenseErrorKey({ code: '22023', hint: 'vehicle_archived' })).toBe(
       'expenses:errors.carArchived',
     );
+    expect(expenseErrorKey({ code: '22023', hint: 'expense_date_in_future' })).toBe(
+      'expenses:errors.dateInFuture',
+    );
   });
 
   it('maps known codes', () => {

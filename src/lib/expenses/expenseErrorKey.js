@@ -2,6 +2,8 @@
 const HINT_KEYS = Object.freeze({
   // Trigger expenses_need_active_vehicle: the car was archived while the form was open.
   vehicle_archived: 'expenses:errors.carArchived',
+  // Trigger expenses_date_not_future: the date is after today in Kyiv (e.g. the phone's clock is off).
+  expense_date_in_future: 'expenses:errors.dateInFuture',
 });
 
 /** Postgres error codes raised when saving an expense, mapped to locale keys (with namespace). */

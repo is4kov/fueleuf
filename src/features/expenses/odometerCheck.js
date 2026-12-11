@@ -12,24 +12,33 @@ export const ODOMETER_ISSUES = Object.freeze({
 
 /**
  * Checks an odometer reading against the car's entries just before and after its date. The
- * reading must sit between them (an equal reading is fine: the car may not have moved). A jump
- * over {@link ODOMETER_JUMP_CONFIRM_KM} from the previous entry is allowed after a confirmation.
+ * reading must sit between them (an equal reading is fine: the car may not have moved). With no
+ * earlier entry, the car's starting odometer stands in for it; a start of 0 means "not given" (the
+ * car form's default), so it is not compared. A jump over
+ * {@link ODOMETER_JUMP_CONFIRM_KM} from the previous entry is allowed after a confirmation.
  * @param {number | null} odometerKm - the reading being saved; null skips the check
  * @param {{
  *   previous: import('../../lib/expenses/expenseApi.js').OdometerEntry | null,
  *   next: import('../../lib/expenses/expenseApi.js').OdometerEntry | null,
  * }} neighbors - the closest entries with a reading on each side of the date
- * @returns {{ issue: string, entry?: import('../../lib/expenses/expenseApi.js').OdometerEntry,
- *   distanceKm?: number } | null} the problem found, or null when the reading fits
+ * @param {number} [startKm=0] - the car's starting odometer (`initialOdometerKm`)
+ * @returns {{ issue: string, entry?: { expenseDate: string | null, odometerKm: number },
+ *   distanceKm?: number } | null} the problem found, or null when the reading fits; `entry` is the
+ *   record it was compared with, with a null date for the starting odometer
  */
-export function checkOdometer(odometerKm, { previous, next }) {
+export function checkOdometer(odometerKm, { previous, next }, startKm = 0) {
   if (odometerKm === null) return null;
-  if (previous && odometerKm < previous.odometerKm)
-    return { issue: ODOMETER_ISSUES.BELOW_PREVIOUS, entry: previous };
+  const before = previous ?? (startKm > 0 ? { expenseDate: null, odometerKm: startKm } : null);
+  if (before && odometerKm < before.odometerKm)
+    return { issue: ODOMETER_ISSUES.BELOW_PREVIOUS, entry: before };
   if (next && odometerKm > next.odometerKm)
     return { issue: ODOMETER_ISSUES.ABOVE_NEXT, entry: next };
-  if (previous && odometerKm - previous.odometerKm > ODOMETER_JUMP_CONFIRM_KM)
-    return { issue: ODOMETER_ISSUES.BIG_JUMP, distanceKm: odometerKm - previous.odometerKm };
+  if (before && odometerKm - before.odometerKm > ODOMETER_JUMP_CONFIRM_KM)
+    return {
+      issue: ODOMETER_ISSUES.BIG_JUMP,
+      entry: before,
+      distanceKm: odometerKm - before.odometerKm,
+    };
   return null;
 }
 
