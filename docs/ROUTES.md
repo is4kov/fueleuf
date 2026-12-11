@@ -16,7 +16,7 @@ Access: **public** = anyone; **signed in** = any signed-in user; **no family** =
 
 | Path | Page | Access | Issue |
 | --- | --- | --- | --- |
-| `/onboarding` | Create a family; the creator becomes admin, then goes on to `/family/invite` | no family | #7, #8 |
+| `/onboarding` | Create a family; the creator becomes admin, then goes on to the first car (`/cars/new`, skippable) and `/family/invite` | no family | #7, #8, #9 |
 
 ## App
 

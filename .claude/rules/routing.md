@@ -43,7 +43,7 @@ RootLayout (focus management, update prompt)
 
 Guards live in `src/app/guards/`, `AppLayout` in `src/components/layout/`. They show `LoadingScreen` while the session or family loads, and throw a failed load to the route's error page. The auth state comes from `useAuth()` (`lib/auth/`), the family from `useMembership()` (`lib/family/`, a cached query shared by every page).
 
-Built so far: everything above. `RequireAdmin` shows `NoAccessPage` in place (no redirect). `RequireNoFamily` decides once, when the membership first loads: a family created on the onboarding page itself does not redirect, so the page can navigate on to the invite step.
+Built so far: everything above. `RequireAdmin` shows `NoAccessPage` in place (no redirect). `RequireNoFamily` decides once, when the membership first loads: a family created on the onboarding page itself does not redirect, so the page can navigate on to the first-car step (`/cars/new`) and then the invite step.
 
 ## Every page
 
