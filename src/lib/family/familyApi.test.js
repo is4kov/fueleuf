@@ -5,6 +5,7 @@ import {
   createFamily,
   deactivateMember,
   fetchFamilyMembers,
+  fetchMemberDirectory,
   fetchMembership,
   transferAdmin,
 } from './familyApi.js';
@@ -91,6 +92,31 @@ describe('fetchFamilyMembers', () => {
     expect(members[2]).toEqual({ id: 'm-3', userId: null, displayName: 'Kim', role: 'member' });
     expect(query.eq).toHaveBeenCalledWith('family_id', 'family-1');
     expect(query.eq).toHaveBeenCalledWith('is_active', true);
+  });
+});
+
+describe('fetchMemberDirectory', () => {
+  it('maps every member with an account to their name, former members included', async () => {
+    const query = {
+      select: vi.fn(() => query),
+      eq: vi.fn(() => query),
+      not: vi.fn().mockResolvedValue({
+        data: [
+          { user_id: 'u-1', display_name: 'Sam', is_active: true },
+          { user_id: 'u-2', display_name: 'Alex', is_active: false },
+        ],
+        error: null,
+      }),
+    };
+    vi.spyOn(supabase, 'from').mockReturnValue(query);
+
+    const directory = await fetchMemberDirectory('family-1');
+
+    expect(directory.get('u-2')).toEqual({ displayName: 'Alex', isActive: false });
+    expect(directory.size).toBe(2);
+    expect(query.eq).toHaveBeenCalledWith('family_id', 'family-1');
+    expect(query.eq).not.toHaveBeenCalledWith('is_active', true);
+    expect(query.not).toHaveBeenCalledWith('user_id', 'is', null);
   });
 });
 

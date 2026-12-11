@@ -2,8 +2,10 @@
 export const QUERY_KEYS = Object.freeze({
   /** The signed-in user's active membership with its family. */
   membership: (userId) => ['membership', userId],
-  /** Members of a family. */
+  /** Active members of a family; also the root of every member query of the family. */
   familyMembers: (familyId) => ['familyMembers', familyId],
+  /** Every member of a family, former ones included, for "added by" names. */
+  memberDirectory: (familyId) => ['familyMembers', familyId, 'all'],
   /** Invite links of a family that still work. */
   activeInvites: (familyId) => ['activeInvites', familyId],
   /** The family and status behind an invite token. */
@@ -27,6 +29,10 @@ export const QUERY_KEYS = Object.freeze({
     date,
     excludeId ?? null,
   ],
+  /** Pages of the Expenses tab list for a car (or all cars) and days. */
+  expenseHistory: (familyId, filters) => ['expenses', familyId, 'history', filters],
+  /** Spending per car, year and category for a car (or all cars) and days. */
+  expenseTotals: (familyId, filters) => ['expenses', familyId, 'totals', filters],
   /** The latest expense of each category of a car. */
   latestExpenses: (familyId, vehicleId) => ['expenses', familyId, 'latest', vehicleId],
 });

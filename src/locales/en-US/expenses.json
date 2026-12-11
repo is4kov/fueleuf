@@ -82,5 +82,64 @@
     "dataChanged": "The car or the family has changed. Reload the app and try again.",
     "notSaved": "Could not save: the expense was deleted, or you are no longer in the family.",
     "dateInFuture": "The date can't be in the future. Check the date and try again."
+  },
+  "history": {
+    "title": "Expenses",
+    "filters": {
+      "car": "Car",
+      "allCars": "All cars",
+      "archivedCars": "Archived",
+      "period": "Period",
+      "periods": {
+        "last30": "Last 30 days",
+        "month": "This month",
+        "year": "This year",
+        "all": "All time",
+        "custom": "Custom dates"
+      },
+      "from": "From",
+      "to": "To",
+      "rangeReversed": "The start date is after the end date."
+    },
+    "totals": {
+      "title": "Spent",
+      "entries_one": "{{count}} entry",
+      "entries_other": "{{count}} entries",
+      "archived": "Archived",
+      "showCategories": "Show by category",
+      "hideCategories": "Hide categories",
+      "byYear": "By year",
+      "byCategory": "By category"
+    },
+    "list": {
+      "title": "Entries",
+      "showMore": "Show more",
+      "loadingMore": "Loading…"
+    },
+    "empty": {
+      "none": "No expenses yet.",
+      "add": "Add expense",
+      "filtered": "No expenses for this car and period.",
+      "showAll": "Show all"
+    },
+    "loadFailed": "Couldn't load expenses. Check your connection and try again.",
+    "retry": "Try again",
+    "item": {
+      "fuel": "Fuel",
+      "quantity": "Quantity",
+      "paidPerUnit": "Paid per {{unit}}",
+      "pumpPrice": "Pump price per {{unit}}",
+      "fullTank": "Full tank",
+      "yes": "Yes",
+      "no": "No",
+      "odometer": "Odometer",
+      "driver": "Driver: {{name}}",
+      "description": "What was done",
+      "addedBy": "Added by {{name}}, {{date}}",
+      "editedBy": "Edited by {{name}}, {{date}}",
+      "formerMember": "{{name}} (former member)",
+      "unknownMember": "Former member",
+      "edit": "Edit"
+    }
   }
 }

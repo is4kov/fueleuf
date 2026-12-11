@@ -11,7 +11,11 @@ import FormAlert from '../../components/form/FormAlert.jsx';
 import SelectField from '../../components/form/SelectField.jsx';
 import TextAreaField from '../../components/form/TextAreaField.jsx';
 import TextField from '../../components/form/TextField.jsx';
-import { DEFAULT_CURRENCY, EXPENSE_CATEGORY_KEYS } from '../../constants/expenses.js';
+import {
+  DEFAULT_CURRENCY,
+  DEFAULT_FUEL_UNIT,
+  EXPENSE_CATEGORY_KEYS,
+} from '../../constants/expenses.js';
 import { NAMESPACES } from '../../constants/i18n.js';
 import {
   EXPENSE_AMOUNT_MAX_KOP,
@@ -30,9 +34,6 @@ import { parseDecimal, parseMinorUnits } from '../../lib/number/decimal.js';
 import styles from './ExpenseForm.module.css';
 import { expenseSchema } from './expenseSchema.js';
 import { checkOdometer, ODOMETER_ISSUES, paidPerUnitKop } from './odometerCheck.js';
-
-/** Unit shown before a fuel is picked. */
-const DEFAULT_FUEL_UNIT = 'l';
 
 /** Error type of an odometer that does not fit the car's other entries; its message is ready text. */
 const ODOMETER_ORDER_ERROR = 'odometerOrder';

@@ -12,6 +12,7 @@ export const ROUTES = Object.freeze({
   CAR_NEW: '/cars/new',
   CAR: '/cars/:carId',
   CAR_EDIT: '/cars/:carId/edit',
+  EXPENSES: '/expenses',
   EXPENSE_NEW: '/expenses/new',
   EXPENSE_EDIT: '/expenses/:expenseId/edit',
   FAMILY: '/family',

@@ -74,6 +74,10 @@ export const routes = [
                     lazy: lazyPage(() => import('../features/cars/CarPage.jsx')),
                   },
                   {
+                    path: ROUTES.EXPENSES,
+                    lazy: lazyPage(() => import('../features/expenses/ExpensesPage.jsx')),
+                  },
+                  {
                     path: ROUTES.EXPENSE_NEW,
                     lazy: lazyPage(() => import('../features/expenses/NewExpensePage.jsx')),
                   },

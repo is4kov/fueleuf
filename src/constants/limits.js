@@ -44,3 +44,9 @@ export const EXPENSE_DESCRIPTION_MAX_LENGTH = 500;
 
 /** Distance since the previous entry above which saving asks "Is that right?", in km. */
 export const ODOMETER_JUMP_CONFIRM_KM = 2_000;
+
+/** Expenses the history list loads at a time ("Show more" loads the next ones). */
+export const EXPENSE_HISTORY_PAGE_SIZE = 10;
+
+/** Length of the default history period "Last N days", today included. */
+export const HISTORY_RECENT_DAYS = 30;

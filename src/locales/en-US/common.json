@@ -47,7 +47,8 @@
     "home": "Home",
     "add": "Add",
     "cars": "Cars",
-    "settings": "Settings"
+    "settings": "Settings",
+    "expenses": "Expenses"
   },
   "noAccess": {
     "title": "No access",
