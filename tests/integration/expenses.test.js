@@ -17,11 +17,11 @@ describe('expenses RLS', () => {
       vehicle_id: a.vehicle.id,
       category_key: 'fuel',
       expense_date: '2026-12-01',
-      amount_kop: 200_000,
+      amount_minor: 200_000,
       odometer_km: 100_500,
       fuel_type: 'petrol',
       quantity: 35.5,
-      price_per_unit_kop: 5_634,
+      price_per_unit_minor: 5_634,
       is_full_tank: false,
       driver_member_id: a.members.admin,
     });
@@ -78,7 +78,7 @@ describe('expenses RLS', () => {
           vehicle_id: a.vehicle.id,
           category_key: 'tires_wheels',
           expense_date: '2025-10-20',
-          amount_kop: 240_000,
+          amount_minor: 240_000,
           driver_member_id: a.members.member,
         })
         .select('category_key')
@@ -111,7 +111,7 @@ describe('expenses RLS', () => {
       family_id: a.family.id,
       vehicle_id: a.vehicle.id,
       category_key: 'repair',
-      amount_kop: 350_000,
+      amount_minor: 350_000,
       description: 'Brake pads',
       driver_member_id: a.members.member,
     });
@@ -173,12 +173,12 @@ describe('expenses RLS', () => {
   it('a member edits an expense entered by someone else', async () => {
     const { data, error } = await a.as.member
       .from('expenses')
-      .update({ amount_kop: 151_000 })
+      .update({ amount_minor: 151_000 })
       .eq('id', a.expense.id)
-      .select('amount_kop, updated_by');
+      .select('amount_minor, updated_by');
 
     expect(error).toBeNull();
-    expect(data).toEqual([{ amount_kop: 151_000, updated_by: a.userIds.member }]);
+    expect(data).toEqual([{ amount_minor: 151_000, updated_by: a.userIds.member }]);
   });
 
   it('soft delete is stamped by the server and a restore clears it', async () => {
@@ -206,7 +206,7 @@ describe('expenses RLS', () => {
   it("a member cannot change another family's expenses", async () => {
     const { data, error } = await a.as.member
       .from('expenses')
-      .update({ amount_kop: 1 })
+      .update({ amount_minor: 1 })
       .eq('id', b.expense.id)
       .select();
 

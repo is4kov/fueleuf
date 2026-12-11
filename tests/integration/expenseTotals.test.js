@@ -4,15 +4,15 @@ import { createAdminClient, createPublicClient } from './supabaseClient.js';
 
 /**
  * Adds up expense rows the way `expense_totals()` should: per car, year and category.
- * @param {Array<{ vehicle_id: string, expense_date: string, category_key: string, amount_kop: number }>} rows
- * @returns {Record<string, { amount_kop: number, entry_count: number }>} keyed by "car|year|category"
+ * @param {Array<{ vehicle_id: string, expense_date: string, category_key: string, amount_minor: number }>} rows
+ * @returns {Record<string, { amount_minor: number, entry_count: number }>} keyed by "car|year|category"
  */
 function sumByHand(rows) {
   const totals = {};
   for (const row of rows) {
     const key = `${row.vehicle_id}|${Number(row.expense_date.slice(0, 4))}|${row.category_key}`;
-    totals[key] ??= { amount_kop: 0, entry_count: 0 };
-    totals[key].amount_kop += row.amount_kop;
+    totals[key] ??= { amount_minor: 0, entry_count: 0 };
+    totals[key].amount_minor += row.amount_minor;
     totals[key].entry_count += 1;
   }
   return totals;
@@ -23,7 +23,7 @@ function keyed(rows) {
   return Object.fromEntries(
     rows.map((row) => [
       `${row.vehicle_id}|${row.year}|${row.category_key}`,
-      { amount_kop: row.amount_kop, entry_count: row.entry_count },
+      { amount_minor: row.amount_minor, entry_count: row.entry_count },
     ]),
   );
 }
@@ -55,7 +55,7 @@ describe('expense_totals()', () => {
       vehicle_id: vehicleId,
       category_key: category,
       expense_date: date,
-      amount_kop: amount,
+      amount_minor: amount,
       driver_member_id: a.members.member,
     });
     must(
@@ -92,7 +92,7 @@ describe('expense_totals()', () => {
   async function rowsOfA({ vehicleId, from, to } = {}) {
     let query = createAdminClient()
       .from('expenses')
-      .select('vehicle_id, expense_date, category_key, amount_kop')
+      .select('vehicle_id, expense_date, category_key, amount_minor')
       .eq('family_id', a.family.id)
       .is('deleted_at', null);
     if (vehicleId) query = query.eq('vehicle_id', vehicleId);
@@ -107,7 +107,7 @@ describe('expense_totals()', () => {
     expect(error).toBeNull();
     expect(keyed(data)).toEqual(sumByHand(await rowsOfA()));
     expect(keyed(data)[`${secondCarId}|2026|parking`]).toEqual({
-      amount_kop: 12_500,
+      amount_minor: 12_500,
       entry_count: 2,
     });
     expect(data.every((row) => row.currency === 'UAH')).toBe(true);
@@ -133,12 +133,12 @@ describe('expense_totals()', () => {
     expect(error).toBeNull();
     expect(keyed(data)).toEqual(sumByHand(await rowsOfA(range)));
     expect(keyed(data)[`${a.vehicle.id}|2025|wash`]).toEqual({
-      amount_kop: 30_000,
+      amount_minor: 30_000,
       entry_count: 1,
     });
     expect(keyed(data)[`${a.vehicle.id}|2025|repair`]).toBeUndefined();
     expect(keyed(data)[`${secondCarId}|2026|parking`]).toEqual({
-      amount_kop: 5_000,
+      amount_minor: 5_000,
       entry_count: 1,
     });
   });
@@ -148,7 +148,7 @@ describe('expense_totals()', () => {
     const ofInactive = must(await a.as.inactive.rpc('expense_totals'));
 
     expect(ofB).toEqual([
-      expect.objectContaining({ vehicle_id: b.vehicle.id, amount_kop: b.expense.amount_kop }),
+      expect.objectContaining({ vehicle_id: b.vehicle.id, amount_minor: b.expense.amount_minor }),
     ]);
     expect(ofInactive).toEqual([]);
   });

@@ -12,7 +12,7 @@ describe('expenses of archived cars', () => {
     family_id: a.family.id,
     vehicle_id: vehicleId,
     category_key: 'repair',
-    amount_kop: 120_000,
+    amount_minor: 120_000,
     driver_member_id: a.members.member,
   });
 
@@ -54,7 +54,7 @@ describe('expenses of archived cars', () => {
         category_key: 'repair',
         fuel_type: null,
         quantity: null,
-        price_per_unit_kop: null,
+        price_per_unit_minor: null,
         is_full_tank: null,
       })
       .eq('id', a.expense.id);
@@ -65,9 +65,9 @@ describe('expenses of archived cars', () => {
   it('still lets members fix and delete the old expenses of an archived car', async () => {
     const edit = await a.as.member
       .from('expenses')
-      .update({ amount_kop: 130_000, vehicle_id: archivedCarId })
+      .update({ amount_minor: 130_000, vehicle_id: archivedCarId })
       .eq('id', oldExpenseId)
-      .select('amount_kop');
+      .select('amount_minor');
     const remove = await a.as.member
       .from('expenses')
       .update({ deleted_at: new Date().toISOString() })
@@ -75,7 +75,7 @@ describe('expenses of archived cars', () => {
       .select('id');
 
     expect(edit.error).toBeNull();
-    expect(edit.data).toEqual([{ amount_kop: 130_000 }]);
+    expect(edit.data).toEqual([{ amount_minor: 130_000 }]);
     expect(remove.error).toBeNull();
     expect(remove.data).toHaveLength(1);
   });
@@ -96,13 +96,13 @@ describe('latest_expenses_by_category()', () => {
     };
     must(
       await admin.from('expenses').insert([
-        { ...base, category_key: 'repair', expense_date: '2026-10-01', amount_kop: 100 },
-        { ...base, category_key: 'repair', expense_date: '2026-11-01', amount_kop: 200 },
+        { ...base, category_key: 'repair', expense_date: '2026-10-01', amount_minor: 100 },
+        { ...base, category_key: 'repair', expense_date: '2026-11-01', amount_minor: 200 },
         {
           ...base,
           category_key: 'repair',
           expense_date: '2026-11-20',
-          amount_kop: 300,
+          amount_minor: 300,
           deleted_at: new Date().toISOString(),
         },
       ]),
@@ -119,7 +119,7 @@ describe('latest_expenses_by_category()', () => {
     expect(error).toBeNull();
     const byCategory = Object.fromEntries(data.map((row) => [row.category_key, row]));
     expect(Object.keys(byCategory).sort()).toEqual(['fuel', 'repair']);
-    expect(byCategory.repair).toMatchObject({ expense_date: '2026-11-01', amount_kop: 200 });
+    expect(byCategory.repair).toMatchObject({ expense_date: '2026-11-01', amount_minor: 200 });
     expect(byCategory.fuel.id).toBe(a.expense.id);
   });
 
@@ -141,7 +141,7 @@ describe('expense date and fuel odometer', () => {
     vehicle_id: a.vehicle.id,
     category_key: 'repair',
     expense_date: date,
-    amount_kop: 10_000,
+    amount_minor: 10_000,
     driver_member_id: a.members.member,
   });
   /** An ISO date `days` from today in Kyiv. */

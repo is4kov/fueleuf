@@ -56,8 +56,8 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  */
 
 const EXPENSE_COLUMNS =
-  'id, vehicle_id, category_key, expense_date, amount_kop, bonus_kop, is_free, currency, odometer_km, odometer_is_approx, ' +
-  'fuel_type, quantity, quantity_is_approx, price_per_unit_kop, is_full_tank, description, driver_member_id, ' +
+  'id, vehicle_id, category_key, expense_date, amount_minor, bonus_minor, is_free, currency, odometer_km, odometer_is_approx, ' +
+  'fuel_type, quantity, quantity_is_approx, price_per_unit_minor, is_full_tank, description, driver_member_id, ' +
   'created_at, created_by, updated_at, updated_by, ' +
   'driver:family_members!expenses_driver_fkey (display_name, is_active)';
 
@@ -67,15 +67,15 @@ function toRow(values) {
     vehicle_id: values.vehicleId,
     category_key: values.categoryKey,
     expense_date: values.expenseDate,
-    amount_kop: values.amountKop,
-    bonus_kop: values.bonusKop,
+    amount_minor: values.amountKop,
+    bonus_minor: values.bonusKop,
     is_free: values.isFree,
     odometer_km: values.odometerKm,
     odometer_is_approx: values.odometerIsApprox,
     fuel_type: values.fuelType,
     quantity: values.quantity,
     quantity_is_approx: values.quantityIsApprox,
-    price_per_unit_kop: values.pricePerUnitKop,
+    price_per_unit_minor: values.pricePerUnitKop,
     is_full_tank: values.isFullTank,
     description: values.description,
     driver_member_id: values.driverMemberId,
@@ -89,8 +89,8 @@ function toExpense(row) {
     vehicleId: row.vehicle_id,
     categoryKey: row.category_key,
     expenseDate: row.expense_date,
-    amountKop: row.amount_kop,
-    bonusKop: row.bonus_kop,
+    amountKop: row.amount_minor,
+    bonusKop: row.bonus_minor,
     isFree: row.is_free,
     currency: row.currency,
     odometerKm: row.odometer_km,
@@ -99,7 +99,7 @@ function toExpense(row) {
     // PostgREST returns numeric as a number; Number() keeps a string from older clients safe.
     quantity: row.quantity === null ? null : Number(row.quantity),
     quantityIsApprox: row.quantity_is_approx,
-    pricePerUnitKop: row.price_per_unit_kop,
+    pricePerUnitKop: row.price_per_unit_minor,
     isFullTank: row.is_full_tank,
     description: row.description,
     driverMemberId: row.driver_member_id,
@@ -249,8 +249,8 @@ export async function fetchLatestExpenses(vehicleId) {
     expenseDate: row.expense_date,
     odometerKm: row.odometer_km,
     odometerIsApprox: row.odometer_is_approx,
-    amountKop: row.amount_kop,
-    bonusKop: row.bonus_kop,
+    amountKop: row.amount_minor,
+    bonusKop: row.bonus_minor,
     isFree: row.is_free,
     currency: row.currency,
   }));
@@ -312,8 +312,8 @@ export async function fetchExpenseTotals({ vehicleId, from, to }) {
     year: row.year,
     categoryKey: row.category_key,
     currency: row.currency,
-    amountKop: row.amount_kop,
-    bonusKop: row.bonus_kop,
+    amountKop: row.amount_minor,
+    bonusKop: row.bonus_minor,
     entryCount: row.entry_count,
   }));
 }

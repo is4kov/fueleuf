@@ -9,7 +9,7 @@ describe('free expenses', () => {
     vehicle_id: a.vehicle.id,
     category_key: 'repair',
     expense_date: '2025-04-01',
-    amount_kop: 0,
+    amount_minor: 0,
     is_free: true,
     driver_member_id: a.members.member,
     ...overrides,
@@ -23,17 +23,17 @@ describe('free expenses', () => {
 
   it('saves a free entry with 0 money, and entries are not free by default', async () => {
     const free = must(
-      await a.as.member.from('expenses').insert(repair()).select('amount_kop, is_free').single(),
+      await a.as.member.from('expenses').insert(repair()).select('amount_minor, is_free').single(),
     );
     const paid = must(
       await a.as.member
         .from('expenses')
-        .insert({ ...repair({ amount_kop: 50_000 }), is_free: undefined })
+        .insert({ ...repair({ amount_minor: 50_000 }), is_free: undefined })
         .select('is_free')
         .single(),
     );
 
-    expect(free).toEqual({ amount_kop: 0, is_free: true });
+    expect(free).toEqual({ amount_minor: 0, is_free: true });
     expect(paid.is_free).toBe(false);
   });
 
@@ -45,11 +45,11 @@ describe('free expenses', () => {
   });
 
   it('refuses a free entry with money or bonuses', async () => {
-    const withMoney = await a.as.member.from('expenses').insert(repair({ amount_kop: 100 }));
+    const withMoney = await a.as.member.from('expenses').insert(repair({ amount_minor: 100 }));
     const withBonus = await a.as.member.from('expenses').insert(
       repair({
         category_key: 'fuel',
-        bonus_kop: 10_000,
+        bonus_minor: 10_000,
         odometer_km: 101_000,
         fuel_type: 'petrol',
         quantity: 10,
@@ -66,12 +66,12 @@ describe('free expenses', () => {
     const changed = must(
       await a.as.member
         .from('expenses')
-        .update({ is_free: false, amount_kop: 75_000 })
+        .update({ is_free: false, amount_minor: 75_000 })
         .eq('id', id)
-        .select('amount_kop, is_free'),
+        .select('amount_minor, is_free'),
     );
 
-    expect(changed).toEqual([{ amount_kop: 75_000, is_free: false }]);
+    expect(changed).toEqual([{ amount_minor: 75_000, is_free: false }]);
   });
 
   it('counts a free entry in the totals, adding nothing', async () => {
@@ -81,14 +81,14 @@ describe('free expenses', () => {
         .from('expenses')
         .insert([
           repair({ expense_date: date }),
-          repair({ expense_date: date, amount_kop: 20_000, is_free: false }),
+          repair({ expense_date: date, amount_minor: 20_000, is_free: false }),
         ]),
     );
 
     const rows = must(await a.as.member.rpc('expense_totals', { p_from: date, p_to: date }));
 
     expect(rows).toEqual([
-      expect.objectContaining({ category_key: 'repair', amount_kop: 20_000, entry_count: 2 }),
+      expect.objectContaining({ category_key: 'repair', amount_minor: 20_000, entry_count: 2 }),
     ]);
   });
 
@@ -104,7 +104,7 @@ describe('free expenses', () => {
     );
 
     expect(rows.find((row) => row.category_key === 'wash')).toMatchObject({
-      amount_kop: 0,
+      amount_minor: 0,
       is_free: true,
     });
     expect(rows.find((row) => row.category_key === 'fuel')).toMatchObject({ is_free: false });
