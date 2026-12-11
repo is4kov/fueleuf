@@ -27,7 +27,7 @@ export async function createInvite(familyId) {
  */
 
 /**
- * Invite links of a family that still work (not used, not revoked, not expired), newest first.
+ * Invite links of a family that still work (uses left, not revoked, not expired), newest first.
  * Only the admin can read invites.
  * @param {string} familyId - the family
  * @param {Date} [now=new Date()] - current time, for the expiry filter
@@ -39,7 +39,7 @@ export async function fetchActiveInvites(familyId, now = new Date()) {
       .from('invites')
       .select('id, created_at, expires_at')
       .eq('family_id', familyId)
-      .is('used_at', null)
+      .eq('is_used_up', false)
       .is('revoked_at', null)
       .gt('expires_at', now.toISOString())
       .order('created_at', { ascending: false }),

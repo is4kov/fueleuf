@@ -32,7 +32,7 @@ describe('createInvite', () => {
 });
 
 describe('fetchActiveInvites', () => {
-  it('reads unused, unrevoked, unexpired invites of the family, newest first', async () => {
+  it('reads invites with uses left, unrevoked and unexpired of the family, newest first', async () => {
     const query = {
       select: vi.fn(() => query),
       eq: vi.fn(() => query),
@@ -54,7 +54,7 @@ describe('fetchActiveInvites', () => {
     ]);
     expect(supabase.from).toHaveBeenCalledWith('invites');
     expect(query.eq).toHaveBeenCalledWith('family_id', 'family-1');
-    expect(query.is).toHaveBeenCalledWith('used_at', null);
+    expect(query.eq).toHaveBeenCalledWith('is_used_up', false);
     expect(query.is).toHaveBeenCalledWith('revoked_at', null);
     expect(query.gt).toHaveBeenCalledWith('expires_at', '2026-12-11T12:00:00.000Z');
     expect(query.order).toHaveBeenCalledWith('created_at', { ascending: false });

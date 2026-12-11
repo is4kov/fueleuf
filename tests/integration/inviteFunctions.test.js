@@ -43,13 +43,13 @@ describe('invite functions', () => {
       const row = must(
         await admin
           .from('invites')
-          .select('id, token_hash, created_at, expires_at, created_by, used_at')
+          .select('id, token_hash, created_at, expires_at, created_by, max_uses, use_count')
           .eq('token_hash', hashOf(token))
           .single(),
       );
       expect(row.id).toBe(id);
       expect(row.created_by).toBe(a.userIds.admin);
-      expect(row.used_at).toBeNull();
+      expect(row).toMatchObject({ max_uses: 1, use_count: 0 });
       expect(new Date(row.expires_at) - new Date(row.created_at)).toBe(DAY_MS);
       expect(new Date(expiresAt).getTime()).toBe(new Date(row.expires_at).getTime());
     });
@@ -102,22 +102,29 @@ describe('invite functions', () => {
       const me = must(
         await client
           .from('family_members')
-          .select('display_name, role, is_active')
+          .select('display_name, role, is_active, invite_id')
           .eq('user_id', userId)
           .single(),
       );
-      expect(me).toEqual({ display_name: 'Newcomer', role: 'member', is_active: true });
+      const inviteRow = must(
+        await admin.from('invites').select('id').eq('token_hash', hashOf(token)).single(),
+      );
+      expect(me).toEqual({
+        display_name: 'Newcomer',
+        role: 'member',
+        is_active: true,
+        invite_id: inviteRow.id,
+      });
       expect(must(await client.from('vehicles').select('id'))).toEqual([{ id: a.vehicle.id }]);
 
       const invite = must(
         await a.as.admin
           .from('invites')
-          .select('used_by, used_at')
+          .select('use_count, is_used_up')
           .eq('token_hash', hashOf(token))
           .single(),
       );
-      expect(invite.used_by).toBe(userId);
-      expect(invite.used_at).not.toBeNull();
+      expect(invite).toEqual({ use_count: 1, is_used_up: true });
 
       const status = await client.rpc('get_invite', { p_token: token });
       expect(status.data).toEqual([{ family_name: null, status: 'used' }]);
@@ -139,6 +146,30 @@ describe('invite functions', () => {
       expect(again.error?.code).toBe(PG.INVALID_PARAMETER_VALUE);
       expect(must(await second.client.from('family_members').select('id'))).toEqual([]);
       must(await admin.from('family_members').delete().eq('user_id', first.userId));
+    });
+
+    it('the use limit is data: a link with max_uses 2 lets two people join, then stops', async () => {
+      const { token } = await newInvite();
+      must(await admin.from('invites').update({ max_uses: 2 }).eq('token_hash', hashOf(token)));
+      const users = [
+        await newUser('if-multi-1'),
+        await newUser('if-multi-2'),
+        await newUser('if-multi-3'),
+      ];
+
+      const results = [];
+      for (const { client } of users) {
+        results.push(await client.rpc('accept_invite', { p_token: token, p_display_name: 'X' }));
+      }
+
+      expect(results.map(({ error }) => error?.code ?? null)).toEqual([
+        null,
+        null,
+        PG.INVALID_PARAMETER_VALUE,
+      ]);
+      for (const { userId } of users) {
+        must(await admin.from('family_members').delete().eq('user_id', userId));
+      }
     });
 
     it('two people opening the same link at once: one joins', async () => {

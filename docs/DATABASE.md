@@ -21,6 +21,7 @@ erDiagram
   expense_categories ||--o{ expenses : groups
   family_members ||--o{ expenses : "driver of"
   auth_users ||--o{ family_members : "signs in as"
+  invites |o--o{ family_members : "joined with"
 ```
 
 `auth_users` is Supabase's `auth.users`. Audit columns (`created_by`, `updated_by`, `deleted_by`) also point to it and are left out of the diagram.
@@ -32,13 +33,13 @@ All tables live in `public` and have RLS on. Ids are `uuid` (`gen_random_uuid()`
 | Table | Holds | Key columns | Notes |
 | --- | --- | --- | --- |
 | `families` | A family, the owner of everything else | `name` | Created only by `create_family()`, which makes the caller its admin. One active family per person for now |
-| `family_members` | People in a family | `family_id`, `user_id`, `display_name`, `role` (`admin`/`member`), `is_active` | Exactly one admin per family; at most one active membership per person (index `family_members_one_active_family_idx`, for every writer); the admin is always active and always has a user (deleting the admin's auth user fails until the role is handed over). Deactivated, never deleted. Added by `create_family()` (the admin) and `accept_invite()` (members; a former member comes back on their old row). The role changes only through `transfer_family_admin()` |
+| `family_members` | People in a family | `family_id`, `user_id`, `display_name`, `role` (`admin`/`member`), `is_active`, `invite_id` | Exactly one admin per family; at most one active membership per person (index `family_members_one_active_family_idx`, for every writer); the admin is always active and always has a user (deleting the admin's auth user fails until the role is handed over). Deactivated, never deleted. Added by `create_family()` (the admin) and `accept_invite()` (members; a former member comes back on their old row). `invite_id` is the link the member (last) joined with. The role changes only through `transfer_family_admin()` |
 | `vehicles` | A family's cars | `family_id`, `name`, `make`, `model`, `year`, `plate`, `initial_odometer_km`, `is_archived` | Archived when sold, never deleted |
 | `fuel_types` | Fuel keys: `petrol`, `diesel`, `lpg`, `cng`, `electric` | `key`, `sort_order` | Read-only lookup; labels in the locale files |
 | `vehicle_fuel_types` | Fuels a car takes (a bi-fuel car has two rows) | `vehicle_id`, `fuel_type`, `family_id` | `family_id` copied from the car for RLS |
 | `expense_categories` | Category keys: `fuel`, `maintenance`, `repair`, `parts`, `wash`, `parking`, `insurance`, `tax`, `other` | `key`, `sort_order` | Read-only lookup; labels in the locale files |
 | `expenses` | Every cost of a car | `family_id`, `vehicle_id`, `category_key`, `expense_date`, `amount_kop`, `currency`, `odometer_km`, `fuel_type`, `quantity`, `price_per_unit_kop`, `is_full_tank`, `description`, `driver_member_id`, `deleted_at` | See below |
-| `invites` | Invite links | `family_id`, `token_hash`, `expires_at`, `revoked_at`, `used_at`, `used_by` | SHA-256 of the token only; created only by `create_invite()`; at most 1 day; single use (`accept_invite()` sets `used_at`/`used_by`) |
+| `invites` | Invite links | `family_id`, `token_hash`, `expires_at`, `revoked_at`, `max_uses`, `use_count`, `is_used_up` | SHA-256 of the token only; created only by `create_invite()`; at most 1 day; works for `max_uses` people (default 1: one link per person), `accept_invite()` counts uses; `is_used_up` is generated |
 
 Every table except the lookups and `vehicle_fuel_types` has `created_at`, `created_by`, `updated_at`, `updated_by`, filled by the `set_audit_columns` trigger. `vehicle_fuel_types` has `created_at` and `created_by` from column defaults.
 
@@ -79,9 +80,9 @@ Every foreign key, including the audit columns to `auth.users`, has an index. Gr
 | `is_family_admin(family_id)` | SQL, `security definer` | RLS: is the current user the family's admin? | `authenticated`, `service_role` |
 | `create_family(family_name, display_name)` | PL/pgSQL, `security definer` | Creates a family and makes the caller its admin; returns the family id. Refused (`23505`) if the caller is already an active member of a family; blank or too long names fail the table checks (`23514`) | `authenticated`, `service_role` |
 | `transfer_family_admin(member_id)` | PL/pgSQL, `security definer` | The admin hands the role to another active member with an account; locks the caller's admin row first, so two handovers at once cannot both go through; both rows change in one transaction. Not the admin (or another family's member): `42501`; target inactive, without an account or the admin: `22023` | `authenticated`, `service_role` |
-| `create_invite(family_id)` | PL/pgSQL, `security definer` | The admin creates a single-use link that works for 1 day; returns the invite `id`, the token (43 URL-safe characters, from `pgcrypto`) and `expires_at`. The token is returned once and only its SHA-256 is stored. Not the admin: `42501` | `authenticated`, `service_role` |
+| `create_invite(family_id)` | PL/pgSQL, `security definer` | The admin creates a link that works for 1 day and for `max_uses` people (default 1); returns the invite `id`, the token (43 URL-safe characters, from `pgcrypto`) and `expires_at`. The token is returned once and only its SHA-256 is stored. Not the admin: `42501` | `authenticated`, `service_role` |
 | `get_invite(token)` | SQL, `security definer` | Status (`valid`, `used`, `revoked`, `expired`) of a link and, for a valid link only, the family name, shown before joining; no row for an unknown token | `authenticated`, `service_role` |
-| `accept_invite(token, display_name)` | PL/pgSQL, `security definer` | Joins the caller to the link's family as a member and marks the link used; locks the invite row, so two people cannot use one link. Link unknown, used, revoked or expired: `22023`; caller already in a family: `23505`; blank or too long name: `23514` | `authenticated`, `service_role` |
+| `accept_invite(token, display_name)` | PL/pgSQL, `security definer` | Joins the caller to the link's family as a member, sets their `invite_id` and adds one to `use_count`; locks the invite row, so two people cannot take the last use. Link unknown, used, revoked or expired: `22023`; caller already in a family: `23505`; blank or too long name: `23514` | `authenticated`, `service_role` |
 | `invite_token_hash(token)` | SQL helper | SHA-256 of a token, used by the invite functions | Nobody (internal) |
 | `set_audit_columns()` | Trigger | Fills `created_*` and `updated_*` | Trigger only |
 | `set_deleted_by()` | Trigger | Stamps `deleted_at` and `deleted_by` on `expenses`, clears `deleted_by` on restore | Trigger only |

@@ -66,7 +66,7 @@ end;
 $$;
 
 comment on function public.create_invite(uuid) is
-  'The family admin creates a single-use invite link that works for 1 day; returns its id, the token (only this once) and the expiry.';
+  'The family admin creates an invite link (max_uses default, 1 for now) that works for 1 day; returns its id, the token (only this once) and the expiry.';
 
 -- What the person who opened a link sees before joining: whether the link still works and, only
 -- for a working link, the family name (an old forwarded link reveals nothing). No row for an
@@ -83,7 +83,7 @@ as $$
   join public.families f on f.id = i.family_id
   cross join lateral (
     select case
-      when i.used_at is not null then 'used'
+      when i.is_used_up then 'used'
       when i.revoked_at is not null then 'revoked'
       when i.expires_at <= now() then 'expired'
       else 'valid'
@@ -110,14 +110,14 @@ begin
     raise exception 'Sign in to join a family' using errcode = '42501';
   end if;
 
-  -- Lock the invite: two people opening the same link at once cannot both join.
+  -- Lock the invite: two people opening the same link at once cannot both take its last use.
   select * into v_invite
   from public.invites i
   where i.token_hash = public.invite_token_hash(p_token)
   for update;
 
   if not found
-    or v_invite.used_at is not null
+    or v_invite.is_used_up
     or v_invite.revoked_at is not null
     or v_invite.expires_at <= now() then
     raise exception 'This invite link does not work any more' using errcode = '22023';
@@ -134,16 +134,16 @@ begin
   -- A former member of this family comes back on their old row, so their history stays theirs.
   -- Length checks on the table reject an empty or too long name (23514).
   update public.family_members m
-  set is_active = true, display_name = btrim(p_display_name)
+  set is_active = true, display_name = btrim(p_display_name), invite_id = v_invite.id
   where m.family_id = v_invite.family_id and m.user_id = v_user_id;
 
   if not found then
-    insert into public.family_members (family_id, user_id, display_name, role)
-    values (v_invite.family_id, v_user_id, btrim(p_display_name), 'member');
+    insert into public.family_members (family_id, user_id, display_name, role, invite_id)
+    values (v_invite.family_id, v_user_id, btrim(p_display_name), 'member', v_invite.id);
   end if;
 
   update public.invites
-  set used_at = now(), used_by = v_user_id
+  set use_count = use_count + 1
   where id = v_invite.id;
 
   return v_invite.family_id;
@@ -151,7 +151,7 @@ end;
 $$;
 
 comment on function public.accept_invite(text, text) is
-  'Joins the caller to the family of a working invite link (single use). 22023: link unusable; 23505: already in a family.';
+  'Joins the caller to the family of a working invite link and counts the use. 22023: link unusable; 23505: already in a family.';
 
 revoke execute on function public.create_invite(uuid) from public;
 revoke execute on function public.get_invite(text) from public;
