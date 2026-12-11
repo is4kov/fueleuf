@@ -43,12 +43,24 @@ export function checkOdometer(odometerKm, { previous, next }, startKm = 0) {
 }
 
 /**
- * What was really paid per unit of fuel, discounts included: total ÷ quantity.
- * @param {number | null} amountKop - total paid, in kopiyky
+ * What was really paid per unit of fuel, discounts included: total ÷ quantity. With bonuses, pass
+ * the fuel's value ({@link fuelValueKop}) as the total.
+ * @param {number | null} amountKop - total paid (with bonuses), in kopiyky
  * @param {number | null} quantity - fuel bought
  * @returns {number | null} kopiyky per unit, rounded; null unless both are positive numbers
  */
 export function paidPerUnitKop(amountKop, quantity) {
   if (!(amountKop > 0) || !(quantity > 0)) return null;
   return Math.round(amountKop / quantity);
+}
+
+/**
+ * What the fuel was worth: money paid plus the station bonuses spent on it.
+ * @param {number | null} amountKop - money paid, in kopiyky
+ * @param {number | null} bonusKop - bonuses spent, in kopiyky; null or NaN when none
+ * @returns {number | null} kopiyky; null when the money paid is not a number
+ */
+export function fuelValueKop(amountKop, bonusKop) {
+  if (!Number.isFinite(amountKop)) return null;
+  return amountKop + (Number.isFinite(bonusKop) ? bonusKop : 0);
 }

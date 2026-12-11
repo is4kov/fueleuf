@@ -71,6 +71,33 @@ describe('findExpenseErrors', () => {
     }
   });
 
+  it('asks a fuel entry with 0 money to tick bonuses', () => {
+    expect(errorsOf({ ...fuel, amount: '0' })).toEqual({ amount: 'form.errors.amountZero' });
+  });
+
+  it('accepts 0 money or more when bonuses paid, and needs the bonuses then', () => {
+    const withBonuses = { ...fuel, paidWithBonuses: true, bonus: '320' };
+
+    expect(errorsOf({ ...withBonuses, amount: '0' })).toEqual({});
+    expect(errorsOf({ ...withBonuses, amount: '1680,50' })).toEqual({});
+    expect(errorsOf({ ...withBonuses, amount: '-5' })).toEqual({
+      amount: 'form.errors.amountWithBonusesInvalid',
+    });
+    for (const bonus of ['', '0', '0,00']) {
+      expect(errorsOf({ ...withBonuses, bonus })).toEqual({ bonus: 'form.errors.bonusRequired' });
+    }
+    for (const bonus of ['abc', '-1', '1000000']) {
+      expect(errorsOf({ ...withBonuses, bonus })).toEqual({ bonus: 'form.errors.bonusInvalid' });
+    }
+  });
+
+  it('ignores bonuses outside fuel and when not ticked', () => {
+    expect(errorsOf({ ...repair, paidWithBonuses: true, bonus: '', amount: '0' })).toEqual({
+      amount: 'form.errors.amountInvalid',
+    });
+    expect(errorsOf({ ...fuel, paidWithBonuses: false, bonus: 'junk' })).toEqual({});
+  });
+
   it('needs the fuel type, quantity and odometer for fuel', () => {
     expect(errorsOf({ ...fuel, fuelType: '', quantity: '', odometerKm: '' })).toEqual({
       fuelType: 'form.errors.fuelTypeRequired',
@@ -122,6 +149,7 @@ describe('toExpenseValues', () => {
       categoryKey: 'fuel',
       expenseDate: '2026-12-05',
       amountKop: 200_050,
+      bonusKop: null,
       odometerKm: 120_500,
       fuelType: 'lpg',
       quantity: 45.5,
@@ -132,10 +160,27 @@ describe('toExpenseValues', () => {
     });
   });
 
+  it('keeps the bonuses only when ticked', () => {
+    const withBonuses = { ...fuel, amount: '0', paidWithBonuses: true, bonus: '2000,50' };
+
+    expect(toExpenseValues(withBonuses)).toMatchObject({ amountKop: 0, bonusKop: 200_050 });
+    expect(toExpenseValues({ ...withBonuses, paidWithBonuses: false })).toMatchObject({
+      bonusKop: null,
+    });
+  });
+
   it('drops fuel fields outside fuel and trims the description', () => {
     expect(
-      toExpenseValues({ ...repair, fuelType: 'lpg', quantity: '10', isFullTank: true }),
+      toExpenseValues({
+        ...repair,
+        fuelType: 'lpg',
+        quantity: '10',
+        isFullTank: true,
+        paidWithBonuses: true,
+        bonus: '100',
+      }),
     ).toMatchObject({
+      bonusKop: null,
       odometerKm: null,
       fuelType: null,
       quantity: null,
@@ -183,6 +228,14 @@ describe('toExpenseFormValues', () => {
     expect(toExpenseFormValues(saved, 'en-US')).toMatchObject({
       amount: '2000.50',
       quantity: '45.5',
+    });
+  });
+
+  it('ticks bonuses when the saved entry has them', () => {
+    expect(toExpenseFormValues({ amountKop: 0, bonusKop: 32_050 }, 'uk-UA')).toEqual({
+      amount: '0',
+      paidWithBonuses: true,
+      bonus: '320,50',
     });
   });
 

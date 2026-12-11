@@ -33,6 +33,10 @@
     "date": "Date",
     "amount": "Total paid, ₴",
     "amountHint": "The total from the receipt, discounts included.",
+    "amountWithBonusesHint": "Money paid, without the bonuses. Can be 0.",
+    "paidWithBonuses": "Paid partly or fully with bonuses",
+    "bonus": "Paid with bonuses, ₴",
+    "bonusHint": "How many hryvnias the bonuses covered (from the receipt).",
     "fuel": "Fuel",
     "fuelType": "Fuel type",
     "quantity": "Quantity, {{unit}}",
@@ -66,7 +70,11 @@
       "odometerAboveNext": "The odometer can't be higher than {{km}} (entry of {{date}}).",
       "driverRequired": "Choose the driver.",
       "descriptionTooLong": "Too long: at most {{max}} characters.",
-      "odometerBelowStart": "The odometer can't be lower than {{km}}, the car's starting odometer."
+      "odometerBelowStart": "The odometer can't be lower than {{km}}, the car's starting odometer.",
+      "amountZero": "Enter the amount paid. If bonuses paid for it all, tick “Paid with bonuses”.",
+      "amountWithBonusesInvalid": "Enter an amount from 0 to {{max}}, for example 1250.50.",
+      "bonusRequired": "Enter how much the bonuses paid, or untick the box.",
+      "bonusInvalid": "Enter bonuses above 0 and up to {{max}}, for example 320."
     },
     "fuelPickCarFirst": "Choose a car first.",
     "odometerStart": "The car's starting odometer: {{km}}."
@@ -109,7 +117,8 @@
       "showCategories": "Show by category",
       "hideCategories": "Hide categories",
       "byYear": "By year",
-      "byCategory": "By category"
+      "byCategory": "By category",
+      "bonus": "Paid with bonuses: {{amount}}"
     },
     "list": {
       "title": "Entries",
@@ -139,7 +148,9 @@
       "editedBy": "Edited by {{name}}, {{date}}",
       "formerMember": "{{name}} (former member)",
       "unknownMember": "Former member",
-      "edit": "Edit"
+      "edit": "Edit",
+      "bonus": "Paid with bonuses",
+      "bonusLine": "+ {{amount}} in bonuses"
     }
   }
 }

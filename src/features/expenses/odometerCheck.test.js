@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkOdometer, ODOMETER_ISSUES, paidPerUnitKop } from './odometerCheck.js';
+import { checkOdometer, fuelValueKop, ODOMETER_ISSUES, paidPerUnitKop } from './odometerCheck.js';
 
 const previous = { expenseDate: '2026-12-01', odometerKm: 120_000 };
 const next = { expenseDate: '2026-12-10', odometerKm: 120_800 };
@@ -71,5 +71,19 @@ describe('paidPerUnitKop', () => {
     expect(paidPerUnitKop(null, 45)).toBeNull();
     expect(paidPerUnitKop(100_000, 0)).toBeNull();
     expect(paidPerUnitKop(Number.NaN, 45)).toBeNull();
+  });
+});
+
+describe('fuelValueKop', () => {
+  it('adds the bonuses to the money paid', () => {
+    expect(fuelValueKop(150_000, 50_000)).toBe(200_000);
+    expect(fuelValueKop(0, 200_000)).toBe(200_000);
+  });
+
+  it('counts missing or unreadable bonuses as 0, and needs a money amount', () => {
+    expect(fuelValueKop(150_000, null)).toBe(150_000);
+    expect(fuelValueKop(150_000, NaN)).toBe(150_000);
+    expect(fuelValueKop(null, 50_000)).toBeNull();
+    expect(fuelValueKop(NaN, 50_000)).toBeNull();
   });
 });

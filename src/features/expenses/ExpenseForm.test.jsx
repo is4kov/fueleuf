@@ -85,6 +85,7 @@ describe('ExpenseForm', () => {
       categoryKey: 'fuel',
       expenseDate: '2026-12-05',
       amountKop: 200_050,
+      bonusKop: null,
       odometerKm: 120_500,
       fuelType: 'lpg',
       quantity: 45.5,
@@ -94,6 +95,64 @@ describe('ExpenseForm', () => {
       driverMemberId: 'member-1',
     });
     expect(fetchOdometerNeighbors).toHaveBeenCalledWith('car-1', '2026-12-05', undefined);
+  });
+
+  it('saves a fill-up paid fully with bonuses, with the price per liter from the bonuses', async () => {
+    const user = userEvent.setup();
+    const { container, onSubmit } = await renderForm({ vehicleId: 'car-1', categoryKey: 'fuel' });
+
+    expect(screen.queryByLabelText('Оплачено бонусами, ₴')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Бензин' }));
+    await user.type(screen.getByLabelText('Сплачено всього, ₴'), '0');
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Частково або повністю оплачено бонусами' }),
+    );
+    expect(screen.getByLabelText('Сплачено всього, ₴')).toHaveAccessibleDescription(
+      'Скільки сплатили грошима, без бонусів. Може бути 0.',
+    );
+    await user.type(screen.getByLabelText('Оплачено бонусами, ₴'), '1000');
+    await user.type(screen.getByLabelText('Кількість, л'), '20');
+    expect(screen.getByText(text('Ви заплатили 50,00 ₴ за л.'))).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Пробіг, км'), '120 500');
+    expect(await getA11yViolations(container)).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ amountKop: 0, bonusKop: 100_000 });
+  });
+
+  it('asks to tick bonuses for 0 money, and for the bonuses once ticked', async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = await renderForm({
+      vehicleId: 'car-1',
+      categoryKey: 'fuel',
+      fuelType: 'petrol',
+      quantity: '20',
+      odometerKm: '120500',
+    });
+
+    await user.type(screen.getByLabelText('Сплачено всього, ₴'), '0');
+    await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
+    expect(
+      await screen.findByText(
+        'Введіть сплачену суму. Якщо все оплатили бонусами, позначте «оплачено бонусами».',
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Частково або повністю оплачено бонусами' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
+    expect(
+      await screen.findByText('Введіть, скільки оплатили бонусами, або зніміть позначку.'),
+    ).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('offers bonuses only for fuel', async () => {
+    await renderForm({ vehicleId: 'car-1', categoryKey: 'repair' });
+
+    expect(screen.queryByRole('checkbox', { name: /бонусами/ })).not.toBeInTheDocument();
   });
 
   it('marks every missing required field and passes axe', async () => {
