@@ -28,6 +28,7 @@ You are a professional full-stack developer (React + PostgreSQL/Supabase). Write
 - **Forms:** React Hook Form + Zod; the Zod schema is the single source of validation rules.
 - **Routing:** React Router with hash routing (GitHub Pages); see [routing.md](routing.md).
 - **Icons:** Lucide, import only the icons you use.
+- **Money:** a sum has two forms only. For storing and calculating, an integer in minor units (1/100 of the currency unit) next to a `currency` code; all maths uses this form. For display, a string made only by `formatMoney(amountMinor, currency, language)`, never stored or calculated with. Typed money becomes minor units only through `parseMoney()`. Names end in `Minor` in JavaScript (`amountMinor`) and `_minor` in Postgres (`amount_minor`); never a currency-specific word (no `kop`, `cents`, `hryvnia`). Never hardcode a currency sign or name: `currencySymbol(currency, language)` gives it from the code (see [i18n.md](i18n.md)).
 
 ## Comments
 

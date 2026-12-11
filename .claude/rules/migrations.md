@@ -57,7 +57,7 @@ If the hand-made change was a mistake, write a migration that undoes it instead,
 
 - Table and column names in `snake_case`, tables plural (`expenses`, `vehicles`).
 - Primary keys are `uuid` (`gen_random_uuid()`), so the phone can create IDs for offline entries.
-- Money: `bigint` amount in kopiyky + `currency char(3) default 'UAH'`.
+- Money: `bigint` amount in minor units + `currency char(3)`, named `<what>_minor` (e.g. `amount_minor`); never a currency-specific word in a name.
 - Dates: `date`; timestamps: `timestamptz` (UTC).
 - Audit columns: `created_at`, `created_by`, `updated_at`, `updated_by`; soft delete with `deleted_at`.
 - Enum-like values (categories, fuel types) stored as text keys, shown via the locale files.

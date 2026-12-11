@@ -62,14 +62,14 @@ tests/integration/    integration tests against local Supabase
 
 ## Data rules
 
-- Money is stored as integer kopiyky plus a currency code (`UAH`); shown with `Intl.NumberFormat` in the current language.
+- Money is stored as integer minor units plus a currency code (`UAH` for now), named `*_minor` in Postgres and `*Minor` in JavaScript; no currency-specific word in any name. Typed money becomes minor units only through `parseMoney()`, and is shown only through `formatMoney()`. A currency sign is never written by hand: it comes from the currency code (`currencySymbol()`).
 - Dates are `DATE`, timestamps are UTC `timestamptz`; display goes through `Intl` in the current language, date maths through date-fns.
 - Distance in km only.
 - Number inputs accept both `45,67` and `45.67`.
 - Records keep `created_by`, `updated_by` and timestamps; delete means soft delete. Members are deactivated, never deleted.
 - Wrong data blocks saving, with a message that says why: an odometer lower than the car's previous record or higher than its next one (by date), a future date, a missing total or (for fuel) quantity. Unusual but possible values ask to confirm, e.g. a jump over 2,000 km since the previous record. An odometer reading or a fuel quantity can be marked approximate (shown with ≈); an out-of-order odometer then asks to confirm instead of blocking when either of the two readings is approximate.
 - The total paid is the truth. Fuel is entered as total + quantity; the pump price per unit is optional and never compared with them (discounts are almost always applied). The app shows what was really paid per unit (total ÷ quantity).
-- Fuel may be paid partly or fully with gas station bonuses (`bonus_kop`, fuel only): the total is then the money paid (may be 0) and the bonuses are stored apart. Totals count money only and show bonuses on their own line; the price per unit counts money + bonuses.
+- Fuel may be paid partly or fully with gas station bonuses (`bonus_minor`, fuel only): the total is then the money paid (may be 0) and the bonuses are stored apart. Totals count money only and show bonuses on their own line; the price per unit counts money + bonuses.
 - An expense that cost nothing (e.g. a warranty service) is marked free (`is_free`): 0 money, no bonuses, shown as "Free". Otherwise 0 money is refused (except fuel paid fully with bonuses).
 
 ## Photos and privacy
