@@ -94,7 +94,7 @@ describe('invite functions', () => {
 
       const { data: familyId, error } = await client.rpc('accept_invite', {
         p_token: token,
-        p_display_name: '  Newcomer ',
+        p_display_name: '  member-n ',
       });
 
       expect(error).toBeNull();
