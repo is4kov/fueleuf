@@ -1,4 +1,7 @@
 {
+  "app": {
+    "description": "Family car expense log"
+  },
   "actions": {
     "goHome": "Go to home",
     "signOut": "Sign out",

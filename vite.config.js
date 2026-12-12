@@ -1,6 +1,11 @@
+import { readFileSync } from 'node:fs';
+
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { configDefaults, defineConfig } from 'vitest/config';
+
+import { APP_NAME } from './src/constants/app.js';
+import { DEFAULT_LANGUAGE } from './src/constants/i18n.js';
 
 /** GitHub Pages serves the app from https://<owner>.github.io/fueleuf/ */
 const BASE_PATH = '/fueleuf/';
@@ -8,6 +13,11 @@ const BASE_PATH = '/fueleuf/';
 /** Theme colours of the default light theme (src/styles/tokens.css): primary and background. */
 const THEME_COLOR = '#1d4ed8';
 const BACKGROUND_COLOR = '#f6f7f9';
+
+/** Install texts come from the default language's locale file, like every other UI text. */
+const defaultCommon = JSON.parse(
+  readFileSync(new URL(`./src/locales/${DEFAULT_LANGUAGE}/common.json`, import.meta.url), 'utf8'),
+);
 
 export default defineConfig({
   base: BASE_PATH,
@@ -19,10 +29,10 @@ export default defineConfig({
       // Icons (favicon, apple-touch, 192/512, maskable) are generated from public/favicon.svg on build (pwa-assets.config.js).
       pwaAssets: { config: true },
       manifest: {
-        name: 'FueLeuf',
-        short_name: 'FueLeuf',
-        description: 'Сімейний журнал витрат на авто',
-        lang: 'uk-UA',
+        name: APP_NAME,
+        short_name: APP_NAME,
+        description: defaultCommon.app.description,
+        lang: DEFAULT_LANGUAGE,
         start_url: BASE_PATH,
         scope: BASE_PATH,
         display: 'standalone',
