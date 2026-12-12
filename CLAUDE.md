@@ -20,7 +20,7 @@ FueLeuf is a PWA where a family logs car expenses (fuel, repairs, other) with da
 | [code-style.md](.claude/rules/code-style.md) | Role, SOLID/DRY/YAGNI, conventions, JSDoc comments, constants | `src/**` |
 | [styling.md](.claude/rules/styling.md) | Pure CSS, CSS Modules, design tokens | `src/**/*.css` |
 | [a11y.md](.claude/rules/a11y.md) | WCAG 2.1 AA: semantics, labels, keyboard, focus, contrast, touch targets | `src/**/*.jsx`, `src/**/*.css` |
-| [i18n.md](.claude/rules/i18n.md) | No hardcoded text, locale files and keys, language switching, `Intl` formatting | `src/**/*.{js,jsx,json}` |
+| [i18n.md](.claude/rules/i18n.md) | All UI text only in the locale files (never in code, tests or comments), keys, language switching, `Intl` formatting | `src/**/*.{js,jsx,json}`, `tests/**` |
 | [routing.md](.claude/rules/routing.md) | Hash router, URL conventions, layouts and guards, page titles and focus | `src/app/**`, routes, pages |
 | [testing.md](.claude/rules/testing.md) | Unit, component and integration tests | `src/**`, `tests/**`, `supabase/**` |
 | [migrations.md](.claude/rules/migrations.md) | SQL migrations, RLS, DB conventions | `supabase/**` |
@@ -53,12 +53,16 @@ src/
   constants/          app, routes, i18n, storage keys, limits
   locales/<lng>/      translations per language and namespace
   styles/             tokens.css (design tokens), global.css
-  test/               test setup and helpers (axe)
+  test/               test setup and helpers (axe, tt() for translated text)
 docs/ROUTES.md        page map
 docs/DATABASE.md      schema overview: tables, relations, access rules
 supabase/             CLI config (config.jsonc) and SQL migrations
 tests/integration/    integration tests against local Supabase
 ```
+
+## Hard rule: UI text only in the locale files
+
+All UI content, in any language, lives only in `src/locales`. Code, tests, comments and config never hold it: code uses `t(key)`, tests use `tt(key)` and the app formatters, fixtures use neutral values (`car-a`). `npm run lint` fails on Cyrillic outside `src/locales` and on literal wording in tests. Details in [i18n.md](.claude/rules/i18n.md) and [testing.md](.claude/rules/testing.md).
 
 ## Data rules
 

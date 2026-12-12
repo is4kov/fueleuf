@@ -11,7 +11,10 @@ paths:
 - Integration tests: Vitest against local Supabase (Docker) for DB, RLS and auth, in `tests/integration/` (`npm run test:integration`, config `vitest.integration.config.js`). They get a client from `tests/integration/supabaseClient.js`; the URL and keys come from `supabase status`, never from `.env`. RLS tests build made-up families with `createFamily()` from `tests/integration/fixtures.js` (set up with the local secret key, then checked as signed-in users) and test both allowed and denied access. `npm test` skips them; the `Integration` CI job runs them.
 - Business logic (consumption, validation) aims for 80% coverage.
 - Bug fixes come with a test that fails before the fix.
-- Tests use made-up data only (public repo).
+- Tests use made-up data only (public repo): neutral values such as `car-a`, `member-a`, `family-a`, `note-a`, never real data and never words of a UI language.
 - Component tests include an axe check: `expect(await getA11yViolations(container)).toEqual([])` from `src/test/axe.js`.
-- Tests run in Ukrainian with every namespace loaded (`src/test/setup.js`), so assert on the Ukrainian text.
+- **No UI text in tests, in any language.** UI text lives only in `src/locales` (see [i18n.md](i18n.md)). Tests find and check it through its translation key with `tt('namespace:key', options)` from `src/test/i18n.js`, e.g. `getByLabelText(tt('expenses:form.amount', { currency: SIGN }))`. `tt()` throws on a missing key; pass `{ lng: 'en-US' }` for another language. `ttPattern(key)` matches a message whatever its values are (for "is not shown" checks).
+- Numbers, money, distances and dates in expectations come from the app's formatters (`formatMoney`, `formatKm`, `formatDate`, `formatDateTime`), wrapped in `shown()` when compared with page text; never typed by hand.
+- Tests run in the default language with every namespace of every language loaded (`src/test/setup.js`).
+- Lint enforces this: `npm run lint` fails on Cyrillic anywhere outside `src/locales` (`scripts/check-no-ui-text.js`) and on literal wording in test queries, text matchers and JSX (ESLint). Test names (`it('…')`) stay in English: that is the language of the code, not UI text.
 - Component tests query by role and label (`getByRole`, `getByLabelText`), the way a user and a screen reader find things.
