@@ -5,8 +5,8 @@ import { useLanguage } from '../../lib/i18n/useLanguage.js';
 import styles from './LanguageSelect.module.css';
 
 /**
- * Option text for a locale: its region code, then the language's name in that language itself,
- * e.g. "UA · українська", "US · English". The region makes Ukrainian unmistakable (never "UK"),
+ * Option text for a locale: its region code, then the language's name in that language itself
+ * (from `Intl.DisplayNames`), e.g. `UA · <name>`. The region makes Ukrainian unmistakable (never "UK"),
  * and the native name lets people find their language whatever language is active.
  * @param {string} locale - supported locale, e.g. `uk-UA`
  * @returns {string} the option text

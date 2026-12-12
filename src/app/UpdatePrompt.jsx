@@ -5,7 +5,7 @@ import { scheduleUpdateChecks } from '../lib/pwa/scheduleUpdateChecks.js';
 import styles from './UpdatePrompt.module.css';
 
 /**
- * "New version available" prompt. Registers the service worker and, when a new version
+ * New version prompt (`common:update`). Registers the service worker and, when a new version
  * is waiting, asks before reloading so nobody loses a half-filled form.
  * The message sits in a polite live region, so screen readers announce it.
  * @returns {JSX.Element} the live region, with the prompt when an update is waiting

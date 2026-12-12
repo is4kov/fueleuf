@@ -16,7 +16,7 @@ const COPY_STATUS = Object.freeze({ IDLE: 'idle', COPIED: 'copied', FAILED: 'cop
 /**
  * Banner for links opened inside a messenger's built-in browser (Telegram, Viber, Instagram...),
  * where the app cannot be installed. It asks to open the page in Safari or Chrome, with a direct
- * "Open in..." link where the phone supports one and a "Copy link" fallback.
+ * open-in-browser link where the phone supports one, and a copy-link fallback.
  * Renders nothing in a regular browser or in the installed app.
  * @returns {JSX.Element | null} the banner, or null
  */

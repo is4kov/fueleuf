@@ -22,7 +22,7 @@ const TABS = Object.freeze([
 
 /**
  * Layout of the signed-in app: a header with the family name, a confirmation left by the previous
- * page (e.g. "Expense saved."), the page, and bottom tabs.
+ * page (e.g. `expenses:notices.saved`), the page, and bottom tabs.
  * @returns {JSX.Element} the app shell
  */
 export default function AppLayout() {

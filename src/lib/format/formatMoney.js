@@ -22,7 +22,7 @@ export function formatMoney(minorUnits, currency, language) {
 }
 
 /**
- * The currency's symbol as `formatMoney()` shows it, for labels such as "Total paid, $".
+ * The currency's symbol as `formatMoney()` shows it, for labels that name the currency (`{{currency}}`).
  * @param {string} currency - ISO 4217 code, e.g. `USD`
  * @param {string} language - locale, e.g. `en-US`
  * @returns {string} the symbol, e.g. "$"

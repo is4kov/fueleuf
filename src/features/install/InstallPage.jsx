@@ -15,7 +15,7 @@ const GUIDES_BY_PLATFORM = Object.freeze({
 });
 
 /**
- * "Add to Home Screen" guide. Shows the steps for the phone it is opened on (both on a computer),
+ * Add-to-home-screen guide. Shows the steps for the phone it is opened on (both on a computer),
  * or a short note when the app already runs installed.
  * @returns {JSX.Element} the install page
  */

@@ -8,7 +8,7 @@ import FormField from './FormField.jsx';
  * @param {string} [props.hint] - help text under the label (translated)
  * @param {string} [props.error] - error text (translated); marks the list invalid
  * @param {Array<{ value: string, label: string }>} props.options - choices, in order (translated)
- * @param {string} [props.placeholder] - first, empty choice, e.g. "Choose…" (translated)
+ * @param {string} [props.placeholder] - first, empty choice, e.g. `expenses:form.choose` (translated)
  * @param {import('react').Ref<HTMLSelectElement>} [props.ref] - select ref (from `register`)
  * @returns {JSX.Element} the field
  */

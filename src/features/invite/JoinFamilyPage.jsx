@@ -81,7 +81,7 @@ function Notice({ text }) {
 }
 
 /**
- * The person's name and the "Join" button. On success the membership is reloaded and the app opens.
+ * The person's name and the join button. On success the membership is reloaded and the app opens.
  * @param {{ token: string, familyName: string }} props - the link's token and family
  * @returns {JSX.Element} the form
  */

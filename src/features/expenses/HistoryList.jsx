@@ -7,7 +7,7 @@ import ExpenseItem from './ExpenseItem.jsx';
 import styles from './ExpensesPage.module.css';
 
 /**
- * The entries of the period, newest first, a page at a time with "Show more". The button stays
+ * The entries of the period, newest first, a page at a time with a show-more button. The button stays
  * focusable while the next page loads (`aria-disabled`), and focus then moves to the first new
  * entry, so keyboard and screen reader users do not lose their place when the button goes away.
  * @param {object} props

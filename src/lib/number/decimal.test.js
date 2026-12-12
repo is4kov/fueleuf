@@ -22,7 +22,7 @@ describe('parseDecimal', () => {
     expect(parseDecimal('   ')).toBeNull();
   });
 
-  it.each(['abc', '-5', '1,2,3', '1.2.3', '1e3', '12,345', '.', '1,5 л'])('rejects %j', (text) => {
+  it.each(['abc', '-5', '1,2,3', '1.2.3', '1e3', '12,345', '.', '1,5 xy'])('rejects %j', (text) => {
     expect(parseDecimal(text)).toBeNaN();
   });
 

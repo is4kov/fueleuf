@@ -12,7 +12,7 @@ import styles from './CarsPage.module.css';
 /**
  * The newest expense of each category of a car (date, odometer, amount and bonuses, if used), in
  * the category order.
- * Display only: the full history is on the Expenses tab. An active car also gets "Add expense".
+ * Display only: the full history is on the Expenses tab. An active car also gets an add-expense link.
  * @param {object} props
  * @param {string} props.familyId - the family
  * @param {import('../../lib/vehicles/vehicleApi.js').Vehicle} props.vehicle - the car
