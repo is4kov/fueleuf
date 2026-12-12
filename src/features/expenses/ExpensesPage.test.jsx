@@ -17,6 +17,7 @@ import { fetchFuelTypes, fetchVehicles } from '../../lib/vehicles/vehicleApi.js'
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
 import { shown, tt, ttPattern } from '../../test/i18n.js';
+import { DEFAULT_CURRENCY } from '../../constants/expenses.js';
 
 vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
@@ -49,7 +50,7 @@ const totalsRow = (vehicleId, year, categoryKey, amountMinor, entryCount = 1, bo
   vehicleId,
   year,
   categoryKey,
-  currency: 'UAH',
+  currency: DEFAULT_CURRENCY,
   amountMinor,
   bonusMinor,
   entryCount,
@@ -62,7 +63,7 @@ const expense = (id, overrides = {}) => ({
   amountMinor: 350_000,
   bonusMinor: null,
   isFree: false,
-  currency: 'UAH',
+  currency: DEFAULT_CURRENCY,
   odometerKm: 120_500,
   odometerIsApprox: false,
   fuelType: null,
@@ -95,7 +96,7 @@ async function renderAt(path = '/expenses') {
 
 const lng = DEFAULT_LANGUAGE;
 /** An amount in the default currency, as the app shows it. */
-const money = (amountMinor) => shown(formatMoney(amountMinor, 'UAH', lng));
+const money = (amountMinor) => shown(formatMoney(amountMinor, DEFAULT_CURRENCY, lng));
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });

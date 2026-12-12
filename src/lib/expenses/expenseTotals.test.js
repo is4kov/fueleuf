@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { summarizeTotals } from './expenseTotals.js';
+import { DEFAULT_CURRENCY } from '../../constants/expenses.js';
 
 const vehicles = [
   { id: 'sold', name: 'car-d', isArchived: true },
@@ -12,7 +13,7 @@ const row = (vehicleId, year, categoryKey, amountMinor, entryCount = 1, bonusMin
   vehicleId,
   year,
   categoryKey,
-  currency: 'UAH',
+  currency: DEFAULT_CURRENCY,
   amountMinor,
   bonusMinor,
   entryCount,
@@ -31,7 +32,7 @@ describe('summarizeTotals', () => {
     expect(summarizeTotals(rows, vehicles, categories)).toEqual([
       {
         vehicle: vehicles[1],
-        currency: 'UAH',
+        currency: DEFAULT_CURRENCY,
         amountMinor: 780_050,
         bonusMinor: 30_000,
         entryCount: 5,
@@ -47,7 +48,7 @@ describe('summarizeTotals', () => {
       },
       {
         vehicle: vehicles[0],
-        currency: 'UAH',
+        currency: DEFAULT_CURRENCY,
         amountMinor: 70_000,
         bonusMinor: 0,
         entryCount: 1,

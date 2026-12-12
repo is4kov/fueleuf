@@ -4,11 +4,12 @@ import { formatDate } from './formatDate.js';
 
 describe('formatDate', () => {
   it('formats the calendar day with Intl in the given language', () => {
-    expect(formatDate('2026-12-05', 'en-US')).toBe('Dec 5, 2026');
-    expect(formatDate('2026-12-05', 'uk-UA')).toBe(
-      new Intl.DateTimeFormat('uk-UA', { dateStyle: 'medium', timeZone: 'UTC' }).format(
-        new Date(Date.UTC(2026, 11, 5)),
-      ),
-    );
+    for (const language of ['uk-UA', 'en-US']) {
+      expect(formatDate('2026-12-05', language)).toBe(
+        new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+          new Date(Date.UTC(2026, 11, 5)),
+        ),
+      );
+    }
   });
 });

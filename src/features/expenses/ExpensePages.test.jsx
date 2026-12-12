@@ -19,6 +19,7 @@ import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
 import { SIGN } from '../../test/money.js';
 import { tt } from '../../test/i18n.js';
+import { DEFAULT_CURRENCY } from '../../constants/expenses.js';
 
 vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
@@ -63,7 +64,7 @@ const REPAIR = {
   categoryKey: 'repair',
   expenseDate: '2026-12-05',
   amountMinor: 350_000,
-  currency: 'UAH',
+  currency: DEFAULT_CURRENCY,
   odometerKm: 120_500,
   fuelType: null,
   quantity: null,

@@ -19,6 +19,7 @@ import {
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
 import { shown, tt } from '../../test/i18n.js';
+import { DEFAULT_CURRENCY } from '../../constants/expenses.js';
 
 vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
@@ -162,7 +163,7 @@ describe('CarPage', () => {
         amountMinor: 0,
         bonusMinor: null,
         isFree: true,
-        currency: 'UAH',
+        currency: DEFAULT_CURRENCY,
       },
       {
         id: 'expense-1',
@@ -172,7 +173,7 @@ describe('CarPage', () => {
         odometerIsApprox: true,
         amountMinor: 200_050,
         bonusMinor: 30_000,
-        currency: 'UAH',
+        currency: DEFAULT_CURRENCY,
       },
     ]);
     const { container } = await renderAt('/cars/car-1', { role: 'member' });
@@ -186,8 +187,10 @@ describe('CarPage', () => {
         tt('common:expenseCategories.fuel'),
         formatDate('2026-12-05', lng),
         tt('common:approx', { value: formatKm(120_500, lng) }),
-        formatMoney(200_050, 'UAH', lng),
-        tt('expenses:history.item.bonusLine', { amount: formatMoney(30_000, 'UAH', lng) }),
+        formatMoney(200_050, DEFAULT_CURRENCY, lng),
+        tt('expenses:history.item.bonusLine', {
+          amount: formatMoney(30_000, DEFAULT_CURRENCY, lng),
+        }),
       ]
         .map(shown)
         .join(''),

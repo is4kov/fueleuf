@@ -12,6 +12,7 @@ import {
   fetchOdometerNeighbors,
   updateExpense,
 } from './expenseApi.js';
+import { DEFAULT_CURRENCY } from '../../constants/expenses.js';
 
 /** A chainable stand-in for a supabase-js query; awaiting it gives the next of `results`. */
 function mockQueries(...results) {
@@ -96,7 +97,7 @@ describe('fetchExpense', () => {
     const [query] = mockQueries({
       data: {
         id: 'expense-1',
-        currency: 'UAH',
+        currency: DEFAULT_CURRENCY,
         ...row,
         quantity: '45.50',
         driver: { display_name: 'member-a', is_active: false },
@@ -106,7 +107,7 @@ describe('fetchExpense', () => {
 
     await expect(fetchExpense('expense-1')).resolves.toEqual({
       id: 'expense-1',
-      currency: 'UAH',
+      currency: DEFAULT_CURRENCY,
       ...values,
       driverName: 'member-a',
       isDriverActive: false,
@@ -212,7 +213,7 @@ describe('fetchLatestExpenses', () => {
           amount_minor: 200_050,
           bonus_minor: 30_000,
           is_free: false,
-          currency: 'UAH',
+          currency: DEFAULT_CURRENCY,
         },
       ],
       error: null,
@@ -227,7 +228,7 @@ describe('fetchLatestExpenses', () => {
         amountMinor: 200_050,
         bonusMinor: 30_000,
         isFree: false,
-        currency: 'UAH',
+        currency: DEFAULT_CURRENCY,
       },
     ]);
     expect(supabase.rpc).toHaveBeenCalledWith('latest_expenses_by_category', {
@@ -245,7 +246,7 @@ describe('fetchExpenseHistory', () => {
   };
   const saved = (id) => ({
     id,
-    currency: 'UAH',
+    currency: DEFAULT_CURRENCY,
     ...row,
     ...audit,
     driver: { display_name: 'member-a', is_active: true },
@@ -263,7 +264,7 @@ describe('fetchExpenseHistory', () => {
       expenses: [
         {
           id: 'e-1',
-          currency: 'UAH',
+          currency: DEFAULT_CURRENCY,
           ...values,
           driverName: 'member-a',
           isDriverActive: true,
@@ -306,7 +307,7 @@ describe('fetchExpenseTotals', () => {
           vehicle_id: 'car-1',
           year: 2026,
           category_key: 'fuel',
-          currency: 'UAH',
+          currency: DEFAULT_CURRENCY,
           amount_minor: 150_000,
           bonus_minor: 25_000,
           entry_count: 3,
@@ -322,7 +323,7 @@ describe('fetchExpenseTotals', () => {
         vehicleId: 'car-1',
         year: 2026,
         categoryKey: 'fuel',
-        currency: 'UAH',
+        currency: DEFAULT_CURRENCY,
         amountMinor: 150_000,
         bonusMinor: 25_000,
         entryCount: 3,

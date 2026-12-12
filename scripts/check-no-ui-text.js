@@ -12,6 +12,8 @@ const CHECKED = [
   /^tests\//,
   /^scripts\//,
   /^supabase\/(migrations|functions)\//,
+  /^supabase\/seed\.sql$/,
+  /^public\//,
   /^\.github\//,
   /^[^/]+\.(js|mjs|cjs|html)$/,
 ];

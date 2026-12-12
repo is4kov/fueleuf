@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createFamily, must, PG, removeFamilies } from './fixtures.js';
 import { createPublicClient } from './supabaseClient.js';
+import { DEFAULT_CURRENCY } from '../../src/constants/expenses.js';
 
 describe('expenses RLS', () => {
   let a;
@@ -99,7 +100,7 @@ describe('expenses RLS', () => {
     expect(error).toBeNull();
     expect(data).toEqual({
       id,
-      currency: 'UAH',
+      currency: DEFAULT_CURRENCY,
       created_by: a.userIds.member,
       updated_by: a.userIds.member,
       driver_member_id: a.members.admin,

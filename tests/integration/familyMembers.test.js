@@ -98,7 +98,7 @@ describe('family_members RLS', () => {
   it('a member cannot change other members', async () => {
     const { data, error } = await b.as.member
       .from('family_members')
-      .update({ display_name: 'family-x' })
+      .update({ display_name: 'member-x' })
       .eq('id', b.members.admin)
       .select();
 

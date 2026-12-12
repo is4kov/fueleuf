@@ -13,6 +13,7 @@ import ExpenseForm from './ExpenseForm.jsx';
 import { EMPTY_EXPENSE_VALUES } from './expenseSchema.js';
 import { SIGN } from '../../test/money.js';
 import { tt, ttPattern } from '../../test/i18n.js';
+import { DEFAULT_CURRENCY } from '../../constants/expenses.js';
 
 vi.mock('../../lib/expenses/expenseApi.js', () => ({ fetchOdometerNeighbors: vi.fn() }));
 
@@ -71,7 +72,7 @@ async function renderForm(values = {}) {
 
 const lng = DEFAULT_LANGUAGE;
 const km = (value) => formatKm(value, lng);
-const money = (amountMinor) => formatMoney(amountMinor, 'UAH', lng);
+const money = (amountMinor) => formatMoney(amountMinor, DEFAULT_CURRENCY, lng);
 const date = (isoDate) => formatDate(isoDate, lng);
 const approx = (value) => tt('common:approx', { value });
 const liter = () => tt('common:fuelUnits.l');

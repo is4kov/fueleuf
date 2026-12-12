@@ -24,13 +24,13 @@ describe('carSchema', () => {
   it('trims text, capitalizes the plate and reads numbers with spaces', () => {
     const parsed = carSchema.parse({
       ...valid,
-      name: '  Car ',
+      name: '  car-a ',
       plate: ' aa 0000 aa ',
       year: ' 2015 ',
       initialOdometerKm: '120 000',
     });
     expect(parsed).toMatchObject({
-      name: 'Car',
+      name: 'car-a',
       plate: 'AA 0000 AA',
       year: 2015,
       initialOdometerKm: 120000,
@@ -71,9 +71,9 @@ describe('toCarFormValues', () => {
     expect(
       toCarFormValues({
         id: 'car-1',
-        name: 'Car',
+        name: 'car-a',
         make: null,
-        model: 'Model',
+        model: 'model-a',
         year: null,
         plate: null,
         initialOdometerKm: 500,
@@ -81,9 +81,9 @@ describe('toCarFormValues', () => {
         fuelTypes: ['diesel'],
       }),
     ).toEqual({
-      name: 'Car',
+      name: 'car-a',
       make: '',
-      model: 'Model',
+      model: 'model-a',
       year: '',
       plate: '',
       initialOdometerKm: '500',
