@@ -112,7 +112,7 @@ describe('expenses RLS', () => {
       vehicle_id: a.vehicle.id,
       category_key: 'repair',
       amount_minor: 350_000,
-      description: 'Brake pads',
+      description: 'note-a',
       driver_member_id: a.members.member,
     });
 

@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { summarizeTotals } from './expenseTotals.js';
 
 const vehicles = [
-  { id: 'sold', name: 'Old car', isArchived: true },
-  { id: 'golf', name: 'Golf', isArchived: false },
-  { id: 'idle', name: 'Idle car', isArchived: false },
+  { id: 'sold', name: 'car-d', isArchived: true },
+  { id: 'golf', name: 'car-g', isArchived: false },
+  { id: 'idle', name: 'car-f', isArchived: false },
 ];
 const categories = ['fuel', 'repair', 'wash'];
 const row = (vehicleId, year, categoryKey, amountMinor, entryCount = 1, bonusMinor = 0) => ({

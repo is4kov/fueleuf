@@ -7,6 +7,7 @@ import { fetchMembership } from '../../lib/family/familyApi.js';
 import { acceptInvite, fetchInvite } from '../../lib/family/inviteApi.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
+import { tt } from '../../test/i18n.js';
 
 vi.mock('../../lib/family/familyApi.js', () => ({ fetchMembership: vi.fn() }));
 vi.mock('../../lib/family/inviteApi.js', () => ({ fetchInvite: vi.fn(), acceptInvite: vi.fn() }));
@@ -15,9 +16,9 @@ vi.mock('../../lib/auth/authApi.js', () => ({ signOut: vi.fn() }));
 const SESSION = { user: { id: 'user-2', email: 'relative@example.com' } };
 const MEMBERSHIP = {
   id: 'member-2',
-  displayName: 'Sam',
+  displayName: 'member-b',
   role: 'member',
-  family: { id: 'family-1', name: 'Test family' },
+  family: { id: 'family-1', name: 'family-a' },
 };
 
 /**
@@ -30,16 +31,14 @@ const renderJoin = ({ session = SESSION } = {}) =>
 describe('JoinFamilyPage', () => {
   beforeEach(() => {
     fetchMembership.mockResolvedValue(null);
-    fetchInvite.mockResolvedValue({ familyName: 'Test family', status: 'valid' });
+    fetchInvite.mockResolvedValue({ familyName: 'family-a', status: 'valid' });
     acceptInvite.mockResolvedValue('family-1');
   });
 
   it('a signed-out person signs in first, with a hint, and comes back to the link', async () => {
     const { router } = renderJoin({ session: null });
 
-    expect(
-      await screen.findByText("Щоб приєднатися до сім'ї за запрошенням, спершу увійдіть."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(tt('auth:inviteHint'))).toBeInTheDocument();
     expect(router.state.location.state).toEqual({ from: '/invite/tok_123' });
   });
 
@@ -48,49 +47,45 @@ describe('JoinFamilyPage', () => {
     const { router } = renderJoin();
 
     expect(
-      await screen.findByText(
-        "Вас запрошують у сім'ю «Test family». Введіть своє ім'я, щоб приєднатися.",
-      ),
+      await screen.findByText(tt('invite:lead', { familyName: 'family-a' })),
     ).toBeInTheDocument();
     expect(fetchInvite).toHaveBeenCalledWith('tok_123');
-    await user.type(screen.getByLabelText("Ваше ім'я"), '  Sam ');
+    await user.type(screen.getByLabelText(tt('invite:form.displayName')), '  member-b ');
     fetchMembership.mockResolvedValue(MEMBERSHIP);
-    await user.click(screen.getByRole('button', { name: 'Приєднатися' }));
+    await user.click(screen.getByRole('button', { name: tt('invite:form.submit') }));
 
-    expect(acceptInvite).toHaveBeenCalledWith({ token: 'tok_123', displayName: 'Sam' });
+    expect(acceptInvite).toHaveBeenCalledWith({ token: 'tok_123', displayName: 'member-b' });
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
-    expect(await screen.findByText('Test family')).toBeInTheDocument();
+    expect(await screen.findByText('family-a')).toBeInTheDocument();
   });
 
   it('asks for a name before joining', async () => {
     const user = userEvent.setup();
     renderJoin();
 
-    await user.click(await screen.findByRole('button', { name: 'Приєднатися' }));
+    await user.click(await screen.findByRole('button', { name: tt('invite:form.submit') }));
 
-    expect(screen.getByLabelText("Ваше ім'я")).toHaveAccessibleDescription(
-      "Так вас бачитимуть інші в сім'ї. Введіть ім'я.",
+    expect(screen.getByLabelText(tt('invite:form.displayName'))).toHaveAccessibleDescription(
+      `${tt('invite:form.displayNameHint')} ${tt('invite:form.displayNameRequired')}`,
     );
     expect(acceptInvite).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['used', 'Цим посиланням уже скористалися.'],
-    ['revoked', 'Адміністратор скасував це посилання.'],
-    ['expired', 'Термін дії посилання минув.'],
-  ])('explains a %s link', async (status, text) => {
-    fetchInvite.mockResolvedValue({ familyName: 'Test family', status });
+  it.each(['used', 'revoked', 'expired'])('explains a %s link', async (status) => {
+    fetchInvite.mockResolvedValue({ familyName: 'family-a', status });
     renderJoin();
 
-    expect(await screen.findByText(new RegExp(text))).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Приєднатися' })).not.toBeInTheDocument();
+    expect(await screen.findByText(tt(`invite:unusable.${status}`))).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: tt('invite:form.submit') }),
+    ).not.toBeInTheDocument();
   });
 
   it('explains an unknown link', async () => {
     fetchInvite.mockResolvedValue(null);
     renderJoin();
 
-    expect(await screen.findByText(/Такого запрошення немає/)).toBeInTheDocument();
+    expect(await screen.findByText(tt('invite:unusable.notFound'))).toBeInTheDocument();
   });
 
   it('tells someone already in a family, without reading the link', async () => {
@@ -98,11 +93,9 @@ describe('JoinFamilyPage', () => {
     renderJoin();
 
     expect(
-      await screen.findByText(
-        /Ви вже в сім'ї «Test family». Поки що можна бути лише в одній сім'ї./,
-      ),
+      await screen.findByText(tt('invite:alreadyInFamily', { familyName: 'family-a' })),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'До застосунку' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: tt('invite:continue') })).toHaveAttribute('href', '/');
     expect(fetchInvite).not.toHaveBeenCalled();
   });
 
@@ -111,24 +104,24 @@ describe('JoinFamilyPage', () => {
     const user = userEvent.setup();
     renderJoin();
 
-    await user.type(await screen.findByLabelText("Ваше ім'я"), 'Sam');
-    await user.click(screen.getByRole('button', { name: 'Приєднатися' }));
+    await user.type(await screen.findByLabelText(tt('invite:form.displayName')), 'member-b');
+    await user.click(screen.getByRole('button', { name: tt('invite:form.submit') }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Це посилання-запрошення вже не діє.',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(tt('common:errors.inviteUnusable'));
   });
 
   it('shows the account, in case the link was opened with another email', async () => {
     renderJoin();
 
-    expect(await screen.findByText(/Ви увійшли як relative@example.com/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Вийти' })).toBeInTheDocument();
+    expect(
+      await screen.findByText(tt('invite:account', { email: SESSION.user.email })),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: tt('common:actions.signOut') })).toBeInTheDocument();
   });
 
   it('has no accessibility violations', async () => {
     const { container } = renderJoin();
-    await screen.findByRole('button', { name: 'Приєднатися' });
+    await screen.findByRole('button', { name: tt('invite:form.submit') });
     expect(await getA11yViolations(container)).toEqual([]);
   });
 });

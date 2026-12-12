@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SHARE_RESULT, shareLink } from './shareLink.js';
 
-const DATA = { url: 'https://example.com/#/invite/x', title: 'FueLeuf', text: 'Join' };
+const DATA = { url: 'https://example.com/#/invite/x', title: 'title-a', text: 'text-a' };
 
 /** Replaces `navigator.share` and the clipboard for one test. */
 function mockNavigator({ share, writeText = vi.fn().mockResolvedValue(undefined) }) {

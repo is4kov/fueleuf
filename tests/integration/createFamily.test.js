@@ -29,20 +29,20 @@ describe('create_family()', () => {
     const { userId, client } = await newUser('cf-new');
 
     const { data: familyId, error } = await client.rpc('create_family', {
-      p_family_name: '  Test family  ',
-      p_display_name: ' Driver ',
+      p_family_name: '  family-a  ',
+      p_display_name: ' member-a ',
     });
     expect(error).toBeNull();
     familyIds.push(familyId);
 
     const family = must(await client.from('families').select('name, created_by').single());
-    expect(family).toEqual({ name: 'Test family', created_by: userId });
+    expect(family).toEqual({ name: 'family-a', created_by: userId });
 
     const members = must(
       await client.from('family_members').select('user_id, display_name, role, is_active'),
     );
     expect(members).toEqual([
-      { user_id: userId, display_name: 'Driver', role: 'admin', is_active: true },
+      { user_id: userId, display_name: 'member-a', role: 'admin', is_active: true },
     ]);
   });
 
@@ -62,7 +62,7 @@ describe('create_family()', () => {
 
   it('refuses a member of an existing family', async () => {
     const { error } = await existing.as.member.rpc('create_family', {
-      p_family_name: 'Other',
+      p_family_name: 'family-o',
       p_display_name: 'X',
     });
 
@@ -72,7 +72,7 @@ describe('create_family()', () => {
   it('the database itself refuses a second active membership, for any writer', async () => {
     const { userId, client } = await newUser('cf-index');
     const { data: familyId } = await client.rpc('create_family', {
-      p_family_name: 'First',
+      p_family_name: 'family-f',
       p_display_name: 'X',
     });
     familyIds.push(familyId);
@@ -91,7 +91,7 @@ describe('create_family()', () => {
   it('two calls at once create one family', async () => {
     const { client } = await newUser('cf-race');
     const results = await Promise.all(
-      ['One', 'Two'].map((name) =>
+      ['name-1', 'name-2'].map((name) =>
         client.rpc('create_family', { p_family_name: name, p_display_name: 'X' }),
       ),
     );
@@ -104,8 +104,8 @@ describe('create_family()', () => {
 
   it('lets a deactivated member start a new family', async () => {
     const { data, error } = await existing.as.inactive.rpc('create_family', {
-      p_family_name: 'Fresh start',
-      p_display_name: 'Former',
+      p_family_name: 'family-n',
+      p_display_name: 'member-f',
     });
 
     expect(error).toBeNull();
@@ -117,10 +117,10 @@ describe('create_family()', () => {
 
     const blankFamily = await client.rpc('create_family', {
       p_family_name: '   ',
-      p_display_name: 'Driver',
+      p_display_name: 'member-a',
     });
     const blankName = await client.rpc('create_family', {
-      p_family_name: 'Family',
+      p_family_name: 'family-b',
       p_display_name: '',
     });
 
@@ -131,8 +131,8 @@ describe('create_family()', () => {
 
   it('is not callable signed out', async () => {
     const { error } = await createPublicClient().rpc('create_family', {
-      p_family_name: 'Family',
-      p_display_name: 'Driver',
+      p_family_name: 'family-b',
+      p_display_name: 'member-a',
     });
 
     expect(error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);

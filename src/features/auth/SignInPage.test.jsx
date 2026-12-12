@@ -2,10 +2,13 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { APP_NAME } from '../../constants/app.js';
+import { SIGN_IN_CODE_LENGTH, SIGN_IN_CODE_RESEND_SECONDS } from '../../constants/limits.js';
 import { sendSignInCode, verifySignInCode } from '../../lib/auth/authApi.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
 import SignInPage from './SignInPage.jsx';
+import { tt } from '../../test/i18n.js';
 
 vi.mock('../../lib/auth/authApi.js', () => ({
   sendSignInCode: vi.fn(),
@@ -22,17 +25,17 @@ const renderPage = (from) =>
   renderWithProviders({
     routes: [
       { path: '/sign-in', element: <SignInPage /> },
-      { path: '/', element: <p>home page</p> },
-      { path: '/settings', element: <p>settings page</p> },
+      { path: '/', element: <p>page-home</p> },
+      { path: '/settings', element: <p>page-settings</p> },
     ],
     path: { pathname: '/sign-in', state: from ? { from } : undefined },
   });
 
 /** Fills in the email and asks for a code. */
 async function requestCode(user) {
-  await user.type(screen.getByLabelText('Email'), ` ${EMAIL} `);
-  await user.click(screen.getByRole('button', { name: 'Отримати код' }));
-  return screen.findByLabelText('Код з листа');
+  await user.type(screen.getByLabelText(tt('auth:form.email')), ` ${EMAIL} `);
+  await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
+  return screen.findByLabelText(tt('auth:form.code'));
 }
 
 describe('SignInPage', () => {
@@ -45,14 +48,18 @@ describe('SignInPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Вхід у FueLeuf' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Отримати код' }));
-    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Введіть email.');
+    expect(
+      screen.getByRole('heading', { level: 1, name: tt('auth:heading', { appName: APP_NAME }) }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
+    expect(screen.getByLabelText(tt('auth:form.email'))).toHaveAccessibleDescription(
+      tt('auth:form.emailRequired'),
+    );
 
-    await user.type(screen.getByLabelText('Email'), 'not-an-email');
-    await user.click(screen.getByRole('button', { name: 'Отримати код' }));
-    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription(
-      'Схоже, в адресі помилка. Перевірте email.',
+    await user.type(screen.getByLabelText(tt('auth:form.email')), 'not-an-email');
+    await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
+    expect(screen.getByLabelText(tt('auth:form.email'))).toHaveAccessibleDescription(
+      tt('auth:errors.emailInvalid'),
     );
     expect(sendSignInCode).not.toHaveBeenCalled();
   });
@@ -64,7 +71,7 @@ describe('SignInPage', () => {
     const codeField = await requestCode(user);
 
     expect(sendSignInCode).toHaveBeenCalledWith(EMAIL);
-    expect(screen.getByRole('status')).toHaveTextContent(`Ми надіслали код на ${EMAIL}.`);
+    expect(screen.getByRole('status')).toHaveTextContent(tt('auth:code.sent', { email: EMAIL }));
     expect(codeField).toHaveFocus();
     expect(codeField).toHaveAttribute('autocomplete', 'one-time-code');
     expect(codeField).toHaveAttribute('inputmode', 'numeric');
@@ -75,11 +82,11 @@ describe('SignInPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.type(screen.getByLabelText('Email'), EMAIL);
-    await user.click(screen.getByRole('button', { name: 'Отримати код' }));
+    await user.type(screen.getByLabelText(tt('auth:form.email')), EMAIL);
+    await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Забагато листів');
-    expect(screen.queryByLabelText('Код з листа')).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(tt('auth:errors.tooManyEmails'));
+    expect(screen.queryByLabelText(tt('auth:form.code'))).not.toBeInTheDocument();
   });
 
   it('signs in as soon as a pasted code has six digits, then returns to the page that asked', async () => {
@@ -91,7 +98,7 @@ describe('SignInPage', () => {
 
     await waitFor(() => expect(verifySignInCode).toHaveBeenCalledWith(EMAIL, '123456'));
     expect(verifySignInCode).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText('settings page')).toBeInTheDocument();
+    expect(await screen.findByText('page-settings')).toBeInTheDocument();
   });
 
   it('goes home after sign-in when no page asked for it', async () => {
@@ -101,7 +108,7 @@ describe('SignInPage', () => {
 
     await user.keyboard('654321');
 
-    expect(await screen.findByText('home page')).toBeInTheDocument();
+    expect(await screen.findByText('page-home')).toBeInTheDocument();
   });
 
   it('a wrong code shows an error and clears the field for another try', async () => {
@@ -112,7 +119,7 @@ describe('SignInPage', () => {
 
     await user.keyboard('000000');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Код неправильний або вже не діє.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(tt('auth:errors.codeInvalid'));
     expect(codeField).toHaveValue('');
     expect(codeField).toHaveFocus();
   });
@@ -123,9 +130,11 @@ describe('SignInPage', () => {
     const codeField = await requestCode(user);
 
     await user.keyboard('123');
-    await user.click(screen.getByRole('button', { name: 'Увійти' }));
+    await user.click(screen.getByRole('button', { name: tt('auth:code.submit') }));
 
-    expect(codeField).toHaveAccessibleDescription('6 цифр Код має містити 6 цифр.');
+    expect(codeField).toHaveAccessibleDescription(
+      `${tt('auth:form.codeHint', { count: SIGN_IN_CODE_LENGTH })} ${tt('auth:form.codeLength', { count: SIGN_IN_CODE_LENGTH })}`,
+    );
     expect(verifySignInCode).not.toHaveBeenCalled();
   });
 
@@ -135,16 +144,26 @@ describe('SignInPage', () => {
     renderPage();
     await requestCode(user);
 
-    expect(screen.getByRole('button', { name: 'Ще раз через 60 с' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', {
+        name: tt('auth:code.resendIn', { seconds: SIGN_IN_CODE_RESEND_SECONDS }),
+      }),
+    ).toBeDisabled();
     // One tick at a time: each second schedules the next after React re-renders.
     for (let second = 0; second < 60; second += 1) {
       await act(() => vi.advanceTimersByTimeAsync(1000));
     }
-    await user.click(screen.getByRole('button', { name: 'Надіслати код ще раз' }));
+    await user.click(screen.getByRole('button', { name: tt('auth:code.resend') }));
 
     expect(sendSignInCode).toHaveBeenCalledTimes(2);
-    expect(await screen.findByRole('status')).toHaveTextContent(`Новий код надіслано на ${EMAIL}.`);
-    expect(screen.getByRole('button', { name: 'Ще раз через 60 с' })).toBeDisabled();
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      tt('auth:code.resent', { email: EMAIL }),
+    );
+    expect(
+      screen.getByRole('button', {
+        name: tt('auth:code.resendIn', { seconds: SIGN_IN_CODE_RESEND_SECONDS }),
+      }),
+    ).toBeDisabled();
     vi.useRealTimers();
   });
 
@@ -153,9 +172,9 @@ describe('SignInPage', () => {
     renderPage();
     await requestCode(user);
 
-    await user.click(screen.getByRole('button', { name: 'Змінити email' }));
+    await user.click(screen.getByRole('button', { name: tt('auth:code.changeEmail') }));
 
-    expect(screen.getByLabelText('Email')).toBeInTheDocument();
+    expect(screen.getByLabelText(tt('auth:form.email'))).toBeInTheDocument();
   });
 
   it('has no accessibility violations on either step', async () => {

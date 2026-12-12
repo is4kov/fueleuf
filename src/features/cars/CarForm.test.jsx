@@ -2,9 +2,11 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ODOMETER_MAX_KM, VEHICLE_YEAR_MIN } from '../../constants/limits.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
 import CarForm from './CarForm.jsx';
+import { tt } from '../../test/i18n.js';
 
 const FUEL_TYPES = [
   { key: 'petrol', unit: 'l' },
@@ -21,15 +23,15 @@ async function renderForm(props = {}) {
     ui: (
       <CarForm
         fuelTypes={FUEL_TYPES}
-        submitLabel="Додати авто"
-        pendingLabel="Додаємо…"
+        submitLabel={tt('cars:new.submit')}
+        pendingLabel={tt('cars:new.saving')}
         isPending={false}
         onSubmit={onSubmit}
         {...props}
       />
     ),
   });
-  await screen.findByLabelText('Назва');
+  await screen.findByLabelText(tt('cars:form.name'));
   return { ...result, onSubmit };
 }
 
@@ -38,17 +40,17 @@ describe('CarForm', () => {
     const user = userEvent.setup();
     const { onSubmit } = await renderForm();
 
-    await user.type(screen.getByLabelText('Назва'), 'Сіра');
-    await user.click(screen.getByRole('checkbox', { name: 'Бензин' }));
-    await user.click(screen.getByRole('checkbox', { name: 'Газ (LPG)' }));
-    await user.type(screen.getByLabelText("Рік випуску (необов'язково)"), '2015');
-    await user.type(screen.getByLabelText("Номер (необов'язково)"), 'aa0000aa');
-    await user.type(screen.getByLabelText(/Початковий пробіг/), '120 000');
-    await user.click(screen.getByRole('button', { name: 'Додати авто' }));
+    await user.type(screen.getByLabelText(tt('cars:form.name')), 'car-a');
+    await user.click(screen.getByRole('checkbox', { name: tt('common:fuelTypes.petrol') }));
+    await user.click(screen.getByRole('checkbox', { name: tt('common:fuelTypes.lpg') }));
+    await user.type(screen.getByLabelText(tt('cars:form.year')), '2015');
+    await user.type(screen.getByLabelText(tt('cars:form.plate')), 'aa0000aa');
+    await user.type(screen.getByLabelText(tt('cars:form.initialOdometer')), '120 000');
+    await user.click(screen.getByRole('button', { name: tt('cars:new.submit') }));
 
     expect(onSubmit).toHaveBeenCalledWith(
       {
-        name: 'Сіра',
+        name: 'car-a',
         make: '',
         model: '',
         year: 2015,
@@ -64,12 +66,14 @@ describe('CarForm', () => {
     const user = userEvent.setup();
     const { onSubmit } = await renderForm();
 
-    await user.click(screen.getByRole('button', { name: 'Додати авто' }));
+    await user.click(screen.getByRole('button', { name: tt('cars:new.submit') }));
 
-    expect(await screen.findByText('Введіть назву.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Назва')).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByRole('group', { name: 'Пальне' })).toHaveAccessibleDescription(
-      /Позначте хоча б один вид пального\.$/,
+    expect(await screen.findByText(tt('cars:form.nameRequired'))).toBeInTheDocument();
+    expect(screen.getByLabelText(tt('cars:form.name'))).toHaveAttribute('aria-invalid', 'true');
+    expect(
+      screen.getByRole('group', { name: tt('cars:form.fuelTypes') }),
+    ).toHaveAccessibleDescription(
+      `${tt('cars:form.fuelTypesHint')} ${tt('cars:form.fuelRequired')}`,
     );
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -78,18 +82,27 @@ describe('CarForm', () => {
     const user = userEvent.setup();
     await renderForm();
 
-    await user.type(screen.getByLabelText("Рік випуску (необов'язково)"), '1800');
-    await user.type(screen.getByLabelText(/Початковий пробіг/), '12,5');
-    await user.click(screen.getByRole('button', { name: 'Додати авто' }));
+    await user.type(screen.getByLabelText(tt('cars:form.year')), '1800');
+    await user.type(screen.getByLabelText(tt('cars:form.initialOdometer')), '12,5');
+    await user.click(screen.getByRole('button', { name: tt('cars:new.submit') }));
 
-    expect(await screen.findByText(/Рік має бути від 1900/)).toBeInTheDocument();
-    expect(screen.getByText(/Введіть ціле число кілометрів/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        tt('cars:form.yearInvalid', {
+          minYear: VEHICLE_YEAR_MIN,
+          maxYear: new Date().getFullYear() + 1,
+        }),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(tt('cars:form.odometerInvalid', { maxKm: ODOMETER_MAX_KM })),
+    ).toBeInTheDocument();
   });
 
   it('starts from an existing car', async () => {
     await renderForm({
       defaultValues: {
-        name: 'Сіра',
+        name: 'car-a',
         make: '',
         model: '',
         year: '',
@@ -99,23 +112,23 @@ describe('CarForm', () => {
       },
     });
 
-    expect(screen.getByLabelText('Назва')).toHaveValue('Сіра');
-    expect(screen.getByRole('checkbox', { name: 'Дизель' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Бензин' })).not.toBeChecked();
+    expect(screen.getByLabelText(tt('cars:form.name'))).toHaveValue('car-a');
+    expect(screen.getByRole('checkbox', { name: tt('common:fuelTypes.diesel') })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: tt('common:fuelTypes.petrol') })).not.toBeChecked();
   });
 
   it('shows the server error and the saving state', async () => {
-    await renderForm({ isPending: true, error: 'Не вдалося зберегти.' });
+    await renderForm({ isPending: true, error: tt('common:errors.saveFailed') });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Не вдалося зберегти.');
-    expect(screen.getByRole('button', { name: 'Додаємо…' })).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent(tt('common:errors.saveFailed'));
+    expect(screen.getByRole('button', { name: tt('cars:new.saving') })).toBeDisabled();
   });
 
   it('has no accessibility violations', async () => {
     const user = userEvent.setup();
     const { container } = await renderForm();
-    await user.click(screen.getByRole('button', { name: 'Додати авто' }));
-    await screen.findByText('Введіть назву.');
+    await user.click(screen.getByRole('button', { name: tt('cars:new.submit') }));
+    await screen.findByText(tt('cars:form.nameRequired'));
 
     expect(await getA11yViolations(container)).toEqual([]);
   });

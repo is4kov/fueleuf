@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { carSchema, EMPTY_CAR_VALUES, toCarFormValues } from './carSchema.js';
 
-const valid = { ...EMPTY_CAR_VALUES, name: 'Family car', fuelTypes: ['petrol', 'lpg'] };
+const valid = { ...EMPTY_CAR_VALUES, name: 'car-a', fuelTypes: ['petrol', 'lpg'] };
 
 /** The first error message of a field, or undefined. */
 const errorOf = (values, field) =>
@@ -11,7 +11,7 @@ const errorOf = (values, field) =>
 describe('carSchema', () => {
   it('needs only a name and one fuel; blanks become null and 0 km', () => {
     expect(carSchema.parse(valid)).toEqual({
-      name: 'Family car',
+      name: 'car-a',
       make: '',
       model: '',
       year: null,

@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { routes } from '../../app/routes.jsx';
 import { fetchExpenseCategories, fetchLatestExpenses } from '../../lib/expenses/expenseApi.js';
+import { DEFAULT_LANGUAGE } from '../../constants/i18n.js';
 import { fetchMembership } from '../../lib/family/familyApi.js';
+import { formatDate } from '../../lib/format/formatDate.js';
+import { formatKm } from '../../lib/format/formatKm.js';
+import { formatMoney } from '../../lib/format/formatMoney.js';
 import {
   createVehicle,
   fetchFuelTypes,
@@ -14,7 +18,7 @@ import {
 } from '../../lib/vehicles/vehicleApi.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
-import { SIGN } from '../../test/money.js';
+import { shown, tt } from '../../test/i18n.js';
 
 vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
@@ -37,7 +41,7 @@ vi.mock('../../lib/vehicles/vehicleApi.js', () => ({
   setVehicleArchived: vi.fn(),
 }));
 
-const FAMILY = { id: 'family-1', name: 'Test family' };
+const FAMILY = { id: 'family-1', name: 'family-a' };
 const SESSION = { user: { id: 'user-1', email: 'driver@example.com' } };
 const FUEL_TYPES = [
   { key: 'petrol', unit: 'l' },
@@ -48,9 +52,9 @@ const FUEL_TYPES = [
 ];
 const GREY = {
   id: 'car-1',
-  name: 'Сіра',
-  make: 'Make',
-  model: 'Model',
+  name: 'car-a',
+  make: 'make-a',
+  model: 'model-a',
   year: 2015,
   plate: 'AA0000AA',
   initialOdometerKm: 120000,
@@ -60,7 +64,7 @@ const GREY = {
 const OLD = {
   ...GREY,
   id: 'car-2',
-  name: 'Стара',
+  name: 'car-d',
   plate: null,
   isArchived: true,
   fuelTypes: ['diesel'],
@@ -72,7 +76,12 @@ const OLD = {
  * @param {{ role?: 'admin' | 'member' }} [options]
  */
 async function renderAt(path, { role = 'admin' } = {}) {
-  fetchMembership.mockResolvedValue({ id: 'member-1', displayName: 'Alex', role, family: FAMILY });
+  fetchMembership.mockResolvedValue({
+    id: 'member-1',
+    displayName: 'member-c',
+    role,
+    family: FAMILY,
+  });
   const result = renderWithProviders({ routes, path, session: SESSION });
   await screen.findByRole('heading', { level: 1 });
   return result;
@@ -92,13 +101,21 @@ describe('CarsPage', () => {
   it('lists active cars and keeps archived ones in a collapsed section', async () => {
     const { container } = await renderAt('/cars');
 
-    const link = await screen.findByRole('link', { name: /Сіра/ });
+    const link = await screen.findByRole('link', { name: /car-a/ });
     expect(link).toHaveAttribute('href', '/cars/car-1');
-    expect(within(link).getByText('Make · Model · AA0000AA')).toBeInTheDocument();
-    expect(within(link).getByText('Газ (LPG)')).toBeInTheDocument();
-    expect(screen.getByText('Архів (1)').closest('details')).not.toHaveAttribute('open');
-    expect(screen.getByRole('link', { name: 'Додати авто' })).toHaveAttribute('href', '/cars/new');
-    expect(screen.getByRole('link', { name: 'Авто' })).toHaveAttribute('aria-current', 'page');
+    expect(within(link).getByText('make-a · model-a · AA0000AA')).toBeInTheDocument();
+    expect(within(link).getByText(tt('common:fuelTypes.lpg'))).toBeInTheDocument();
+    expect(
+      screen.getByText(tt('cars:list.archived', { count: 1 })).closest('details'),
+    ).not.toHaveAttribute('open');
+    expect(screen.getByRole('link', { name: tt('cars:list.add') })).toHaveAttribute(
+      'href',
+      '/cars/new',
+    );
+    expect(screen.getByRole('link', { name: tt('common:nav.cars') })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     expect(await getA11yViolations(container)).toEqual([]);
   });
 
@@ -106,9 +123,9 @@ describe('CarsPage', () => {
     fetchVehicles.mockResolvedValue([]);
     await renderAt('/cars', { role: 'member' });
 
-    expect(await screen.findByText(/Їх додає адміністратор/)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Додати авто' })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Архів/)).not.toBeInTheDocument();
+    expect(await screen.findByText(tt('cars:list.emptyMember'))).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: tt('cars:list.add') })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
   });
 });
 
@@ -116,11 +133,11 @@ describe('CarPage', () => {
   it('shows the details and fuels, with Edit for the admin', async () => {
     const { container } = await renderAt('/cars/car-1');
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Сіра' })).toBeInTheDocument();
-    expect(screen.getByText('Бензин')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'car-a' })).toBeInTheDocument();
+    expect(screen.getByText(tt('common:fuelTypes.petrol'))).toBeInTheDocument();
     expect(screen.getByText('2015')).toBeInTheDocument();
-    expect(screen.getByText(/120\s000\sкм/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Редагувати' })).toHaveAttribute(
+    expect(screen.getByText(shown(formatKm(120_000, DEFAULT_LANGUAGE)))).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: tt('cars:details.edit') })).toHaveAttribute(
       'href',
       '/cars/car-1/edit',
     );
@@ -130,9 +147,9 @@ describe('CarPage', () => {
   it('has no Edit for a member and leaves out empty fields', async () => {
     await renderAt('/cars/car-2', { role: 'member' });
 
-    expect(screen.getByText(/Це авто в архіві/)).toBeInTheDocument();
-    expect(screen.queryByText('Номер')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Редагувати' })).not.toBeInTheDocument();
+    expect(screen.getByText(tt('cars:details.archived'))).toBeInTheDocument();
+    expect(screen.queryByText(tt('cars:details.plate'))).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: tt('cars:details.edit') })).not.toBeInTheDocument();
   });
 
   it('lists the newest entry of each category, for reading only', async () => {
@@ -160,17 +177,31 @@ describe('CarPage', () => {
     ]);
     const { container } = await renderAt('/cars/car-1', { role: 'member' });
 
-    const section = screen.getByRole('region', { name: 'Останні за категоріями' });
+    const section = screen.getByRole('region', { name: tt('cars:latest.title') });
     const entries = await within(section).findAllByRole('listitem');
     expect(entries).toHaveLength(2);
-    expect(entries[0]).toHaveTextContent(
-      new RegExp(
-        `Пальне.*≈\\s120\\s500\\sкм.*2\\s000,50\\s${SIGN}\\+\\s300,00\\s${SIGN}\\sбонусами`,
-      ),
+    const lng = DEFAULT_LANGUAGE;
+    expect(shown(entries[0].textContent)).toBe(
+      [
+        tt('common:expenseCategories.fuel'),
+        formatDate('2026-12-05', lng),
+        tt('common:approx', { value: formatKm(120_500, lng) }),
+        formatMoney(200_050, 'UAH', lng),
+        tt('expenses:history.item.bonusLine', { amount: formatMoney(30_000, 'UAH', lng) }),
+      ]
+        .map(shown)
+        .join(''),
     );
-    expect(entries[1]).toHaveTextContent(/Ремонт/);
-    expect(entries[1]).not.toHaveTextContent(/бонусами/);
-    expect(entries[1]).toHaveTextContent(/Ремонт.*Безкоштовно/);
+    // A free entry shows "free" instead of an amount, and no bonus line.
+    expect(shown(entries[1].textContent)).toBe(
+      [
+        tt('common:expenseCategories.repair'),
+        formatDate('2026-11-20', lng),
+        tt('expenses:history.item.free'),
+      ]
+        .map(shown)
+        .join(''),
+    );
     expect(
       within(section)
         .getAllByRole('link')
@@ -183,13 +214,13 @@ describe('CarPage', () => {
   it('offers no new expense for an archived car', async () => {
     await renderAt('/cars/car-2');
 
-    expect(await screen.findByText('Ще немає жодної витрати.')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Додати витрату' })).not.toBeInTheDocument();
+    expect(await screen.findByText(tt('cars:latest.empty'))).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: tt('cars:latest.add') })).not.toBeInTheDocument();
   });
 
   it('explains an unknown car', async () => {
     await renderAt('/cars/nope');
-    expect(await screen.findByText("Такого авто немає у вашій сім'ї.")).toBeInTheDocument();
+    expect(await screen.findByText(tt('cars:details.notFound'))).toBeInTheDocument();
   });
 });
 
@@ -198,15 +229,15 @@ describe('NewCarPage', () => {
     const user = userEvent.setup();
     const { router } = await renderAt('/cars/new');
 
-    await user.type(await screen.findByLabelText('Назва'), 'Нова');
-    await user.click(screen.getByRole('checkbox', { name: 'Бензин' }));
-    await user.click(screen.getByRole('checkbox', { name: 'Газ (LPG)' }));
-    await user.click(screen.getByRole('button', { name: 'Додати авто' }));
+    await user.type(await screen.findByLabelText(tt('cars:form.name')), 'car-c');
+    await user.click(screen.getByRole('checkbox', { name: tt('common:fuelTypes.petrol') }));
+    await user.click(screen.getByRole('checkbox', { name: tt('common:fuelTypes.lpg') }));
+    await user.click(screen.getByRole('button', { name: tt('cars:new.submit') }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/cars'));
     expect(createVehicle).toHaveBeenCalledWith(
       'family-1',
-      expect.objectContaining({ name: 'Нова', fuelTypes: ['petrol', 'lpg'] }),
+      expect.objectContaining({ name: 'car-c', fuelTypes: ['petrol', 'lpg'] }),
     );
   });
 
@@ -218,11 +249,11 @@ describe('NewCarPage', () => {
     });
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Додайте перше авто' }),
+      screen.getByRole('heading', { level: 1, name: tt('cars:onboarding.title') }),
     ).toBeInTheDocument();
-    await screen.findByLabelText('Назва');
+    await screen.findByLabelText(tt('cars:form.name'));
     expect(await getA11yViolations(container)).toEqual([]);
-    await user.click(screen.getByRole('link', { name: 'Пропустити' }));
+    await user.click(screen.getByRole('link', { name: tt('cars:onboarding.skip') }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/family/invite'));
     expect(router.state.location.state).toEqual({ fromOnboarding: true });
@@ -230,7 +261,9 @@ describe('NewCarPage', () => {
 
   it('is for the admin only', async () => {
     await renderAt('/cars/new', { role: 'member' });
-    expect(screen.getByRole('heading', { level: 1, name: 'Немає доступу' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: tt('common:noAccess.title') }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -239,17 +272,17 @@ describe('EditCarPage', () => {
     const user = userEvent.setup();
     const { router, container } = await renderAt('/cars/car-1/edit');
 
-    const name = await screen.findByLabelText('Назва');
-    expect(name).toHaveValue('Сіра');
+    const name = await screen.findByLabelText(tt('cars:form.name'));
+    expect(name).toHaveValue('car-a');
     expect(await getA11yViolations(container)).toEqual([]);
     await user.clear(name);
-    await user.type(name, 'Сіра 2');
-    await user.click(screen.getByRole('button', { name: 'Зберегти' }));
+    await user.type(name, 'car-a 2');
+    await user.click(screen.getByRole('button', { name: tt('cars:edit.submit') }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/cars/car-1'));
     expect(updateVehicle).toHaveBeenCalledWith(
       'car-1',
-      expect.objectContaining({ name: 'Сіра 2', fuelTypes: ['petrol', 'lpg'] }),
+      expect.objectContaining({ name: 'car-a 2', fuelTypes: ['petrol', 'lpg'] }),
     );
   });
 
@@ -258,21 +291,19 @@ describe('EditCarPage', () => {
     const user = userEvent.setup();
     await renderAt('/cars/car-1/edit');
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Газ (LPG)' }));
-    await user.click(screen.getByRole('button', { name: 'Зберегти' }));
+    await user.click(await screen.findByRole('checkbox', { name: tt('common:fuelTypes.lpg') }));
+    await user.click(screen.getByRole('button', { name: tt('cars:edit.submit') }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Це пальне вже є в записах цього авто, тому його не можна прибрати.',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(tt('cars:errors.fuelInUse'));
   });
 
   it('archives a car after confirmation and goes to the list', async () => {
     const user = userEvent.setup();
     const { router } = await renderAt('/cars/car-1/edit');
 
-    await user.click(await screen.findByRole('button', { name: 'Перенести в архів' }));
-    expect(screen.getByText(/Перенести Сіра в архів\?/)).toHaveFocus();
-    await user.click(screen.getByRole('button', { name: 'В архів' }));
+    await user.click(await screen.findByRole('button', { name: tt('cars:archive.action') }));
+    expect(screen.getByText(tt('cars:archive.question', { name: 'car-a' }))).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: tt('cars:archive.confirm') }));
 
     expect(setVehicleArchived).toHaveBeenCalledWith('car-1', true);
     await waitFor(() => expect(router.state.location.pathname).toBe('/cars'));
@@ -282,29 +313,29 @@ describe('EditCarPage', () => {
     const user = userEvent.setup();
     await renderAt('/cars/car-1/edit');
 
-    await user.type(await screen.findByLabelText('Назва'), ' 2');
+    await user.type(await screen.findByLabelText(tt('cars:form.name')), ' 2');
 
-    const archive = screen.getByRole('button', { name: 'Перенести в архів' });
+    const archive = screen.getByRole('button', { name: tt('cars:archive.action') });
     expect(archive).toBeDisabled();
-    expect(archive).toHaveAccessibleDescription('Спершу збережіть зміни вище.');
+    expect(archive).toHaveAccessibleDescription(tt('cars:archive.saveFirst'));
   });
 
   it('cancels archiving', async () => {
     const user = userEvent.setup();
     await renderAt('/cars/car-1/edit');
 
-    await user.click(await screen.findByRole('button', { name: 'Перенести в архів' }));
-    await user.click(screen.getByRole('button', { name: 'Скасувати' }));
+    await user.click(await screen.findByRole('button', { name: tt('cars:archive.action') }));
+    await user.click(screen.getByRole('button', { name: tt('common:actions.cancel') }));
 
     expect(setVehicleArchived).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Перенести в архів' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: tt('cars:archive.action') })).toBeInTheDocument();
   });
 
   it('restores an archived car', async () => {
     const user = userEvent.setup();
     await renderAt('/cars/car-2/edit');
 
-    await user.click(await screen.findByRole('button', { name: 'Повернути з архіву' }));
+    await user.click(await screen.findByRole('button', { name: tt('cars:archive.restore') }));
     expect(setVehicleArchived).toHaveBeenCalledWith('car-2', false);
   });
 });

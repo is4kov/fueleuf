@@ -99,7 +99,7 @@ describe('fetchExpense', () => {
         currency: 'UAH',
         ...row,
         quantity: '45.50',
-        driver: { display_name: 'Driver', is_active: false },
+        driver: { display_name: 'member-a', is_active: false },
       },
       error: null,
     });
@@ -108,7 +108,7 @@ describe('fetchExpense', () => {
       id: 'expense-1',
       currency: 'UAH',
       ...values,
-      driverName: 'Driver',
+      driverName: 'member-a',
       isDriverActive: false,
     });
     expect(query.eq).toHaveBeenCalledWith('id', 'expense-1');
@@ -248,7 +248,7 @@ describe('fetchExpenseHistory', () => {
     currency: 'UAH',
     ...row,
     ...audit,
-    driver: { display_name: 'Driver', is_active: true },
+    driver: { display_name: 'member-a', is_active: true },
   });
 
   it('reads a page of 10, newest first, with the car and date filters', async () => {
@@ -265,7 +265,7 @@ describe('fetchExpenseHistory', () => {
           id: 'e-1',
           currency: 'UAH',
           ...values,
-          driverName: 'Driver',
+          driverName: 'member-a',
           isDriverActive: true,
           createdAt: audit.created_at,
           createdBy: 'user-1',

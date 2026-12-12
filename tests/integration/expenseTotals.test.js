@@ -41,7 +41,7 @@ describe('expense_totals()', () => {
     secondCarId = must(
       await admin.rpc('create_vehicle', {
         p_family_id: a.family.id,
-        p_name: 'Second car',
+        p_name: 'car-b',
         p_make: null,
         p_model: null,
         p_year: null,

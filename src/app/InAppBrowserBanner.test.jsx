@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { getA11yViolations } from '../test/axe.js';
 import InAppBrowserBanner from './InAppBrowserBanner.jsx';
+import { tt } from '../test/i18n.js';
 
 const IOS_TELEGRAM_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
@@ -40,8 +41,8 @@ describe('InAppBrowserBanner', () => {
 
   it('offers Safari inside an iPhone in-app browser', () => {
     renderIn(IOS_TELEGRAM_UA);
-    expect(screen.getByRole('region', { name: 'Відкрийте в браузері' })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Відкрити в Safari' })).toHaveAttribute(
+    expect(screen.getByRole('region', { name: tt('common:inAppBrowser.label') })).toBeVisible();
+    expect(screen.getByRole('link', { name: tt('common:inAppBrowser.open.ios') })).toHaveAttribute(
       'href',
       'x-safari-https://example.github.io/fueleuf/#/install',
     );
@@ -49,7 +50,9 @@ describe('InAppBrowserBanner', () => {
 
   it('offers Chrome inside an Android in-app browser, keeping the route', () => {
     renderIn(ANDROID_TELEGRAM_UA);
-    expect(screen.getByRole('link', { name: 'Відкрити в Chrome' })).toHaveAttribute(
+    expect(
+      screen.getByRole('link', { name: tt('common:inAppBrowser.open.android') }),
+    ).toHaveAttribute(
       'href',
       expect.stringMatching(/^intent:\/\/example\.github\.io\/fueleuf\/\?route=%2Finstall#Intent;/),
     );
@@ -60,9 +63,9 @@ describe('InAppBrowserBanner', () => {
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
     renderIn(IOS_TELEGRAM_UA);
 
-    await user.click(screen.getByRole('button', { name: 'Скопіювати посилання' }));
+    await user.click(screen.getByRole('button', { name: tt('common:inAppBrowser.copy') }));
     expect(writeText).toHaveBeenCalledWith('https://example.github.io/fueleuf/#/install');
-    expect(screen.getByRole('status')).toHaveTextContent('Посилання скопійовано');
+    expect(screen.getByRole('status')).toHaveTextContent(tt('common:inAppBrowser.copied'));
   });
 
   it('says when copying fails', async () => {
@@ -70,8 +73,8 @@ describe('InAppBrowserBanner', () => {
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
     renderIn(IOS_TELEGRAM_UA);
 
-    await user.click(screen.getByRole('button', { name: 'Скопіювати посилання' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Не вдалося скопіювати');
+    await user.click(screen.getByRole('button', { name: tt('common:inAppBrowser.copy') }));
+    expect(screen.getByRole('status')).toHaveTextContent(tt('common:inAppBrowser.copyFailed'));
   });
 
   it('has no accessibility violations', async () => {

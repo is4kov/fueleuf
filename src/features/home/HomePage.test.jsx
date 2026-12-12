@@ -2,8 +2,10 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { APP_NAME } from '../../constants/app.js';
 import { getA11yViolations } from '../../test/axe.js';
 import HomePage from './HomePage.jsx';
+import { tt } from '../../test/i18n.js';
 
 describe('HomePage', () => {
   afterEach(() => {
@@ -12,8 +14,8 @@ describe('HomePage', () => {
 
   it('shows the app name and a translated placeholder', () => {
     render(<HomePage />, { wrapper: MemoryRouter });
-    expect(screen.getByRole('heading', { level: 1, name: 'FueLeuf' })).toBeInTheDocument();
-    expect(screen.getByText('Тут буде журнал витрат на ваші авто.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: APP_NAME })).toBeInTheDocument();
+    expect(screen.getByText(tt('home:placeholder'))).toBeInTheDocument();
   });
 
   it('has no accessibility violations', async () => {
@@ -23,7 +25,7 @@ describe('HomePage', () => {
 
   it('links to the install guide in a browser tab', () => {
     render(<HomePage />, { wrapper: MemoryRouter });
-    expect(screen.getByRole('link', { name: 'Як встановити FueLeuf на телефон' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: tt('install:homeLink') })).toHaveAttribute(
       'href',
       '/install',
     );

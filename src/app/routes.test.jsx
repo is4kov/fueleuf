@@ -3,19 +3,21 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { APP_NAME } from '../constants/app.js';
 import { fetchMembership } from '../lib/family/familyApi.js';
 import { getA11yViolations } from '../test/axe.js';
 import { renderWithProviders } from '../test/renderWithProviders.jsx';
 import { routes } from './routes.jsx';
+import { tt } from '../test/i18n.js';
 
 vi.mock('../lib/family/familyApi.js', () => ({ fetchMembership: vi.fn() }));
 
 const SESSION = { user: { id: 'user-1', email: 'driver@example.com' } };
 const MEMBERSHIP = {
   id: 'member-1',
-  displayName: 'Driver',
+  displayName: 'member-a',
   role: 'admin',
-  family: { id: 'family-1', name: 'Test family' },
+  family: { id: 'family-1', name: 'family-a' },
 };
 
 /**
@@ -33,11 +35,14 @@ describe('routes', () => {
 
   it('shows the home page at / inside the app layout', async () => {
     renderAt('/');
-    expect(await screen.findByRole('heading', { level: 1, name: 'FueLeuf' })).toBeInTheDocument();
-    expect(screen.getByText('Test family')).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Основні розділи' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Головна' })).toHaveAttribute('aria-current', 'page');
-    await waitFor(() => expect(document.title).toBe('FueLeuf'));
+    expect(await screen.findByRole('heading', { level: 1, name: APP_NAME })).toBeInTheDocument();
+    expect(screen.getByText('family-a')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: tt('common:nav.label') })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: tt('common:nav.home') })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await waitFor(() => expect(document.title).toBe(APP_NAME));
     expect(fetchMembership).toHaveBeenCalledWith('user-1');
   });
 
@@ -49,14 +54,17 @@ describe('routes', () => {
 
   it('shows a loading state while the saved session is read', async () => {
     renderAt('/', { session: null, isLoading: true });
-    expect(await screen.findByText('Завантаження…')).toBeInTheDocument();
+    expect(await screen.findByText(tt('common:loading'))).toBeInTheDocument();
   });
 
   it('sends a signed-out user to sign-in and remembers where they were going', async () => {
     const { router } = renderAt('/?car=1', { session: null });
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Вхід у FueLeuf' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: tt('auth:heading', { appName: APP_NAME }),
+      }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/sign-in');
     expect(router.state.location.state).toEqual({ from: '/?car=1' });
@@ -71,7 +79,7 @@ describe('routes', () => {
     });
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Як встановити FueLeuf' }),
+      await screen.findByRole('heading', { level: 1, name: tt('install:title') }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/install');
   });
@@ -89,16 +97,16 @@ describe('routes', () => {
     renderAt('/');
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Щось пішло не так' }),
+      await screen.findByRole('heading', { level: 1, name: tt('common:errors.unexpected.title') }),
     ).toBeInTheDocument();
   });
 
   it('shows the install guide at /install, signed in or not', async () => {
     renderAt('/install', { session: null });
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Як встановити FueLeuf' }),
+      await screen.findByRole('heading', { level: 1, name: tt('install:title') }),
     ).toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe('Як встановити FueLeuf · FueLeuf'));
+    await waitFor(() => expect(document.title).toBe(`${tt('install:title')} · ${APP_NAME}`));
   });
 
   it('shows the 404 page for an unknown path, with a working link home', async () => {
@@ -106,13 +114,15 @@ describe('routes', () => {
     renderAt('/no-such-page');
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Сторінку не знайдено' }),
+      await screen.findByRole('heading', { level: 1, name: tt('common:notFound.title') }),
     ).toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe('Сторінку не знайдено · FueLeuf'));
+    await waitFor(() =>
+      expect(document.title).toBe(`${tt('common:notFound.title')} · ${APP_NAME}`),
+    );
 
-    await user.click(screen.getByRole('link', { name: 'На головну' }));
+    await user.click(screen.getByRole('link', { name: tt('common:actions.goHome') }));
 
-    const heading = await screen.findByRole('heading', { level: 1, name: 'FueLeuf' });
+    const heading = await screen.findByRole('heading', { level: 1, name: APP_NAME });
     await waitFor(() => expect(heading).toHaveFocus());
   });
 
@@ -139,10 +149,13 @@ describe('routes', () => {
     ];
     render(<RouterProvider router={createMemoryRouter(failing)} />);
 
-    const heading = await screen.findByRole('heading', { level: 1, name: 'Щось пішло не так' });
+    const heading = await screen.findByRole('heading', {
+      level: 1,
+      name: tt('common:errors.unexpected.title'),
+    });
     await waitFor(() => expect(heading).toHaveFocus());
     // A plain link to the app root, without the hash, so the browser loads the app afresh.
-    expect(screen.getByRole('link', { name: 'На головну' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: tt('common:actions.goHome') })).toHaveAttribute(
       'href',
       import.meta.env.BASE_URL,
     );

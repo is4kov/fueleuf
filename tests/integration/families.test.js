@@ -36,18 +36,18 @@ describe('families RLS', () => {
   it('the admin renames their family', async () => {
     const { data, error } = await a.as.admin
       .from('families')
-      .update({ name: 'Renamed family' })
+      .update({ name: 'family-b' })
       .eq('id', a.family.id)
       .select('name, updated_by');
 
     expect(error).toBeNull();
-    expect(data).toEqual([{ name: 'Renamed family', updated_by: a.userIds.admin }]);
+    expect(data).toEqual([{ name: 'family-b', updated_by: a.userIds.admin }]);
   });
 
   it('a member cannot rename their family', async () => {
     const { data, error } = await a.as.member
       .from('families')
-      .update({ name: 'Hijacked' })
+      .update({ name: 'family-x' })
       .eq('id', a.family.id)
       .select();
 
@@ -58,7 +58,7 @@ describe('families RLS', () => {
   it('an admin cannot rename another family', async () => {
     const { data, error } = await a.as.admin
       .from('families')
-      .update({ name: 'Hijacked' })
+      .update({ name: 'family-x' })
       .eq('id', b.family.id)
       .select();
 
@@ -67,7 +67,7 @@ describe('families RLS', () => {
   });
 
   it('nobody creates or deletes families through the API', async () => {
-    const insert = await a.as.admin.from('families').insert({ name: 'Second family' });
+    const insert = await a.as.admin.from('families').insert({ name: 'family-c' });
     const remove = await a.as.admin.from('families').delete().eq('id', a.family.id);
 
     expect(insert.error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);

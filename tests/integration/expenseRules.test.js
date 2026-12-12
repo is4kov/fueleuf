@@ -22,7 +22,7 @@ describe('expenses of archived cars', () => {
     archivedCarId = must(
       await admin.rpc('create_vehicle', {
         p_family_id: a.family.id,
-        p_name: 'Sold car',
+        p_name: 'car-s',
         p_make: null,
         p_model: null,
         p_year: null,

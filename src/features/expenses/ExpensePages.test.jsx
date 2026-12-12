@@ -18,6 +18,7 @@ import { fetchFuelTypes, fetchVehicles } from '../../lib/vehicles/vehicleApi.js'
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
 import { SIGN } from '../../test/money.js';
+import { tt } from '../../test/i18n.js';
 
 vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
@@ -37,11 +38,15 @@ vi.mock('../../lib/expenses/expenseApi.js', () => ({
   updateExpense: vi.fn(),
 }));
 
-const FAMILY = { id: 'family-1', name: 'Test family' };
+/** Field labels, read from the locale files when a test runs (they are loaded in the test setup). */
+const amountLabel = () => tt('expenses:form.amount', { currency: SIGN });
+const litersLabel = () => tt('expenses:form.quantity', { unit: tt('common:fuelUnits.l') });
+
+const FAMILY = { id: 'family-1', name: 'family-a' };
 const SESSION = { user: { id: 'user-1', email: 'driver@example.com' } };
 const GREY = {
   id: 'car-1',
-  name: 'Сіра',
+  name: 'car-a',
   make: null,
   model: null,
   year: null,
@@ -50,8 +55,8 @@ const GREY = {
   isArchived: false,
   fuelTypes: ['petrol', 'lpg'],
 };
-const BLUE = { ...GREY, id: 'car-2', name: 'Синя', fuelTypes: ['diesel'] };
-const OLD = { ...GREY, id: 'car-3', name: 'Стара', isArchived: true, fuelTypes: ['petrol'] };
+const BLUE = { ...GREY, id: 'car-2', name: 'car-e', fuelTypes: ['diesel'] };
+const OLD = { ...GREY, id: 'car-3', name: 'car-d', isArchived: true, fuelTypes: ['petrol'] };
 const REPAIR = {
   id: 'expense-1',
   vehicleId: 'car-1',
@@ -64,9 +69,9 @@ const REPAIR = {
   quantity: null,
   pricePerUnitMinor: null,
   isFullTank: null,
-  description: 'Колодки',
+  description: 'note-a',
   driverMemberId: 'member-2',
-  driverName: 'Водій Два',
+  driverName: 'member-b',
   isDriverActive: true,
 };
 
@@ -78,7 +83,7 @@ const REPAIR = {
 async function renderAt(path, { role = 'member' } = {}) {
   fetchMembership.mockResolvedValue({
     id: 'member-1',
-    displayName: 'Водій Один',
+    displayName: 'member-a',
     role,
     family: FAMILY,
   });
@@ -89,8 +94,8 @@ async function renderAt(path, { role = 'member' } = {}) {
 
 beforeEach(() => {
   fetchFamilyMembers.mockResolvedValue([
-    { id: 'member-1', userId: 'user-1', displayName: 'Водій Один', role: 'admin' },
-    { id: 'member-2', userId: 'user-2', displayName: 'Водій Два', role: 'member' },
+    { id: 'member-1', userId: 'user-1', displayName: 'member-a', role: 'admin' },
+    { id: 'member-2', userId: 'user-2', displayName: 'member-b', role: 'member' },
   ]);
   fetchVehicles.mockResolvedValue([GREY, BLUE, OLD]);
   fetchFuelTypes.mockResolvedValue([
@@ -116,20 +121,23 @@ describe('NewExpensePage', () => {
       state: { returnTo: '/cars/car-2' },
     });
 
-    expect(screen.getByRole('link', { name: 'Додати' })).toHaveAttribute('aria-current', 'page');
-    const car = await screen.findByLabelText('Авто');
+    expect(screen.getByRole('link', { name: tt('common:nav.add') })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    const car = await screen.findByLabelText(tt('expenses:form.car'));
     expect(car).toHaveValue('car-2');
     expect(screen.getAllByRole('option').map((option) => option.textContent)).not.toContain(
-      'Стара',
+      'car-d',
     );
-    expect(screen.getByLabelText('Водій')).toHaveValue('member-1');
+    expect(screen.getByLabelText(tt('expenses:form.driver'))).toHaveValue('member-1');
     expect(await getA11yViolations(container)).toEqual([]);
 
-    await user.selectOptions(screen.getByLabelText('Категорія'), 'fuel');
-    await user.type(screen.getByLabelText(`Сплачено всього, ${SIGN}`), '1999,90');
-    await user.type(screen.getByLabelText('Кількість, л'), '38');
-    await user.type(screen.getByLabelText('Пробіг, км'), '50 000');
-    await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
+    await user.selectOptions(screen.getByLabelText(tt('expenses:form.category')), 'fuel');
+    await user.type(screen.getByLabelText(amountLabel()), '1999,90');
+    await user.type(screen.getByLabelText(litersLabel()), '38');
+    await user.type(screen.getByLabelText(tt('expenses:form.odometer')), '50 000');
+    await user.click(screen.getByRole('button', { name: tt('expenses:new.submit') }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/cars/car-2'));
     expect(createExpense).toHaveBeenCalledWith(
@@ -144,7 +152,7 @@ describe('NewExpensePage', () => {
         driverMemberId: 'member-1',
       }),
     );
-    expect(await screen.findByText('Витрату збережено.')).toHaveAttribute('role', 'status');
+    expect(await screen.findByText(tt('expenses:notices.saved'))).toHaveAttribute('role', 'status');
     expect(localStorage.getItem(STORAGE_KEYS.LAST_CAR)).toBe('car-2');
   });
 
@@ -156,9 +164,9 @@ describe('NewExpensePage', () => {
       },
     });
 
-    expect(await screen.findByLabelText(`Сплачено всього, ${SIGN}`)).toHaveValue('1250,50');
-    expect(screen.getByLabelText('Авто')).toHaveValue('car-1');
-    expect(screen.getByLabelText('Кількість, л')).toHaveValue('25,5');
+    expect(await screen.findByLabelText(amountLabel())).toHaveValue('1250,50');
+    expect(screen.getByLabelText(tt('expenses:form.car'))).toHaveValue('car-1');
+    expect(screen.getByLabelText(litersLabel())).toHaveValue('25,5');
   });
 
   it('explains a car archived while the form was open', async () => {
@@ -166,24 +174,23 @@ describe('NewExpensePage', () => {
     const user = userEvent.setup();
     await renderAt({ pathname: '/expenses/new', search: '?car=car-1' });
 
-    await user.selectOptions(await screen.findByLabelText('Категорія'), 'other');
-    await user.type(screen.getByLabelText(`Сплачено всього, ${SIGN}`), '100');
-    await user.click(screen.getByRole('button', { name: 'Зберегти витрату' }));
+    await user.selectOptions(await screen.findByLabelText(tt('expenses:form.category')), 'other');
+    await user.type(screen.getByLabelText(amountLabel()), '100');
+    await user.click(screen.getByRole('button', { name: tt('expenses:new.submit') }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Це авто перенесли в архів. Оберіть інше авто.',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(tt('expenses:errors.carArchived'));
   });
 
   it('asks the admin to add a car first when there is no active car', async () => {
     fetchVehicles.mockResolvedValue([OLD]);
     await renderAt('/expenses/new', { role: 'admin' });
 
-    expect(
-      await screen.findByText('Ще немає жодного авто. Спершу додайте авто.'),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Додати авто' })).toHaveAttribute('href', '/cars/new');
-    expect(screen.queryByLabelText('Авто')).not.toBeInTheDocument();
+    expect(await screen.findByText(tt('expenses:new.noCarsAdmin'))).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: tt('expenses:new.addCar') })).toHaveAttribute(
+      'href',
+      '/cars/new',
+    );
+    expect(screen.queryByLabelText(tt('expenses:form.car'))).not.toBeInTheDocument();
   });
 });
 
@@ -192,34 +199,37 @@ describe('EditExpensePage', () => {
     const user = userEvent.setup();
     const { router, container } = await renderAt('/expenses/expense-1/edit');
 
-    const amount = await screen.findByLabelText(`Сплачено всього, ${SIGN}`);
+    const amount = await screen.findByLabelText(amountLabel());
     expect(amount).toHaveValue('3500');
-    expect(screen.getByLabelText('Водій')).toHaveValue('member-2');
+    expect(screen.getByLabelText(tt('expenses:form.driver'))).toHaveValue('member-2');
     expect(await getA11yViolations(container)).toEqual([]);
     await user.clear(amount);
     await user.type(amount, '3600');
-    await user.click(screen.getByRole('button', { name: 'Зберегти' }));
+    await user.click(screen.getByRole('button', { name: tt('expenses:edit.submit') }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/cars/car-1'));
     expect(updateExpense).toHaveBeenCalledWith(
       'expense-1',
-      expect.objectContaining({ amountMinor: 360_000, description: 'Колодки' }),
+      expect.objectContaining({ amountMinor: 360_000, description: 'note-a' }),
     );
     expect(fetchOdometerNeighbors).toHaveBeenCalledWith('car-1', '2026-12-05', 'expense-1');
-    expect(await screen.findByText('Витрату збережено.')).toHaveAttribute('role', 'status');
+    expect(await screen.findByText(tt('expenses:notices.saved'))).toHaveAttribute('role', 'status');
   });
 
   it('deletes after a confirmation', async () => {
     const user = userEvent.setup();
     const { router } = await renderAt('/expenses/expense-1/edit');
 
-    await user.click(await screen.findByRole('button', { name: 'Видалити витрату' }));
-    expect(screen.getByText(/Видалити цю витрату\?/)).toHaveFocus();
-    await user.click(screen.getByRole('button', { name: 'Видалити' }));
+    await user.click(await screen.findByRole('button', { name: tt('expenses:delete.action') }));
+    expect(screen.getByText(tt('expenses:delete.question'))).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: tt('expenses:delete.confirm') }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/cars/car-1'));
     expect(deleteExpense).toHaveBeenCalledWith('expense-1');
-    expect(await screen.findByText('Витрату видалено.')).toHaveAttribute('role', 'status');
+    expect(await screen.findByText(tt('expenses:notices.deleted'))).toHaveAttribute(
+      'role',
+      'status',
+    );
   });
 
   it('keeps a former driver and an archived car of an old entry', async () => {
@@ -227,20 +237,22 @@ describe('EditExpensePage', () => {
       ...REPAIR,
       vehicleId: 'car-3',
       driverMemberId: 'member-0',
-      driverName: 'Колишній',
+      driverName: 'member-f',
     });
     await renderAt('/expenses/expense-1/edit');
 
-    expect(await screen.findByLabelText('Авто')).toHaveValue('car-3');
-    expect(screen.getByText(/Це авто в архіві/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Водій')).toHaveValue('member-0');
-    expect(screen.getByRole('option', { name: 'Колишній (колишній учасник)' })).toBeInTheDocument();
+    expect(await screen.findByLabelText(tt('expenses:form.car'))).toHaveValue('car-3');
+    expect(screen.getByText(tt('expenses:edit.archivedCar'))).toBeInTheDocument();
+    expect(screen.getByLabelText(tt('expenses:form.driver'))).toHaveValue('member-0');
+    expect(
+      screen.getByRole('option', { name: tt('expenses:form.formerMember', { name: 'member-f' }) }),
+    ).toBeInTheDocument();
   });
 
   it('explains a missing or deleted expense', async () => {
     fetchExpense.mockResolvedValue(null);
     await renderAt('/expenses/gone/edit');
 
-    expect(await screen.findByText('Такої витрати немає, або її видалили.')).toBeInTheDocument();
+    expect(await screen.findByText(tt('expenses:notFound'))).toBeInTheDocument();
   });
 });

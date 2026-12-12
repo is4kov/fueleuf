@@ -26,18 +26,18 @@ describe('fetchMembership', () => {
     const query = mockQuery({
       data: {
         id: 'member-1',
-        display_name: 'Driver',
+        display_name: 'member-a',
         role: 'admin',
-        family: { id: 'family-1', name: 'Test family' },
+        family: { id: 'family-1', name: 'family-a' },
       },
       error: null,
     });
 
     await expect(fetchMembership('user-1')).resolves.toEqual({
       id: 'member-1',
-      displayName: 'Driver',
+      displayName: 'member-a',
       role: 'admin',
-      family: { id: 'family-1', name: 'Test family' },
+      family: { id: 'family-1', name: 'family-a' },
     });
     expect(supabase.from).toHaveBeenCalledWith('family_members');
     expect(query.eq).toHaveBeenCalledWith('user_id', 'user-1');
@@ -60,12 +60,12 @@ describe('createFamily', () => {
   it('calls create_family() and returns the new id', async () => {
     vi.spyOn(supabase, 'rpc').mockResolvedValue({ data: 'family-1', error: null });
 
-    await expect(createFamily({ familyName: 'Family', displayName: 'Driver' })).resolves.toBe(
+    await expect(createFamily({ familyName: 'family-b', displayName: 'member-a' })).resolves.toBe(
       'family-1',
     );
     expect(supabase.rpc).toHaveBeenCalledWith('create_family', {
-      p_family_name: 'Family',
-      p_display_name: 'Driver',
+      p_family_name: 'family-b',
+      p_display_name: 'member-a',
     });
   });
 });
@@ -77,9 +77,9 @@ describe('fetchFamilyMembers', () => {
       eq: vi.fn(() => query),
       order: vi.fn().mockResolvedValue({
         data: [
-          { id: 'm-2', user_id: 'u-2', display_name: 'Alex', role: 'member' },
-          { id: 'm-1', user_id: 'u-1', display_name: 'Sam', role: 'admin' },
-          { id: 'm-3', user_id: null, display_name: 'Kim', role: 'member' },
+          { id: 'm-2', user_id: 'u-2', display_name: 'member-c', role: 'member' },
+          { id: 'm-1', user_id: 'u-1', display_name: 'member-b', role: 'admin' },
+          { id: 'm-3', user_id: null, display_name: 'member-d', role: 'member' },
         ],
         error: null,
       }),
@@ -88,8 +88,17 @@ describe('fetchFamilyMembers', () => {
 
     const members = await fetchFamilyMembers('family-1');
 
-    expect(members.map((member) => member.displayName)).toEqual(['Sam', 'Alex', 'Kim']);
-    expect(members[2]).toEqual({ id: 'm-3', userId: null, displayName: 'Kim', role: 'member' });
+    expect(members.map((member) => member.displayName)).toEqual([
+      'member-b',
+      'member-c',
+      'member-d',
+    ]);
+    expect(members[2]).toEqual({
+      id: 'm-3',
+      userId: null,
+      displayName: 'member-d',
+      role: 'member',
+    });
     expect(query.eq).toHaveBeenCalledWith('family_id', 'family-1');
     expect(query.eq).toHaveBeenCalledWith('is_active', true);
   });
@@ -102,8 +111,8 @@ describe('fetchMemberDirectory', () => {
       eq: vi.fn(() => query),
       not: vi.fn().mockResolvedValue({
         data: [
-          { user_id: 'u-1', display_name: 'Sam', is_active: true },
-          { user_id: 'u-2', display_name: 'Alex', is_active: false },
+          { user_id: 'u-1', display_name: 'member-b', is_active: true },
+          { user_id: 'u-2', display_name: 'member-c', is_active: false },
         ],
         error: null,
       }),
@@ -112,7 +121,7 @@ describe('fetchMemberDirectory', () => {
 
     const directory = await fetchMemberDirectory('family-1');
 
-    expect(directory.get('u-2')).toEqual({ displayName: 'Alex', isActive: false });
+    expect(directory.get('u-2')).toEqual({ displayName: 'member-c', isActive: false });
     expect(directory.size).toBe(2);
     expect(query.eq).toHaveBeenCalledWith('family_id', 'family-1');
     expect(query.eq).not.toHaveBeenCalledWith('is_active', true);
