@@ -11,6 +11,7 @@ import { QUERY_KEYS } from '../../constants/queryKeys.js';
 import { ROUTES } from '../../constants/routes.js';
 import { STORAGE_KEYS } from '../../constants/storage.js';
 import { createExpense } from '../../lib/expenses/expenseApi.js';
+import { discardExpensePhotos } from '../../lib/photos/expensePhotoApi.js';
 import { expenseErrorKey } from '../../lib/expenses/expenseErrorKey.js';
 import { usePageTitle } from '../../lib/routing/usePageTitle.js';
 import ExpenseForm from './ExpenseForm.jsx';
@@ -43,30 +44,40 @@ export default function NewExpensePage() {
   const photos = usePendingPhotos();
   // The new expense, once saved, while some of its photos still need uploading.
   const [savedId, setSavedId] = useState(null);
+  const [limitReached, setLimitReached] = useState(false);
 
   const finish = () =>
     navigate(returnTo, { replace: true, state: { notice: NOTICES.EXPENSE_SAVED } });
-  /** After an upload: leave when every photo is in, otherwise keep the failed ones for a retry. */
-  const afterUpload = async (expenseId, failed) => {
+  /**
+   * After an upload: leave when every photo is in, otherwise keep the failed ones for a retry
+   * (and say when some were dropped for the limit).
+   */
+  const afterUpload = async (expenseId, { failed, limitReached: overLimit }) => {
     await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.expenses(familyId) });
-    if (failed.length === 0) {
+    if (failed.length === 0 && !overLimit) {
       finish();
       return;
     }
     photos.keepOnly(failed);
+    setLimitReached(overLimit);
     setSavedId(expenseId);
   };
   const create = useMutation({
     mutationFn: async (values) => {
       const expenseId = await createExpense(familyId, values);
       localStorage.setItem(STORAGE_KEYS.LAST_CAR, values.vehicleId);
-      return { expenseId, failed: await uploadPendingPhotos(familyId, expenseId, photos.photos) };
+      return { expenseId, result: await uploadPendingPhotos(familyId, expenseId, photos.photos) };
     },
-    onSuccess: ({ expenseId, failed }) => afterUpload(expenseId, failed),
+    onSuccess: ({ expenseId, result }) => afterUpload(expenseId, result),
   });
   const retry = useMutation({
     mutationFn: () => uploadPendingPhotos(familyId, savedId, photos.photos),
-    onSuccess: (failed) => afterUpload(savedId, failed),
+    onSuccess: (result) => afterUpload(savedId, result),
+  });
+  /** Gives up on the failed photos: removes what reached the storage, then leaves. */
+  const skip = useMutation({
+    mutationFn: () => discardExpensePhotos(photos.photos.map((item) => item.key)),
+    onSettled: finish,
   });
 
   if (data.error) throw data.error;
@@ -79,10 +90,14 @@ export default function NewExpensePage() {
       {savedId ? (
         <PhotoUploadRetry
           pending={photos.photos}
-          onRemove={photos.remove}
-          isPending={retry.isPending}
+          limitReached={limitReached}
+          onRemove={(key) => {
+            photos.remove(key);
+            discardExpensePhotos([key]);
+          }}
+          isPending={retry.isPending || skip.isPending}
           onRetry={() => retry.mutate()}
-          onSkip={finish}
+          onSkip={() => skip.mutate()}
         />
       ) : data.isPending ? (
         <LoadingScreen />

@@ -9,5 +9,8 @@ export const PHOTO_MIME_TYPE = 'image/jpeg';
 /** JPEG quality steps tried in turn until a photo fits `PHOTO_MAX_BYTES` (limits.js). */
 export const PHOTO_JPEG_QUALITIES = Object.freeze([0.7, 0.55, 0.4]);
 
+/** Hint of the database error for a photo beyond the limit (trigger `expense_photos_limit`). */
+export const EXPENSE_PHOTO_LIMIT_HINT = 'expense_photo_limit';
+
 /** Seconds a photo link stays valid. Links are cached a bit shorter (see `usePhotoUrls`). */
 export const PHOTO_URL_LIFETIME_SECONDS = 3600;

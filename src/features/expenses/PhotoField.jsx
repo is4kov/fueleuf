@@ -24,6 +24,7 @@ import styles from './PhotoField.module.css';
  *   - deletes a stored photo for good, once the user confirms
  * @param {(index: number) => void} [props.onOpenStored] - opens a stored photo full size
  * @param {boolean} [props.isBusy] - something is being saved: buttons wait
+ * @param {boolean} [props.isAddBlocked] - adding waits (e.g. until the stored photos are counted)
  * @param {string} [props.error] - why loading or deleting stored photos failed (translated)
  * @returns {JSX.Element} the field
  */
@@ -36,6 +37,7 @@ export default function PhotoField({
   onDeleteStored,
   onOpenStored,
   isBusy = false,
+  isAddBlocked = false,
   error,
 }) {
   const { t } = useTranslation(NAMESPACES.EXPENSES);
@@ -45,6 +47,7 @@ export default function PhotoField({
   const count = stored.length + pending.length;
   const room = EXPENSE_PHOTOS_MAX - count;
   const asking = stored.find((photo) => photo.id === askingId);
+  const cannotAdd = room <= 0 || isBusy || isAddBlocked;
 
   useEffect(() => {
     if (askingId) questionRef.current?.focus();
@@ -165,9 +168,7 @@ export default function PhotoField({
       {onAdd && (
         <div className={styles.addRow}>
           <label
-            className={[styles.add, (room <= 0 || isBusy) && styles.addDisabled]
-              .filter(Boolean)
-              .join(' ')}
+            className={[styles.add, cannotAdd && styles.addDisabled].filter(Boolean).join(' ')}
           >
             <ImagePlus aria-hidden="true" size={20} />
             {t('photos.add')}
@@ -176,7 +177,7 @@ export default function PhotoField({
               type="file"
               accept="image/*"
               multiple
-              disabled={room <= 0 || isBusy}
+              disabled={cannotAdd}
               aria-describedby={`${id}-hint ${id}-count`}
               onChange={pick}
             />

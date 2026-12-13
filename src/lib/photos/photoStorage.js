@@ -12,18 +12,21 @@ import { unwrap } from '../supabase/unwrap.js';
  * storage means copying them under the same paths and rewriting these three functions.
  */
 
+/** Storage's answer when the file is already there (sent as `statusCode`, sometimes as `status`). */
+const ALREADY_EXISTS = '409';
+
 /**
- * Uploads a photo file. An existing file is never replaced.
+ * Uploads a photo file. An existing file is never replaced: finding one counts as done, so an
+ * upload whose reply was lost can simply be tried again.
  * @param {string} path - relative path, e.g. `<family>/<expense>/<photo>.jpg`
  * @param {Blob} blob - the JPEG
  * @returns {Promise<void>}
  */
 export async function uploadPhotoFile(path, blob) {
-  unwrap(
-    await supabase.storage
-      .from(EXPENSE_PHOTOS_BUCKET)
-      .upload(path, blob, { contentType: PHOTO_MIME_TYPE, upsert: false }),
-  );
+  const { error } = await supabase.storage
+    .from(EXPENSE_PHOTOS_BUCKET)
+    .upload(path, blob, { contentType: PHOTO_MIME_TYPE, upsert: false });
+  if (error && String(error.statusCode ?? error.status) !== ALREADY_EXISTS) throw error;
 }
 
 /**

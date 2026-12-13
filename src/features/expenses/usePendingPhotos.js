@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { addExpensePhoto } from '../../lib/photos/expensePhotoApi.js';
+import { EXPENSE_PHOTO_LIMIT_HINT } from '../../constants/photos.js';
 import { PHOTO_ERRORS, shrinkPhoto } from '../../lib/photos/shrinkPhoto.js';
 
 /** Why picked files were not kept, beyond {@link PHOTO_ERRORS}: more files than room. */
@@ -8,7 +9,7 @@ export const PENDING_PHOTO_ERRORS = Object.freeze({ ...PHOTO_ERRORS, LIMIT: 'lim
 
 /**
  * @typedef {object} PendingPhoto - a picked photo that is not stored yet
- * @property {string} key - local id
+ * @property {string} key - the photo's id, made on the phone; the same on every upload try
  * @property {boolean} isReady - shrunk and ready to upload; false while it is being prepared
  * @property {string | null} previewUrl - local link to the shrunk photo, once ready
  * @property {import('../../lib/photos/shrinkPhoto.js').ShrunkPhoto | null} photo - the shrunk photo
@@ -114,19 +115,23 @@ export function usePendingPhotos() {
 
 /**
  * Uploads the ready pending photos of an expense, one after another, and goes on after a failure.
+ * A photo the database refuses because the expense already has 20 is dropped, not retried.
  * @param {string} familyId - the family
  * @param {string} expenseId - the saved expense
  * @param {PendingPhoto[]} photos - pending photos; ones still being prepared are skipped
- * @returns {Promise<string[]>} keys of the photos that did not upload
+ * @returns {Promise<{ failed: string[], limitReached: boolean }>} keys of the photos to try
+ *   again, and whether some were dropped for the limit
  */
 export async function uploadPendingPhotos(familyId, expenseId, photos) {
   const failed = [];
+  let limitReached = false;
   for (const item of photos.filter((pending) => pending.isReady)) {
     try {
-      await addExpensePhoto(familyId, expenseId, item.photo);
-    } catch {
-      failed.push(item.key);
+      await addExpensePhoto(familyId, expenseId, item.key, item.photo);
+    } catch (error) {
+      if (error?.hint === EXPENSE_PHOTO_LIMIT_HINT) limitReached = true;
+      else failed.push(item.key);
     }
   }
-  return failed;
+  return { failed, limitReached };
 }

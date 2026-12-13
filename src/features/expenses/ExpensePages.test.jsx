@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { routes } from '../../app/routes.jsx';
+import { EXPENSE_PHOTOS_MAX } from '../../constants/limits.js';
 import { STORAGE_KEYS } from '../../constants/storage.js';
 import {
   createExpense,
@@ -17,6 +18,7 @@ import { fetchFamilyMembers, fetchMembership } from '../../lib/family/familyApi.
 import {
   addExpensePhoto,
   deleteExpensePhoto,
+  discardExpensePhotos,
   fetchExpensePhotos,
 } from '../../lib/photos/expensePhotoApi.js';
 import { shrinkPhoto } from '../../lib/photos/shrinkPhoto.js';
@@ -48,6 +50,7 @@ vi.mock('../../lib/expenses/expenseApi.js', () => ({
 vi.mock('../../lib/photos/expensePhotoApi.js', () => ({
   addExpensePhoto: vi.fn(),
   deleteExpensePhoto: vi.fn(),
+  discardExpensePhotos: vi.fn(),
   fetchExpensePhotos: vi.fn(),
 }));
 vi.mock('../../lib/photos/shrinkPhoto.js', async (importOriginal) => ({
@@ -145,6 +148,7 @@ beforeEach(() => {
   fetchExpensePhotos.mockResolvedValue([]);
   addExpensePhoto.mockResolvedValue(undefined);
   deleteExpensePhoto.mockResolvedValue(undefined);
+  discardExpensePhotos.mockResolvedValue(undefined);
   shrinkPhoto.mockResolvedValue(SHRUNK);
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:photo');
   vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
@@ -235,14 +239,19 @@ describe('NewExpensePage', () => {
       await screen.findByRole('img', { name: tt('expenses:photos.photo', { number: 2 }) }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(tt('expenses:photos.count', { count: 2, max: 20 })),
+      screen.getByText(tt('expenses:photos.count', { count: 2, max: EXPENSE_PHOTOS_MAX })),
     ).toBeInTheDocument();
     expect(await getA11yViolations(container)).toEqual([]);
     await user.click(screen.getByRole('button', { name: tt('expenses:new.submit') }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/cars/car-1'));
     expect(addExpensePhoto).toHaveBeenCalledTimes(2);
-    expect(addExpensePhoto).toHaveBeenCalledWith('family-1', 'expense-9', SHRUNK);
+    expect(addExpensePhoto).toHaveBeenCalledWith(
+      'family-1',
+      'expense-9',
+      expect.any(String),
+      SHRUNK,
+    );
   });
 
   it('removes a picked photo before saving', async () => {
@@ -258,7 +267,7 @@ describe('NewExpensePage', () => {
       screen.queryByRole('img', { name: tt('expenses:photos.photo', { number: 1 }) }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(tt('expenses:photos.count', { count: 0, max: 20 })),
+      screen.getByText(tt('expenses:photos.count', { count: 0, max: EXPENSE_PHOTOS_MAX })),
     ).toBeInTheDocument();
   });
 
@@ -276,7 +285,7 @@ describe('NewExpensePage', () => {
       await screen.findByRole('img', { name: tt('expenses:photos.photo', { number: 1 }) }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(tt('expenses:photos.count', { count: 1, max: 20 })),
+      screen.getByText(tt('expenses:photos.count', { count: 1, max: EXPENSE_PHOTOS_MAX })),
     ).toBeInTheDocument();
   });
 
@@ -302,7 +311,48 @@ describe('NewExpensePage', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/cars/car-1'));
     expect(addExpensePhoto).toHaveBeenCalledTimes(3);
+    // The retry reuses the failed photo's id, so it finishes that try instead of adding a photo.
+    expect(addExpensePhoto.mock.calls[2][2]).toBe(addExpensePhoto.mock.calls[0][2]);
     expect(createExpense).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives up on failed photos: removes what got through, then leaves', async () => {
+    addExpensePhoto.mockRejectedValueOnce(new Error('offline'));
+    const user = userEvent.setup();
+    const { router } = await renderAt({
+      pathname: '/expenses/new',
+      search: '?car=car-1',
+      state: { returnTo: '/cars/car-1' },
+    });
+
+    await user.selectOptions(await screen.findByLabelText(tt('expenses:form.category')), 'other');
+    await user.type(screen.getByLabelText(amountLabel()), '100');
+    await user.upload(screen.getByLabelText(tt('expenses:photos.add')), pickedFiles(1));
+    await screen.findByRole('img', { name: tt('expenses:photos.photo', { number: 1 }) });
+    await user.click(screen.getByRole('button', { name: tt('expenses:new.submit') }));
+    await user.click(await screen.findByRole('button', { name: tt('expenses:photos.skip') }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/cars/car-1'));
+    expect(discardExpensePhotos).toHaveBeenCalledWith([addExpensePhoto.mock.calls[0][2]]);
+  });
+
+  it('says so when the database refuses photos over the limit, without a retry', async () => {
+    addExpensePhoto.mockRejectedValueOnce({ code: '22023', hint: 'expense_photo_limit' });
+    const user = userEvent.setup();
+    await renderAt({ pathname: '/expenses/new', search: '?car=car-1' });
+
+    await user.selectOptions(await screen.findByLabelText(tt('expenses:form.category')), 'other');
+    await user.type(screen.getByLabelText(amountLabel()), '100');
+    await user.upload(screen.getByLabelText(tt('expenses:photos.add')), pickedFiles(1));
+    await screen.findByRole('img', { name: tt('expenses:photos.photo', { number: 1 }) });
+    await user.click(screen.getByRole('button', { name: tt('expenses:new.submit') }));
+
+    expect(
+      await screen.findByText(tt('expenses:photos.errors.limit', { max: EXPENSE_PHOTOS_MAX })),
+    ).toHaveFocus();
+    expect(
+      screen.queryByRole('button', { name: tt('expenses:photos.retry') }),
+    ).not.toBeInTheDocument();
   });
 
   it('asks the admin to add a car first when there is no active car', async () => {
@@ -377,33 +427,52 @@ describe('EditExpensePage', () => {
     expect(fetchExpensePhotos).toHaveBeenCalledWith('expense-1');
   });
 
-  it('counts stored photos toward the limit of 20', async () => {
+  it('waits to add photos until the stored ones are counted', async () => {
+    fetchExpensePhotos.mockReturnValue(new Promise(() => {}));
+    await renderAt('/expenses/expense-1/edit');
+
+    expect(await screen.findByLabelText(tt('expenses:photos.add'))).toBeDisabled();
+  });
+
+  it('counts stored photos toward the limit', async () => {
     fetchExpensePhotos.mockResolvedValue(
-      Array.from({ length: 20 }, (_, index) => ({ ...STORED_PHOTO, id: `photo-${index}` })),
+      Array.from({ length: EXPENSE_PHOTOS_MAX }, (_, index) => ({
+        ...STORED_PHOTO,
+        id: `photo-${index}`,
+      })),
     );
     await renderAt('/expenses/expense-1/edit');
 
     expect(
-      await screen.findByText(tt('expenses:photos.count', { count: 20, max: 20 })),
+      await screen.findByText(
+        tt('expenses:photos.count', { count: EXPENSE_PHOTOS_MAX, max: EXPENSE_PHOTOS_MAX }),
+      ),
     ).toBeInTheDocument();
     expect(screen.getByLabelText(tt('expenses:photos.add'))).toBeDisabled();
   });
 
   it('keeps only the photos that fit and says why', async () => {
     fetchExpensePhotos.mockResolvedValue(
-      Array.from({ length: 19 }, (_, index) => ({ ...STORED_PHOTO, id: `photo-${index}` })),
+      Array.from({ length: EXPENSE_PHOTOS_MAX - 1 }, (_, index) => ({
+        ...STORED_PHOTO,
+        id: `photo-${index}`,
+      })),
     );
     const user = userEvent.setup();
     await renderAt('/expenses/expense-1/edit');
 
-    await screen.findByText(tt('expenses:photos.count', { count: 19, max: 20 }));
+    await screen.findByText(
+      tt('expenses:photos.count', { count: EXPENSE_PHOTOS_MAX - 1, max: EXPENSE_PHOTOS_MAX }),
+    );
     await user.upload(screen.getByLabelText(tt('expenses:photos.add')), pickedFiles(3));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      tt('expenses:photos.errors.limit', { max: 20 }),
+      tt('expenses:photos.errors.limit', { max: EXPENSE_PHOTOS_MAX }),
     );
     expect(
-      await screen.findByText(tt('expenses:photos.count', { count: 20, max: 20 })),
+      await screen.findByText(
+        tt('expenses:photos.count', { count: EXPENSE_PHOTOS_MAX, max: EXPENSE_PHOTOS_MAX }),
+      ),
     ).toBeInTheDocument();
     expect(shrinkPhoto).toHaveBeenCalledTimes(1);
   });

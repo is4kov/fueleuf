@@ -174,7 +174,7 @@ describe('expense photos', () => {
     expect(error?.hint).toBe('expense_photo_limit');
   });
 
-  it('a soft-deleted expense keeps its photos', async () => {
+  it('a soft-deleted expense keeps its photos and takes no new ones', async () => {
     const row = must(await addPhoto(a.as.member));
     must(
       await a.as.member
@@ -184,6 +184,8 @@ describe('expense photos', () => {
         .select('id'),
     );
     const kept = must(await a.as.member.from('expense_photos').select('id').eq('id', row.id));
+    const added = await addPhoto(a.as.member);
+    expect(added.error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
     must(
       await a.as.member
         .from('expenses')

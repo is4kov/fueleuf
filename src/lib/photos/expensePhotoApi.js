@@ -35,34 +35,57 @@ export async function fetchExpensePhotos(expenseId) {
   }));
 }
 
+/** Postgres code for a row that is already there. */
+const UNIQUE_VIOLATION = '23505';
+
 /**
  * Stores a shrunk photo for an expense: lists it first (the database makes the path and checks
- * the 20-photo limit), then uploads the file. If the upload fails, the listing is taken back.
+ * the 20-photo limit), then uploads the file. The caller picks the photo's id once and passes the
+ * same id on every try, so a retry finishes the earlier attempt instead of adding a second row:
+ * a listing that is already there and a file that is already there both count as done. A failed
+ * try leaves its listing in place for the retry; {@link discardExpensePhotos} removes it when the
+ * user gives up.
  * @param {string} familyId - the family
  * @param {string} expenseId - the expense
+ * @param {string} photoId - the photo's id, the same on every try
  * @param {import('./shrinkPhoto.js').ShrunkPhoto} photo - the shrunk photo
  * @returns {Promise<void>}
  */
-export async function addExpensePhoto(familyId, expenseId, { blob, width, height }) {
+export async function addExpensePhoto(familyId, expenseId, photoId, { blob, width, height }) {
+  const { error } = await supabase.from('expense_photos').insert({
+    id: photoId,
+    family_id: familyId,
+    expense_id: expenseId,
+    size_bytes: blob.size,
+    width,
+    height,
+  });
+  if (error && error.code !== UNIQUE_VIOLATION) throw error;
   const row = unwrap(
-    await supabase
-      .from('expense_photos')
-      .insert({
-        id: crypto.randomUUID(),
-        family_id: familyId,
-        expense_id: expenseId,
-        size_bytes: blob.size,
-        width,
-        height,
-      })
-      .select('id, storage_path')
-      .single(),
+    await supabase.from('expense_photos').select('storage_path').eq('id', photoId).single(),
   );
-  try {
-    await uploadPhotoFile(row.storage_path, blob);
-  } catch (error) {
-    await supabase.from('expense_photos').delete().eq('id', row.id);
-    throw error;
+  await uploadPhotoFile(row.storage_path, blob);
+}
+
+/**
+ * Removes photos whose upload the user gave up on: their files (if any reached the storage) and
+ * their listings. Best effort: what cannot be removed now shows as "not available" on the edit
+ * page, where it can be removed by hand.
+ * @param {string[]} photoIds - the photos' ids
+ * @returns {Promise<void>}
+ */
+export async function discardExpensePhotos(photoIds) {
+  if (photoIds.length === 0) return;
+  const { data } = await supabase
+    .from('expense_photos')
+    .select('id, storage_path')
+    .in('id', photoIds);
+  for (const row of data ?? []) {
+    try {
+      await deleteExpensePhoto({ id: row.id, storagePath: row.storage_path });
+    } catch {
+      // Left for the user to remove on the edit page.
+    }
   }
 }
 

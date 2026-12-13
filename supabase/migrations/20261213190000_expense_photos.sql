@@ -2,7 +2,9 @@
 -- live in Storage (bucket `expense-photos`, next migration); this table lists them, so access
 -- rules, the per-expense limit and the order are plain SQL. The phone shrinks each photo to a JPEG
 -- before upload. Removing a photo deletes it for good (no soft delete: kept files would use space);
--- a soft-deleted expense keeps its photos, so a restore brings them back.
+-- a soft-deleted expense keeps its photos, so a restore brings them back. Hard-deleting an expense
+-- or a family (scripts only) cascades to these rows but not to the files: such a script removes
+-- the files first (they become unreachable through the API once the rows are gone).
 -- Storage-neutral: the table keeps only a relative file path, so the files can move to another
 -- storage without a schema change.
 
@@ -86,7 +88,9 @@ create trigger expense_photos_limit
   after insert on public.expense_photos
   for each row execute function public.check_expense_photo_limit();
 
--- RLS: every active member sees, adds and removes the photos of their family's expenses.
+-- RLS: every active member sees, adds and removes the photos of their family's expenses (the
+-- owner's choice for #58; the edit limits of #39 will cover photos too). New photos go only to an
+-- expense that is not deleted.
 
 alter table public.expense_photos enable row level security;
 
@@ -98,7 +102,13 @@ create policy expense_photos_select_member on public.expense_photos
 drop policy if exists expense_photos_insert_member on public.expense_photos;
 create policy expense_photos_insert_member on public.expense_photos
   for insert to authenticated
-  with check (public.is_family_member(family_id));
+  with check (
+    public.is_family_member(family_id)
+    and exists (
+      select 1 from public.expenses e
+      where e.id = expense_photos.expense_id and e.deleted_at is null
+    )
+  );
 
 drop policy if exists expense_photos_delete_member on public.expense_photos;
 create policy expense_photos_delete_member on public.expense_photos

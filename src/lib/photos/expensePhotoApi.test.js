@@ -2,12 +2,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { EXPENSE_PHOTOS_BUCKET, PHOTO_MIME_TYPE } from '../../constants/photos.js';
 import { supabase } from '../supabase/client.js';
-import { addExpensePhoto, deleteExpensePhoto, fetchExpensePhotos } from './expensePhotoApi.js';
+import {
+  addExpensePhoto,
+  deleteExpensePhoto,
+  discardExpensePhotos,
+  fetchExpensePhotos,
+} from './expensePhotoApi.js';
 
 /** A chainable stand-in for a supabase-js table query; awaiting it gives `result`. */
 function tableQuery(result) {
   const query = {};
-  for (const method of ['select', 'insert', 'delete', 'eq', 'order', 'single']) {
+  for (const method of ['select', 'insert', 'delete', 'eq', 'in', 'order', 'single']) {
     query[method] = vi.fn(() => query);
   }
   query.then = (resolve) => resolve(result);
@@ -81,37 +86,54 @@ describe('fetchExpensePhotos', () => {
 });
 
 describe('addExpensePhoto', () => {
-  it('lists the photo, then uploads the file to the path the database made', async () => {
-    const [insert] = mockTables({ data: { id: 'photo-1', storage_path: path }, error: null });
+  const insertRow = {
+    id: 'photo-1',
+    family_id: 'family-1',
+    expense_id: 'expense-1',
+    size_bytes: 10,
+    width: 20,
+    height: 10,
+  };
+
+  it('lists the photo with its id, then uploads the file to the path the database made', async () => {
+    const [insert, read] = mockTables(
+      { data: null, error: null },
+      { data: { storage_path: path }, error: null },
+    );
     const bucket = mockBucket();
 
-    await addExpensePhoto('family-1', 'expense-1', photo);
+    await addExpensePhoto('family-1', 'expense-1', 'photo-1', photo);
 
-    expect(insert.insert).toHaveBeenCalledWith({
-      id: expect.any(String),
-      family_id: 'family-1',
-      expense_id: 'expense-1',
-      size_bytes: 10,
-      width: 20,
-      height: 10,
-    });
+    expect(insert.insert).toHaveBeenCalledWith(insertRow);
+    expect(read.eq).toHaveBeenCalledWith('id', 'photo-1');
     expect(bucket.upload).toHaveBeenCalledWith(path, photo.blob, {
       contentType: PHOTO_MIME_TYPE,
       upsert: false,
     });
   });
 
-  it('takes the listing back when the upload fails', async () => {
-    const [, cleanup] = mockTables(
-      { data: { id: 'photo-1', storage_path: path }, error: null },
-      { data: null, error: null },
+  it('finishes an earlier try: a listing or a file that is already there counts as done', async () => {
+    mockTables(
+      { data: null, error: { code: '23505' } },
+      { data: { storage_path: path }, error: null },
     );
+    mockBucket({
+      upload: vi.fn(async () => ({ data: null, error: { status: 400, statusCode: '409' } })),
+    });
+
+    await expect(
+      addExpensePhoto('family-1', 'expense-1', 'photo-1', photo),
+    ).resolves.toBeUndefined();
+  });
+
+  it('keeps the listing for a retry when the upload fails', async () => {
+    mockTables({ data: null, error: null }, { data: { storage_path: path }, error: null });
     const failure = new Error('upload');
     mockBucket({ upload: vi.fn(async () => ({ data: null, error: failure })) });
+    const from = vi.spyOn(supabase, 'from');
 
-    await expect(addExpensePhoto('family-1', 'expense-1', photo)).rejects.toBe(failure);
-    expect(cleanup.delete).toHaveBeenCalled();
-    expect(cleanup.eq).toHaveBeenCalledWith('id', 'photo-1');
+    await expect(addExpensePhoto('family-1', 'expense-1', 'photo-1', photo)).rejects.toBe(failure);
+    expect(from).toHaveBeenCalledTimes(2);
   });
 
   it('uploads nothing when the database refuses the photo', async () => {
@@ -119,8 +141,34 @@ describe('addExpensePhoto', () => {
     mockTables({ data: null, error: refused });
     const bucket = mockBucket();
 
-    await expect(addExpensePhoto('family-1', 'expense-1', photo)).rejects.toBe(refused);
+    await expect(addExpensePhoto('family-1', 'expense-1', 'photo-1', photo)).rejects.toBe(refused);
     expect(bucket.upload).not.toHaveBeenCalled();
+  });
+});
+
+describe('discardExpensePhotos', () => {
+  it('removes the files and listings of the given photos', async () => {
+    const [read, remove] = mockTables(
+      { data: [{ id: 'photo-1', storage_path: path }], error: null },
+      { data: null, error: null },
+    );
+    const bucket = mockBucket();
+
+    await discardExpensePhotos(['photo-1', 'photo-2']);
+
+    expect(read.in).toHaveBeenCalledWith('id', ['photo-1', 'photo-2']);
+    expect(bucket.remove).toHaveBeenCalledWith([path]);
+    expect(remove.eq).toHaveBeenCalledWith('id', 'photo-1');
+  });
+
+  it('does nothing without photos and never throws', async () => {
+    const from = vi.spyOn(supabase, 'from');
+    await discardExpensePhotos([]);
+    expect(from).not.toHaveBeenCalled();
+
+    mockTables({ data: [{ id: 'photo-1', storage_path: path }], error: null });
+    mockBucket({ remove: vi.fn(async () => ({ data: null, error: new Error('offline') })) });
+    await expect(discardExpensePhotos(['photo-1'])).resolves.toBeUndefined();
   });
 });
 
