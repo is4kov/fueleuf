@@ -13,12 +13,20 @@ function unwrap({ data, error }) {
 
 /**
  * Emails a 6-digit sign-in code. Signing in and registering are the same step: an unknown email
- * gets an account when the code is confirmed.
+ * gets an account when the code is confirmed, but only with the access password or a working
+ * invite link (`before_user_created_hook()`, #29). Both travel as user metadata; the database
+ * removes them before the account is stored.
  * @param {string} email - the person's email
+ * @param {{ accessPassword?: string, inviteToken?: string }} [access] - what lets a new email in
  * @returns {Promise<void>}
  */
-export async function sendSignInCode(email) {
-  unwrap(await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } }));
+export async function sendSignInCode(email, { accessPassword, inviteToken } = {}) {
+  const data = {
+    ...(accessPassword && { access_password: accessPassword }),
+    ...(inviteToken && { invite_token: inviteToken }),
+  };
+  const options = { shouldCreateUser: true, ...(Object.keys(data).length > 0 && { data }) };
+  unwrap(await supabase.auth.signInWithOtp({ email, options }));
 }
 
 /**

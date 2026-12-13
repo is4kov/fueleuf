@@ -17,6 +17,11 @@ export const emailSchema = z.object({
   email: z.string().trim().min(1, 'form.emailRequired').pipe(z.email('errors.emailInvalid')),
 });
 
+/** Email step for a new email: the access password is needed too (#29). */
+export const emailWithAccessPasswordSchema = emailSchema.extend({
+  accessPassword: z.string().trim().min(1, 'form.accessPasswordRequired'),
+});
+
 /** Code step: exactly six digits after normalising. Messages are `auth` locale keys. */
 export const codeSchema = z.object({
   code: z

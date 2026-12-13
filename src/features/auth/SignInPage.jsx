@@ -13,7 +13,8 @@ import styles from './SignInPage.module.css';
 /**
  * Sign-in and registration in one: the email, then the 6-digit code from the email. A new email
  * gets an account. Afterwards it returns to the page that asked for sign-in (`state.from`), or home.
- * Coming from an invite link, it says that signing in comes before joining the family.
+ * Coming from an invite link, it says that signing in comes before joining the family, and the
+ * link's token lets a new email in without the access password (#29).
  * @returns {JSX.Element} the sign-in page
  */
 export default function SignInPage() {
@@ -23,7 +24,9 @@ export default function SignInPage() {
   const location = useLocation();
   const [email, setEmail] = useState(null);
   const from = location.state?.from;
-  const isInvite = typeof from === 'string' && matchPath(ROUTES.INVITE, from) !== null;
+  const inviteToken =
+    typeof from === 'string' ? matchPath(ROUTES.INVITE, from)?.params.token : undefined;
+  const isInvite = inviteToken !== undefined;
 
   return (
     <main className={styles.page}>
@@ -36,7 +39,7 @@ export default function SignInPage() {
           onSignedIn={() => navigate(from ?? ROUTES.HOME, { replace: true })}
         />
       ) : (
-        <EmailStep onSent={setEmail} />
+        <EmailStep onSent={setEmail} inviteToken={inviteToken} />
       )}
     </main>
   );

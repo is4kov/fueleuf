@@ -70,7 +70,10 @@ describe('SignInPage', () => {
 
     const codeField = await requestCode(user);
 
-    expect(sendSignInCode).toHaveBeenCalledWith(EMAIL);
+    expect(sendSignInCode).toHaveBeenCalledWith(EMAIL, {
+      accessPassword: undefined,
+      inviteToken: undefined,
+    });
     expect(screen.getByRole('status')).toHaveTextContent(tt('auth:code.sent', { email: EMAIL }));
     expect(codeField).toHaveFocus();
     expect(codeField).toHaveAttribute('autocomplete', 'one-time-code');
