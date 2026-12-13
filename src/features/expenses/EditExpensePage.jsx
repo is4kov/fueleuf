@@ -23,6 +23,7 @@ import { EMPTY_EXPENSE_VALUES, toExpenseFormValues } from './expenseSchema.js';
 import { useExpenseFormData } from './useExpenseFormData.js';
 import PhotoField from './PhotoField.jsx';
 import PhotoUploadRetry from './PhotoUploadRetry.jsx';
+import PhotoViewer from './PhotoViewer.jsx';
 import { uploadPendingPhotos, usePendingPhotos } from './usePendingPhotos.js';
 
 /**
@@ -58,6 +59,7 @@ export default function EditExpensePage() {
   const photos = usePendingPhotos();
   // Some new photos did not upload after saving: the page offers a retry instead of the form.
   const [hasFailedPhotos, setHasFailedPhotos] = useState(false);
+  const [openPhotoIndex, setOpenPhotoIndex] = useState(null);
   /** After an upload: leave when every photo is in, otherwise keep the failed ones for a retry. */
   const afterUpload = (failed) => {
     if (failed.length === 0) {
@@ -152,6 +154,7 @@ export default function EditExpensePage() {
           onAdd={photos.add}
           onRemovePending={photos.remove}
           onDeleteStored={(photo) => removePhoto.mutate(photo)}
+          onOpenStored={setOpenPhotoIndex}
           isBusy={isBusy}
           error={
             storedPhotos.error
@@ -162,6 +165,13 @@ export default function EditExpensePage() {
           }
         />
       </ExpenseForm>
+      {openPhotoIndex !== null && storedPhotos.data && (
+        <PhotoViewer
+          photos={storedPhotos.data}
+          startIndex={openPhotoIndex}
+          onClose={() => setOpenPhotoIndex(null)}
+        />
+      )}
       <DeleteExpenseSection isBusy={isBusy} onDelete={() => remove.mutate()} />
       <FormAlert>{remove.error && t(expenseErrorKey(remove.error))}</FormAlert>
       <Link className={styles.link} to={returnTo}>

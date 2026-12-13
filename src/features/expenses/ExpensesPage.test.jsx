@@ -13,6 +13,7 @@ import { fetchMemberDirectory, fetchMembership } from '../../lib/family/familyAp
 import { formatDateTime } from '../../lib/format/formatDateTime.js';
 import { formatKm } from '../../lib/format/formatKm.js';
 import { formatMoney } from '../../lib/format/formatMoney.js';
+import { fetchExpensePhotos } from '../../lib/photos/expensePhotoApi.js';
 import { fetchFuelTypes, fetchVehicles } from '../../lib/vehicles/vehicleApi.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
@@ -26,6 +27,9 @@ vi.mock('../../lib/family/familyApi.js', () => ({
 vi.mock('../../lib/vehicles/vehicleApi.js', () => ({
   fetchFuelTypes: vi.fn(),
   fetchVehicles: vi.fn(),
+}));
+vi.mock('../../lib/photos/expensePhotoApi.js', () => ({
+  fetchExpensePhotos: vi.fn(),
 }));
 vi.mock('../../lib/expenses/expenseApi.js', () => ({
   fetchExpenseCategories: vi.fn(),
@@ -79,6 +83,7 @@ const expense = (id, overrides = {}) => ({
   createdBy: 'user-2',
   updatedAt: '2026-12-05T10:00:00Z',
   updatedBy: 'user-2',
+  photoCount: 0,
   ...overrides,
 });
 
@@ -316,6 +321,65 @@ describe('ExpensesPage', () => {
     expect(fetchExpenseTotals).toHaveBeenLastCalledWith(
       expect.objectContaining({ vehicleId: null }),
     );
+  });
+
+  it('marks an entry with photos and shows them, full size on tap, once it is opened', async () => {
+    // jsdom has no modal dialogs: open and close them as a browser would.
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute('open');
+    };
+    const photo = (id) => ({
+      id,
+      storagePath: `family-1/e-1/${id}.jpg`,
+      width: 20,
+      height: 10,
+      url: `https://example.com/${id}.jpg`,
+    });
+    fetchExpensePhotos.mockResolvedValue([photo('photo-1'), photo('photo-2')]);
+    fetchExpenseHistory.mockResolvedValue({
+      expenses: [expense('e-1', { photoCount: 2 })],
+      hasMore: false,
+    });
+    const user = userEvent.setup();
+    const { container } = await renderAt('/expenses?car=car-1');
+    const [entry] = within(
+      await screen.findByRole('region', { name: tt('expenses:history.list.title') }),
+    ).getAllByRole('listitem');
+
+    expect(
+      within(entry).getByText(tt('expenses:history.item.hasPhotos', { count: 2 })),
+    ).toBeInTheDocument();
+    expect(fetchExpensePhotos).not.toHaveBeenCalled();
+    await user.click(entry.querySelector('summary'));
+    await user.click(
+      await within(entry).findByRole('button', { name: tt('expenses:photos.open', { number: 2 }) }),
+    );
+
+    const viewer = screen.getByRole('dialog', {
+      name: tt('expenses:photos.viewer.title', { number: 2, total: 2 }),
+    });
+    expect(within(viewer).getByRole('img')).toHaveAttribute(
+      'src',
+      'https://example.com/photo-2.jpg',
+    );
+    expect(await getA11yViolations(container)).toEqual([]);
+    await user.click(
+      within(viewer).getByRole('button', { name: tt('expenses:photos.viewer.previous') }),
+    );
+    expect(
+      screen.getByRole('dialog', {
+        name: tt('expenses:photos.viewer.title', { number: 1, total: 2 }),
+      }),
+    ).toBeInTheDocument();
+    await user.click(
+      within(viewer).getByRole('button', { name: tt('expenses:photos.viewer.close') }),
+    );
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(fetchExpensePhotos).toHaveBeenCalledWith('e-1');
   });
 
   it('opens an entry in place with every detail, who added and edited it, and Edit', async () => {
