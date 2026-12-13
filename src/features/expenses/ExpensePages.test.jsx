@@ -293,10 +293,11 @@ describe('NewExpensePage', () => {
     await user.upload(await screen.findByLabelText(tt('expenses:photos.add')), pickedFiles(1));
 
     const typed = asTyped(RECEIPT_READ);
-    expect(await screen.findByLabelText(amountLabel())).toHaveValue(typed.amount);
+    // The amount field is there from the start: wait for the photo's value, not for the field.
+    await waitFor(() => expect(screen.getByLabelText(amountLabel())).toHaveValue(typed.amount));
     expect(screen.getByLabelText(tt('expenses:form.category'))).toHaveValue('fuel');
     expect(screen.getByLabelText(tt('expenses:form.date'))).toHaveValue(RECEIPT_READ.expenseDate);
-    expect(await screen.findByLabelText(litersLabel())).toHaveValue(typed.quantity);
+    await waitFor(() => expect(screen.getByLabelText(litersLabel())).toHaveValue(typed.quantity));
     expect(screen.getByRole('radio', { name: tt('common:fuelTypes.lpg') })).toBeChecked();
     // Category, date, amount, fuel, quantity and price are all marked.
     expect(screen.getAllByText(tt('expenses:photos.reading.check'))).toHaveLength(6);
