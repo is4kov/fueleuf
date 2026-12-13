@@ -88,7 +88,9 @@ describe('expense photos', () => {
       height: 10,
     });
 
-    expect(error?.code).toBe(PG.FOREIGN_KEY_VIOLATION);
+    // The insert rule sees only the caller's own expenses, so it refuses before the foreign key
+    // (which still guards scripts) is reached.
+    expect(error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
   });
 
   it('a photo larger than the limit is refused', async () => {
