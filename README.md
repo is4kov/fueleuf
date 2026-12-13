@@ -33,7 +33,7 @@ npm run dev
 Local Supabase (optional, needs Docker running):
 
 ```bash
-npx supabase start            # Postgres, auth and API in Docker, with every migration applied
+npx supabase start            # Postgres, auth, API and Storage in Docker, with every migration applied
 npm run test:integration      # integration tests against it
 npx supabase db reset         # rebuild the local database from the migrations
 npx supabase stop             # stop the containers
