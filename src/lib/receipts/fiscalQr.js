@@ -4,7 +4,7 @@
  * the link is never opened (no tax service lookup).
  */
 import { DEFAULT_CURRENCY } from '../../constants/expenses.js';
-import { FISCAL_QR_PARAMS } from '../../constants/photos.js';
+import { FISCAL_QR_HOST, FISCAL_QR_PARAMS } from '../../constants/photos.js';
 import { todayIsoDate } from '../date/isoDate.js';
 import { parseMoney } from '../number/decimal.js';
 
@@ -19,15 +19,18 @@ const COMPACT_DATE = /^(\d{4})(\d{2})(\d{2})$/;
  * @param {string} text - what the QR code holds
  * @param {string} [today] - today as an ISO date (for tests)
  * @returns {{ expenseDate: string | null, amountMinor: number | null } | null} null when the
- *   code is not a link with a date or total
+ *   code is not a tax service link with a date or total
  */
 export function parseFiscalQr(text, today = todayIsoDate()) {
-  let params;
+  let url;
   try {
-    params = new URL(text).searchParams;
+    url = new URL(text);
   } catch {
     return null;
   }
+  const host = url.hostname;
+  if (host !== FISCAL_QR_HOST && !host.endsWith(`.${FISCAL_QR_HOST}`)) return null;
+  const params = url.searchParams;
   const [, year, month, day] = COMPACT_DATE.exec(params.get(FISCAL_QR_PARAMS.DATE) ?? '') ?? [];
   const date = year ? new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))) : null;
   const iso = date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : null;

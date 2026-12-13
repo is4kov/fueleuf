@@ -23,7 +23,9 @@ async function toImageData(photo) {
 
 /**
  * Reads the values of one photo. The fiscal QR code, when there is one, beats the text for the
- * date and the total: it is exact, while text reading can mistake a digit.
+ * date and the total: it is exact, while text reading can mistake a digit. One exception: on a
+ * receipt that mentions bonuses, the QR sum may include what the bonuses paid, so the text's
+ * "to pay" total wins when the text found one.
  * @param {Blob} photo - the shrunk photo
  * @returns {Promise<import('./parseReceiptText.js').ReceiptValues>}
  * @throws when the text reader cannot be loaded or fails
@@ -32,10 +34,11 @@ export async function readPhoto(photo) {
   const qr = await toImageData(photo)
     .then(readFiscalQr)
     .catch(() => null);
-  const values = parseReceiptText(await readText(photo));
+  const { hasBonusLine, ...values } = parseReceiptText(await readText(photo));
+  const textTotalWins = hasBonusLine && values.amountMinor !== null;
   return {
     ...values,
     expenseDate: qr?.expenseDate ?? values.expenseDate,
-    amountMinor: qr?.amountMinor ?? values.amountMinor,
+    amountMinor: textTotalWins ? values.amountMinor : (qr?.amountMinor ?? values.amountMinor),
   };
 }

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import words from '../../locales/receipts/UA.json';
+
 import { readFiscalQr } from './fiscalQr.js';
 import { readPhoto } from './readPhoto.js';
 import { readText } from './textReader.js';
@@ -13,7 +15,7 @@ const TEXT = ['01.12.2026', '10,00 x 50,00', '500,00'].join('\n');
 describe('readPhoto', () => {
   beforeEach(() => {
     vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 2, height: 1 }));
-    HTMLCanvasElement.prototype.getContext = () => ({
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
       drawImage: () => {},
       getImageData: (x, y, width, height) => ({
         data: new Uint8ClampedArray(width * height * 4),
@@ -40,6 +42,17 @@ describe('readPhoto', () => {
       expenseDate: '2026-12-02',
       amountMinor: 49999,
       quantity: 10,
+    });
+  });
+
+  it('keeps the text "to pay" total on a receipt that mentions bonuses', async () => {
+    readText.mockResolvedValue(
+      `${TEXT}\n${words.bonusStems[0]} -100,00\n${words.totalPhrases[0]} 400,00`,
+    );
+    readFiscalQr.mockResolvedValue({ expenseDate: '2026-12-02', amountMinor: 50000 });
+    await expect(readPhoto(photo)).resolves.toMatchObject({
+      expenseDate: '2026-12-02',
+      amountMinor: 40000,
     });
   });
 

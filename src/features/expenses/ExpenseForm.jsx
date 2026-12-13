@@ -242,13 +242,14 @@ export default function ExpenseForm({
   const photoDate = photoValues?.expenseDate;
   const isDateSettled = !photoDate || expenseDate === photoDate || Boolean(dirtyFields.expenseDate);
   const isHistoryReady = neighbors.isSuccess && !neighbors.isFetching;
+  const nextKm = neighbors.data?.next?.odometerKm ?? null;
   useEffect(() => {
     const candidates = photoValues?.odometerCandidates ?? [];
     if (candidates.length === 0 || !isDateSettled || !isHistoryReady) return;
-    const km = pickOdometer(candidates, previous?.odometerKm ?? null, startKm);
+    const km = pickOdometer(candidates, previous?.odometerKm ?? null, startKm, nextKm);
     if (km !== null) fillFromPhoto('odometerKm', String(km));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [photoValues, isDateSettled, isHistoryReady, previous, startKm]);
+  }, [photoValues, isDateSettled, isHistoryReady, previous, nextKm, startKm]);
 
   /** Current values of the fields a photo can fill, to tell whether the photo's value is still there. */
   const current = {

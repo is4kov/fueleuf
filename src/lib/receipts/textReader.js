@@ -21,13 +21,16 @@ export function isTextReaderDownloaded() {
 /** Starts the reader, or returns the one already started. */
 function getWorker() {
   if (!workerPromise) {
-    const base = `${import.meta.env.BASE_URL}${OCR_DIR}/`;
+    // Each reader version has its own folder (scripts/ocrAssets.js), so a cached old one is never mixed in.
+    const base = `${import.meta.env.BASE_URL}${OCR_DIR}/${import.meta.env.VITE_OCR_VERSION}/`;
     workerPromise = import('tesseract.js')
       .then(({ createWorker, OEM }) =>
         createWorker(OCR_LANGUAGE, OEM.LSTM_ONLY, {
           workerPath: `${base}worker.min.js`,
           corePath: `${base}core`,
           langPath: `${base}lang`,
+          // The service worker already keeps the files (`ocr` cache): no second copy in IndexedDB.
+          cacheMethod: 'none',
         }),
       )
       .then((worker) => {

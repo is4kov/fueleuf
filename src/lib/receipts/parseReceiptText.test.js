@@ -8,8 +8,9 @@ import { parseReceiptText } from './parseReceiptText.js';
 const TODAY = '2026-12-13';
 const fuelWord = (key) => words.fuels.find((fuel) => fuel.key === key).stems[0];
 const [PAY, , , SUM] = words.totalPhrases;
-const [TAX, , , BONUS] = words.ignoredLineStems;
-const [ODO_LOCAL, ODO_LATIN, KM] = words.odometerStems;
+const [TAX] = words.ignoredLineStems;
+const [BONUS] = words.bonusStems;
+const [ODO_LOCAL, ODO_LATIN, KM, KM_LATIN] = words.odometerStems;
 const [, LOCAL_X, STAR] = words.multiplySigns;
 const [LITER] = words.quantityUnits;
 
@@ -40,6 +41,7 @@ describe('parseReceiptText', () => {
       pricePerUnitMinor: 3409,
       fuelType: 'petrol',
       odometerCandidates: [],
+      hasBonusLine: false,
     });
   });
 
@@ -91,8 +93,18 @@ describe('parseReceiptText', () => {
     ).toMatchObject({ amountMinor: 190000, quantity: 40 });
   });
 
-  it('reads a total printed on the line after its word', () => {
+  it('reads a total printed on the line after its word, unless that line is a tax line', () => {
     expect(parse([PAY, '1 250,50'])).toMatchObject({ amountMinor: 125050 });
+    expect(parse([PAY, `${TAX} 20% 166,70`])).toMatchObject({ amountMinor: null });
+  });
+
+  it('never reads part of a date as an amount', () => {
+    // 13.12 × 1,00 would match "13.12" inside the date.
+    expect(parse(['13.12.2026', '13,12 x 1,00'])).toMatchObject({ quantity: null });
+  });
+
+  it('notes a receipt that mentions bonuses', () => {
+    expect(parse([`${BONUS} 15,43`])).toMatchObject({ hasBonusLine: true });
   });
 
   it('reads day-first and year-first dates and skips impossible or future ones', () => {
@@ -102,7 +114,9 @@ describe('parseReceiptText', () => {
   });
 
   it('lists odometer candidates only next to an odometer mark', () => {
-    expect(parse([`${ODO_LATIN.toUpperCase()} 136953${KM}`, '12345', '450 km'])).toMatchObject({
+    expect(
+      parse([`${ODO_LATIN.toUpperCase()} 136953${KM}`, '12345', `450 ${KM_LATIN}`]),
+    ).toMatchObject({
       odometerCandidates: [136953, 12345],
     });
     expect(parse([ODO_LOCAL, '125132'])).toMatchObject({ odometerCandidates: [125132] });
@@ -117,6 +131,7 @@ describe('parseReceiptText', () => {
       pricePerUnitMinor: null,
       fuelType: null,
       odometerCandidates: [],
+      hasBonusLine: false,
     });
   });
 });

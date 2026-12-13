@@ -49,17 +49,22 @@ export function mergeReadValues(current, next) {
  * Picks the odometer reading among numbers read from a dashboard photo. Only a reading that fits
  * the car's history is taken: not below the previous entry (or the car's starting odometer) and at
  * most {@link ODOMETER_JUMP_CONFIRM_KM} above it. A car with no history and no starting odometer
- * takes any number. Exactly one number must fit; otherwise nothing is filled.
+ * takes any number. A reading above the car's next entry (an expense dated in the past) never
+ * fits. Exactly one number must fit; otherwise nothing is filled.
  * @param {number[]} candidates - numbers that may be the odometer, in km
  * @param {number | null} previousKm - the car's entry before the date, if any
  * @param {number} startKm - the car's starting odometer (0 when not set)
+ * @param {number | null} [nextKm] - the car's entry after the date, if any
  * @returns {number | null} the reading, or null
  */
-export function pickOdometer(candidates, previousKm, startKm) {
+export function pickOdometer(candidates, previousKm, startKm, nextKm = null) {
   const lowest = previousKm ?? startKm;
   const hasHistory = previousKm !== null || startKm > 0;
   const fitting = candidates.filter(
-    (km) => km >= lowest && (!hasHistory || km <= lowest + ODOMETER_JUMP_CONFIRM_KM),
+    (km) =>
+      km >= lowest &&
+      (!hasHistory || km <= lowest + ODOMETER_JUMP_CONFIRM_KM) &&
+      (nextKm === null || km <= nextKm),
   );
   return fitting.length === 1 ? fitting[0] : null;
 }

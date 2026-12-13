@@ -56,7 +56,8 @@ function prepareWords(words) {
       phrases: folded(fuel.phrases),
     })),
     totalPhrases: folded(words.totalPhrases),
-    ignoredLineStems: folded(words.ignoredLineStems),
+    ignoredLineStems: [...folded(words.ignoredLineStems), ...folded(words.bonusStems)],
+    bonusStems: folded(words.bonusStems),
     odometerStems: folded(words.odometerStems),
   };
 }
@@ -85,7 +86,7 @@ const hasWord = (line, { stems = [], words = [], phrases = [] }) =>
  */
 function findAmounts(text, digits) {
   const pattern = new RegExp(
-    `(?<![\\d.,])(\\d{1,3}(?: \\d{3})+|\\d+)[.,](\\d{${digits}})(?!\\d)`,
+    `(?<![\\d.,])(\\d{1,3}(?: \\d{3})+|\\d+)[.,](\\d{${digits}})(?![.,]?\\d)`,
     'g',
   );
   return [...text.matchAll(pattern)].map((match) => ({
@@ -161,9 +162,10 @@ function findTotal(lines, matchers, digits) {
   for (const phrase of matchers.totalPhrases) {
     for (const [index, line] of lines.entries()) {
       if (!line.folded.includes(phrase) || isIgnored(line, matchers)) continue;
+      const next = lines[index + 1];
       const amount =
         findAmounts(line.text, digits).at(-1) ??
-        findAmounts(lines[index + 1]?.text ?? '', digits).at(-1);
+        (next && !isIgnored(next, matchers) ? findAmounts(next.text, digits).at(-1) : undefined);
       if (amount) return amount.minor;
     }
   }
@@ -228,6 +230,8 @@ function findOdometerCandidates(lines, matchers) {
  * @property {number | null} pricePerUnitMinor - pump price per unit, same condition
  * @property {string | null} fuelType - fuel type key, e.g. `petrol`
  * @property {number[]} odometerCandidates - numbers that may be the odometer, in km
+ * @property {boolean} hasBonusLine - the receipt mentions bonuses (the printed total may then
+ *   differ from the money paid)
  */
 
 /**
@@ -258,5 +262,6 @@ export function parseReceiptText(text, { today = todayIsoDate(), words = receipt
     pricePerUnitMinor: fuelLine?.pricePerUnitMinor ?? null,
     fuelType: fuelLine ? findFuelType(lines, matchers, fuelLine) : null,
     odometerCandidates: findOdometerCandidates(lines, matchers),
+    hasBonusLine: lines.some((line) => hasWord(line, { stems: matchers.bonusStems })),
   };
 }

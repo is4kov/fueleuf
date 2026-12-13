@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { FISCAL_QR_HOST } from '../../constants/photos.js';
 import { parseFiscalQr } from './fiscalQr.js';
 
 const TODAY = '2026-12-13';
-const link = (params) => `https://check.example/cashregs/check?id=receipt-a&${params}`;
+const link = (params, host = `cabinet.${FISCAL_QR_HOST}`) =>
+  `https://${host}/cashregs/check?id=receipt-a&${params}`;
 
 describe('parseFiscalQr', () => {
   it('reads the date and the total of a fiscal receipt link', () => {
@@ -32,5 +34,7 @@ describe('parseFiscalQr', () => {
   it('returns null for codes that are not such links', () => {
     expect(parseFiscalQr('note-a', TODAY)).toBeNull();
     expect(parseFiscalQr(link('x=1'), TODAY)).toBeNull();
+    expect(parseFiscalQr(link('date=20261201&sm=10.50', 'promo.example'), TODAY)).toBeNull();
+    expect(parseFiscalQr(link('date=20261201', `evil${FISCAL_QR_HOST}`), TODAY)).toBeNull();
   });
 });

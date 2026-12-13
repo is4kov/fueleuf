@@ -22,8 +22,9 @@ export const READING_STATUS = Object.freeze({
 
 /**
  * Reads every picked photo on the phone, one after another, as soon as it is ready (shrunk).
- * Photos removed before their turn are skipped, and their values are dropped. The text reader is
- * stopped when the page closes, to free its memory.
+ * Photos removed before their turn are skipped. Values of a photo already read stay in the form
+ * after it is removed (they are marked "from photo" for checking). When the page closes, reads
+ * still queued are dropped and the text reader is stopped, to free its memory.
  * @param {import('./usePendingPhotos.js').PendingPhoto[]} photos - the picked photos
  * @returns {{
  *   notes: Record<string, ReadingNote>,
@@ -36,19 +37,26 @@ export function usePhotoReading(photos) {
   const started = useRef(new Set());
   const queue = useRef(Promise.resolve());
   const present = useRef(new Set());
+  const isActive = useRef(true);
 
   useEffect(() => {
     present.current = new Set(photos.map((item) => item.key));
   }, [photos]);
 
-  useEffect(() => () => void releaseTextReader(), []);
+  useEffect(() => {
+    isActive.current = true;
+    return () => {
+      isActive.current = false;
+      releaseTextReader();
+    };
+  }, []);
 
   useEffect(() => {
     const note = (key, status, fields = []) =>
       setNotes((current) => ({ ...current, [key]: { status, fields } }));
 
     const read = async ({ key, photo }) => {
-      if (!present.current.has(key)) return;
+      if (!isActive.current || !present.current.has(key)) return;
       note(key, isTextReaderDownloaded() ? READING_STATUS.READING : READING_STATUS.PREPARING);
       try {
         const result = await readPhoto(photo.blob);

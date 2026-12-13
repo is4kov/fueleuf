@@ -21,5 +21,8 @@ export const OCR_DIR = 'ocr';
 /** Language data the text reader loads (Tesseract `ukr`: Ukrainian letters, Latin digits and signs). */
 export const OCR_LANGUAGE = 'ukr';
 
+/** Host of the tax service's receipt check (and its subdomains): only its links are read as fiscal receipts. */
+export const FISCAL_QR_HOST = 'tax.gov.ua';
+
 /** Query parameters of a fiscal receipt QR link: the date (`yyyyMMdd`) and the total paid. */
 export const FISCAL_QR_PARAMS = Object.freeze({ DATE: 'date', TOTAL: 'sm' });

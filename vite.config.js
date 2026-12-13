@@ -52,7 +52,8 @@ export default defineConfig({
           {
             urlPattern: ({ url }) => url.pathname.startsWith(`${BASE_PATH}${OCR_DIR}/`),
             handler: 'CacheFirst',
-            options: { cacheName: 'ocr', expiration: { maxEntries: 10 } },
+            // Versioned addresses: the files never change, and older versions drop out of the cache.
+            options: { cacheName: 'ocr', expiration: { maxEntries: 10, purgeOnQuotaError: true } },
           },
         ],
       },

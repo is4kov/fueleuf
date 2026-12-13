@@ -50,6 +50,11 @@ describe('pickOdometer', () => {
     expect(pickOdometer([12345], null, 0)).toBe(12345);
   });
 
+  it('never takes a reading above the next entry', () => {
+    expect(pickOdometer([136953], 136000, 0, 136500)).toBeNull();
+    expect(pickOdometer([136400, 136953], 136000, 0, 136500)).toBe(136400);
+  });
+
   it('fills nothing when several numbers fit', () => {
     expect(pickOdometer([12345, 23456], null, 0)).toBeNull();
   });
