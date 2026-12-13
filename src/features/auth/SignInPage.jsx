@@ -28,8 +28,12 @@ export default function SignInPage() {
   const [accessPassword, setAccessPassword] = useState(null);
   const [accessErrorKey, setAccessErrorKey] = useState(undefined);
   const from = location.state?.from;
-  const inviteToken =
+  // Set when the server refused a new email with this invite link (used up, revoked or expired):
+  // the link no longer counts and the password screen is shown instead.
+  const [isInviteDead, setIsInviteDead] = useState(false);
+  const linkToken =
     typeof from === 'string' ? matchPath(ROUTES.INVITE, from)?.params.token : undefined;
+  const inviteToken = isInviteDead ? undefined : linkToken;
   const isInvite = inviteToken !== undefined;
 
   return (
@@ -56,7 +60,8 @@ export default function SignInPage() {
           accessPassword={accessPassword ?? undefined}
           inviteToken={inviteToken}
           onAccessRefused={(errorKey) => {
-            setAccessErrorKey(errorKey);
+            setAccessErrorKey(isInvite ? 'errors.inviteNoLongerWorks' : errorKey);
+            setIsInviteDead(true);
             setAccessPassword(null);
           }}
         />

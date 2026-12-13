@@ -1,8 +1,10 @@
 -- Password screen before sign-in (#63). A signed-out visitor enters the access password first;
 -- check_access_password() tells the app whether it is right, and nothing else. It is callable
--- signed out, so wrong tries are limited: at most 10 per IP address and 100 in total within
--- 15 minutes (the total stops guessing even from many addresses). New accounts are still checked
--- by before_user_created_hook() (#29); for existing members this screen is in the app only.
+-- signed out, so wrong tries are limited per IP address: after 10 within 15 minutes, that address
+-- gets no answer at all (right or wrong) until they age out. There is no total limit, so nobody
+-- can lock the whole family out from many addresses. New accounts are still checked by
+-- before_user_created_hook() (#29), which this limit does not count (Auth's own rate limits
+-- apply there); for existing members this screen is in the app only.
 
 -- Explicit, as local Supabase grants it for Auth hooks; the hosted project has it already, so the
 -- drift check matches again.
@@ -46,18 +48,28 @@ declare
     'unknown'
   );
   v_hash text;
+  v_is_right boolean;
 begin
+  -- One caller per address at a time, so parallel requests cannot pass the limit.
+  perform pg_advisory_xact_lock(hashtext('check_access_password'), hashtext(v_ip));
+
   delete from public.access_password_attempts where attempted_at < now() - v_window;
 
-  if (select count(*) from public.access_password_attempts a where a.ip = v_ip) >= 10
-    or (select count(*) from public.access_password_attempts) >= 100 then
+  if (select count(*) from public.access_password_attempts a where a.ip = v_ip) >= 10 then
     raise exception 'access_password_invalid'
       using errcode = '22023', hint = 'access_password_too_many_tries';
   end if;
 
+  -- Always one bcrypt run, against a throwaway hash when no password is set, so the answer takes
+  -- about the same time either way and does not tell whether a password exists.
   select a.password_hash into v_hash from public.access_password a;
-  if v_hash is not null and p_password is not null
-    and extensions.crypt(p_password, v_hash) = v_hash then
+  v_is_right := v_hash is not null and p_password is not null
+    and extensions.crypt(p_password, v_hash) = v_hash;
+  if v_hash is null then
+    perform extensions.crypt(coalesce(p_password, ''), extensions.gen_salt('bf', 10));
+  end if;
+
+  if v_is_right then
     return true;
   end if;
 
@@ -67,7 +79,7 @@ end;
 $$;
 
 comment on function public.check_access_password(text) is
-  'True when the access password is right. Callable signed out; at most 10 wrong tries per IP and 100 in total per 15 minutes (then 22023, hint access_password_too_many_tries).';
+  'True when the access password is right. Callable signed out; after 10 wrong tries from one IP within 15 minutes that IP gets 22023, hint access_password_too_many_tries.';
 
 revoke execute on function public.check_access_password(text) from public;
 grant execute on function public.check_access_password(text) to anon, authenticated, service_role;

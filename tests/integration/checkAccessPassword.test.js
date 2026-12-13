@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { createClient } from '@supabase/supabase-js';
+import { afterAll, beforeEach, describe, expect, inject, it } from 'vitest';
 import { must, PG } from './fixtures.js';
 import { createAdminClient, createPublicClient } from './supabaseClient.js';
 
@@ -8,7 +9,8 @@ const PER_IP_LIMIT = 10;
 
 /**
  * The password screen before sign-in (#63): `check_access_password()` answers right or wrong,
- * signed out, and limits wrong tries. All calls here come from one address (the local gateway).
+ * signed out, and limits wrong tries per address. Unless a test sets one, all calls come from one
+ * address (the local gateway).
  */
 describe('check_access_password()', () => {
   const admin = createAdminClient();
@@ -46,6 +48,26 @@ describe('check_access_password()', () => {
       const { error } = await check(value);
       expect(error).toMatchObject({ code: PG.INVALID_PARAMETER_VALUE, hint: TOO_MANY_TRIES });
     }
+  });
+
+  it('counts per address, so one address over the limit locks nobody else out', async () => {
+    // Locally the gateway passes a client-sent cf-connecting-ip on; on the hosted project
+    // Cloudflare sets it. Here it stands in for two visitors.
+    const from = (ip) =>
+      createClient(inject('supabaseUrl'), inject('supabasePublishableKey'), {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { headers: { 'cf-connecting-ip': ip } },
+      });
+    const attacker = from('192.0.2.1');
+    for (let i = 0; i < PER_IP_LIMIT; i += 1) {
+      must(await attacker.rpc('check_access_password', { p_password: 'wrong-pass' }));
+    }
+    expect(
+      (await attacker.rpc('check_access_password', { p_password: password })).error?.hint,
+    ).toBe(TOO_MANY_TRIES);
+
+    const member = from('192.0.2.2');
+    expect(must(await member.rpc('check_access_password', { p_password: password }))).toBe(true);
   });
 
   it('keeps the tries out of reach of the API', async () => {

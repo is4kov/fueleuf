@@ -287,6 +287,36 @@ describe('SignInPage', () => {
       ).toHaveAccessibleDescription(`${hint()} ${tt('auth:errors.accessPasswordWrong')}`);
     });
 
+    it('shows it when the invite link no longer works for a new email', async () => {
+      sendSignInCode.mockRejectedValueOnce({
+        status: 403,
+        message: ACCESS_PASSWORD_ERRORS.REQUIRED,
+      });
+      const user = userEvent.setup();
+      renderPage('/invite/tok-dead');
+
+      await user.type(screen.getByLabelText(tt('auth:form.email')), EMAIL);
+      await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
+
+      const field = await screen.findByLabelText(tt('auth:form.accessPassword'));
+      expect(field).toHaveAccessibleDescription(
+        `${hint()} ${tt('auth:errors.inviteNoLongerWorks')}`,
+      );
+      expect(screen.queryByText(tt('auth:inviteHint'))).not.toBeInTheDocument();
+
+      await user.type(field, PASSWORD);
+      await user.click(screen.getByRole('button', { name: tt('auth:password.submit') }));
+      await user.type(await screen.findByLabelText(tt('auth:form.email')), EMAIL);
+      await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
+
+      await waitFor(() =>
+        expect(sendSignInCode).toHaveBeenLastCalledWith(EMAIL, {
+          accessPassword: PASSWORD,
+          inviteToken: undefined,
+        }),
+      );
+    });
+
     it('is skipped when coming from an invite link, which sends its token instead', async () => {
       const user = userEvent.setup();
       renderPage('/invite/tok-1');
