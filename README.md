@@ -9,6 +9,7 @@ FueLeuf is a shared logbook where a family records every car expense (fuel, repa
 - Expenses carry date, amount, category, description and odometer reading.
 - Photos on any expense (receipts, purchase papers, any document): shrunk on the phone and kept privately for the family. A receipt or dashboard photo fills in the form, read **on the phone** only.
 - Ukrainian and English UI (switchable, built for more languages), UAH, kilometres.
+- Private: a new account needs the access password from the owner, or a family invite link.
 
 It is a PWA for iPhone and Android, shared by link and installed with "Add to Home Screen". No app stores, and it runs on free tiers only.
 
@@ -118,7 +119,7 @@ GitHub turns off scheduled workflows in a public repo after 60 days without comm
 
 ## Sign-in setup (hosted Supabase)
 
-People sign in with a 6-digit code sent by email; there are no passwords and no links. Emails go out through a free Gmail account. These settings live in the Supabase dashboard (the migrate workflow only changes the database); the same values for local Supabase are in `supabase/config.jsonc`. One-time setup:
+People sign in with a 6-digit code sent by email; there are no sign-in passwords and no links. A new account also needs the access password (once) or a family invite link (see [Access password](#access-password)). Emails go out through a free Gmail account. These settings live in the Supabase dashboard (the migrate workflow only changes the database); the same values for local Supabase are in `supabase/config.jsonc`. One-time setup:
 
 1. **Gmail app password.** In the Gmail account that sends the codes: **Google Account → Security → 2-Step Verification** (turn on), then **Google Account → Security → App passwords** → create one named "FueLeuf". Copy the 16-character password.
 2. **SMTP.** Supabase → **Authentication → Emails → SMTP Settings** → **Enable custom SMTP**:
@@ -130,8 +131,19 @@ People sign in with a 6-digit code sent by email; there are no passwords and no 
 4. **Code settings.** Supabase → **Authentication → Sign In / Providers → Email**: keep **Enable email provider** and **Confirm email** on; **Email OTP length** `6`; **Email OTP expiration** `600` seconds (10 minutes).
 5. **Rate limits.** Supabase → **Authentication → Rate Limits**: **Emails sent per hour** about `30` (Gmail allows about 500 a day).
 6. **URL.** Supabase → **Authentication → URL Configuration → Site URL**: `https://is4kov.github.io/fueleuf/`.
+7. **Sign-up check.** Supabase → **Authentication → Auth Hooks** → **Add hook** → **Before User Created**: hook type **Postgres**, schema `public`, function `before_user_created_hook` → **Create hook** (it must show as enabled). Then set the access password (next section). Until a password is set, only invite links let new people in. **The gate depends on this hook:** while it is off (not yet turned on, switched off, or lost after a project restore), anyone can create an account, and the app shows no sign of it. Check it after setup and after any restore: open the app in a private window and enter an email that has no account; the **Access password** field must appear and no email is sent.
 
 Check: open the app, enter your email, and the code should arrive within a minute with the code in the subject line.
+
+### Access password
+
+FueLeuf is private: a new account is made only with the access password, or from a working family invite link. People who already have an account are never asked for it. The database keeps only a scrambled (bcrypt) copy; the password is never in the repo or the app's code.
+
+- **Set or change it:** Supabase → **SQL Editor** → run `select public.set_access_password('<new password>');` (at least 12 characters, no spaces at the ends; a long random one is best, since it can be guessed only through the sign-in form). Changing it locks nobody out; only new people need the new one.
+- **If the call fails** (too short, or spaces at the ends), pick a different password: the failed one is now in the database logs.
+- **Clean up:** the SQL editor keeps what it ran. Run it in a new, unsaved query tab and close the tab without saving; if it was saved as a snippet, delete the snippet.
+- **Give it** to the people you choose, outside the app (e.g. in a messenger).
+- **Local Supabase:** no password is set after `npx supabase start`. To create a new account locally, set one with `psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -c "select public.set_access_password('<password>');"`.
 
 ## Resuming a paused Supabase project
 

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { APP_NAME } from '../../constants/app.js';
+import { ACCESS_PASSWORD_ERRORS } from '../../constants/auth.js';
 import { SIGN_IN_CODE_LENGTH, SIGN_IN_CODE_RESEND_SECONDS } from '../../constants/limits.js';
 import { sendSignInCode, verifySignInCode } from '../../lib/auth/authApi.js';
 import { getA11yViolations } from '../../test/axe.js';
@@ -27,6 +28,7 @@ const renderPage = (from) =>
       { path: '/sign-in', element: <SignInPage /> },
       { path: '/', element: <p>page-home</p> },
       { path: '/settings', element: <p>page-settings</p> },
+      { path: '/invite/:token', element: <p>page-invite</p> },
     ],
     path: { pathname: '/sign-in', state: from ? { from } : undefined },
   });
@@ -70,7 +72,10 @@ describe('SignInPage', () => {
 
     const codeField = await requestCode(user);
 
-    expect(sendSignInCode).toHaveBeenCalledWith(EMAIL);
+    expect(sendSignInCode).toHaveBeenCalledWith(EMAIL, {
+      accessPassword: undefined,
+      inviteToken: undefined,
+    });
     expect(screen.getByRole('status')).toHaveTextContent(tt('auth:code.sent', { email: EMAIL }));
     expect(codeField).toHaveFocus();
     expect(codeField).toHaveAttribute('autocomplete', 'one-time-code');
@@ -184,5 +189,101 @@ describe('SignInPage', () => {
 
     await requestCode(user);
     expect(await getA11yViolations(container)).toEqual([]);
+  });
+  describe('access password for a new email', () => {
+    const PASSWORD = 'access-pass';
+    const passwordLabel = () => tt('auth:form.accessPassword');
+
+    /** The server refuses the email as new, then answers the next request with `next`. */
+    async function askForPassword(user, next) {
+      sendSignInCode.mockRejectedValueOnce({
+        status: 403,
+        message: ACCESS_PASSWORD_ERRORS.REQUIRED,
+      });
+      if (next) sendSignInCode.mockImplementationOnce(next);
+      await user.type(screen.getByLabelText(tt('auth:form.email')), EMAIL);
+      await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
+      return screen.findByLabelText(passwordLabel());
+    }
+
+    it('is not asked until the server says the email is new', () => {
+      renderPage();
+      expect(screen.queryByLabelText(passwordLabel())).not.toBeInTheDocument();
+    });
+
+    it('appears with its hint and focus, then the code is sent with it', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      const field = await askForPassword(user);
+
+      expect(field).toHaveFocus();
+      expect(field).toHaveAttribute('type', 'password');
+      expect(field).toHaveAccessibleDescription(
+        tt('auth:form.accessPasswordHint', { appName: APP_NAME }),
+      );
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+      await user.type(field, PASSWORD);
+      await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
+
+      expect(await screen.findByLabelText(tt('auth:form.code'))).toBeInTheDocument();
+      expect(sendSignInCode).toHaveBeenLastCalledWith(EMAIL, {
+        accessPassword: PASSWORD,
+        inviteToken: undefined,
+      });
+    });
+
+    it('must be filled in', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      const field = await askForPassword(user);
+
+      await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
+
+      expect(field).toHaveAccessibleDescription(
+        `${tt('auth:form.accessPasswordHint', { appName: APP_NAME })} ${tt('auth:form.accessPasswordRequired')}`,
+      );
+      expect(sendSignInCode).toHaveBeenCalledTimes(1);
+    });
+
+    it('says so when the password is wrong', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      const field = await askForPassword(user, () =>
+        Promise.reject({ status: 403, message: ACCESS_PASSWORD_ERRORS.WRONG }),
+      );
+
+      await user.type(field, 'wrong-pass');
+      await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
+
+      await waitFor(() =>
+        expect(field).toHaveAccessibleDescription(
+          `${tt('auth:form.accessPasswordHint', { appName: APP_NAME })} ${tt('auth:errors.accessPasswordWrong')}`,
+        ),
+      );
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.queryByLabelText(tt('auth:form.code'))).not.toBeInTheDocument();
+    });
+
+    it('sends the invite link token instead when coming from an invite', async () => {
+      const user = userEvent.setup();
+      renderPage('/invite/tok-1');
+
+      await requestCode(user);
+
+      expect(sendSignInCode).toHaveBeenCalledWith(EMAIL, {
+        accessPassword: undefined,
+        inviteToken: 'tok-1',
+      });
+      expect(screen.queryByLabelText(passwordLabel())).not.toBeInTheDocument();
+    });
+
+    it('has no accessibility violations with the password field', async () => {
+      const user = userEvent.setup();
+      const { container } = renderPage();
+      await askForPassword(user);
+      expect(await getA11yViolations(container)).toEqual([]);
+    });
   });
 });
