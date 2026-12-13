@@ -14,6 +14,12 @@ import {
   updateExpense,
 } from '../../lib/expenses/expenseApi.js';
 import { fetchFamilyMembers, fetchMembership } from '../../lib/family/familyApi.js';
+import {
+  addExpensePhoto,
+  deleteExpensePhoto,
+  fetchExpensePhotos,
+} from '../../lib/photos/expensePhotoApi.js';
+import { shrinkPhoto } from '../../lib/photos/shrinkPhoto.js';
 import { fetchFuelTypes, fetchVehicles } from '../../lib/vehicles/vehicleApi.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
@@ -38,6 +44,31 @@ vi.mock('../../lib/expenses/expenseApi.js', () => ({
   fetchOdometerNeighbors: vi.fn(),
   updateExpense: vi.fn(),
 }));
+
+vi.mock('../../lib/photos/expensePhotoApi.js', () => ({
+  addExpensePhoto: vi.fn(),
+  deleteExpensePhoto: vi.fn(),
+  fetchExpensePhotos: vi.fn(),
+}));
+vi.mock('../../lib/photos/shrinkPhoto.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  shrinkPhoto: vi.fn(),
+}));
+
+/** Made-up picked files and the shrunk photo the stubbed `shrinkPhoto` gives for each. */
+const pickedFiles = (count) =>
+  Array.from(
+    { length: count },
+    (_, index) => new File([`photo-${index}`], `photo-${index}.jpg`, { type: 'image/jpeg' }),
+  );
+const SHRUNK = { blob: new Blob(['jpeg'], { type: 'image/jpeg' }), width: 20, height: 10 };
+const STORED_PHOTO = {
+  id: 'photo-1',
+  storagePath: 'family-1/expense-1/photo-1.jpg',
+  width: 20,
+  height: 10,
+  url: 'https://example.com/photo-1.jpg',
+};
 
 /** Field labels, read from the locale files when a test runs (they are loaded in the test setup). */
 const amountLabel = () => tt('expenses:form.amount', { currency: SIGN });
@@ -111,6 +142,12 @@ beforeEach(() => {
   createExpense.mockResolvedValue('expense-9');
   updateExpense.mockResolvedValue(undefined);
   deleteExpense.mockResolvedValue(undefined);
+  fetchExpensePhotos.mockResolvedValue([]);
+  addExpensePhoto.mockResolvedValue(undefined);
+  deleteExpensePhoto.mockResolvedValue(undefined);
+  shrinkPhoto.mockResolvedValue(SHRUNK);
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:photo');
+  vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
 });
 
 describe('NewExpensePage', () => {
@@ -182,6 +219,92 @@ describe('NewExpensePage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(tt('expenses:errors.carArchived'));
   });
 
+  it('uploads the picked photos after saving the expense', async () => {
+    const user = userEvent.setup();
+    const { router, container } = await renderAt({
+      pathname: '/expenses/new',
+      search: '?car=car-1',
+      state: { returnTo: '/cars/car-1' },
+    });
+
+    await user.selectOptions(await screen.findByLabelText(tt('expenses:form.category')), 'other');
+    await user.type(screen.getByLabelText(amountLabel()), '100');
+    await user.upload(screen.getByLabelText(tt('expenses:photos.add')), pickedFiles(2));
+
+    expect(
+      await screen.findByRole('img', { name: tt('expenses:photos.photo', { number: 2 }) }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(tt('expenses:photos.count', { count: 2, max: 20 })),
+    ).toBeInTheDocument();
+    expect(await getA11yViolations(container)).toEqual([]);
+    await user.click(screen.getByRole('button', { name: tt('expenses:new.submit') }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/cars/car-1'));
+    expect(addExpensePhoto).toHaveBeenCalledTimes(2);
+    expect(addExpensePhoto).toHaveBeenCalledWith('family-1', 'expense-9', SHRUNK);
+  });
+
+  it('removes a picked photo before saving', async () => {
+    const user = userEvent.setup();
+    await renderAt({ pathname: '/expenses/new', search: '?car=car-1' });
+
+    await user.upload(await screen.findByLabelText(tt('expenses:photos.add')), pickedFiles(1));
+    await user.click(
+      await screen.findByRole('button', { name: tt('expenses:photos.remove', { number: 1 }) }),
+    );
+
+    expect(
+      screen.queryByRole('img', { name: tt('expenses:photos.photo', { number: 1 }) }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(tt('expenses:photos.count', { count: 0, max: 20 })),
+    ).toBeInTheDocument();
+  });
+
+  it('explains a file that is not a picture and keeps the others', async () => {
+    shrinkPhoto.mockRejectedValueOnce(Object.assign(new Error('decode'), { reason: 'notImage' }));
+    const user = userEvent.setup();
+    await renderAt({ pathname: '/expenses/new', search: '?car=car-1' });
+
+    await user.upload(await screen.findByLabelText(tt('expenses:photos.add')), pickedFiles(2));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      tt('expenses:photos.errors.notImage'),
+    );
+    expect(
+      await screen.findByRole('img', { name: tt('expenses:photos.photo', { number: 1 }) }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(tt('expenses:photos.count', { count: 1, max: 20 })),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the expense when a photo fails to upload and offers a retry', async () => {
+    addExpensePhoto.mockRejectedValueOnce(new Error('offline'));
+    const user = userEvent.setup();
+    const { router } = await renderAt({
+      pathname: '/expenses/new',
+      search: '?car=car-1',
+      state: { returnTo: '/cars/car-1' },
+    });
+
+    await user.selectOptions(await screen.findByLabelText(tt('expenses:form.category')), 'other');
+    await user.type(screen.getByLabelText(amountLabel()), '100');
+    await user.upload(screen.getByLabelText(tt('expenses:photos.add')), pickedFiles(2));
+    await screen.findByRole('img', { name: tt('expenses:photos.photo', { number: 2 }) });
+    await user.click(screen.getByRole('button', { name: tt('expenses:new.submit') }));
+
+    expect(await screen.findByText(tt('expenses:photos.uploadFailed', { count: 1 }))).toHaveFocus();
+    expect(createExpense).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText(amountLabel())).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: tt('expenses:photos.retry') }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/cars/car-1'));
+    expect(addExpensePhoto).toHaveBeenCalledTimes(3);
+    expect(createExpense).toHaveBeenCalledTimes(1);
+  });
+
   it('asks the admin to add a car first when there is no active car', async () => {
     fetchVehicles.mockResolvedValue([OLD]);
     await renderAt('/expenses/new', { role: 'admin' });
@@ -231,6 +354,58 @@ describe('EditExpensePage', () => {
       'role',
       'status',
     );
+  });
+
+  it('shows the stored photos and deletes one for good after a question', async () => {
+    fetchExpensePhotos.mockResolvedValue([STORED_PHOTO]);
+    const user = userEvent.setup();
+    const { container } = await renderAt('/expenses/expense-1/edit');
+
+    expect(
+      await screen.findByRole('img', { name: tt('expenses:photos.photo', { number: 1 }) }),
+    ).toHaveAttribute('src', STORED_PHOTO.url);
+    expect(await getA11yViolations(container)).toEqual([]);
+    await user.click(
+      screen.getByRole('button', { name: tt('expenses:photos.remove', { number: 1 }) }),
+    );
+    expect(screen.getByText(tt('expenses:photos.deleteQuestion'))).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: tt('expenses:photos.deleteConfirm') }));
+
+    await waitFor(() =>
+      expect(deleteExpensePhoto).toHaveBeenCalledWith(STORED_PHOTO, expect.anything()),
+    );
+    expect(fetchExpensePhotos).toHaveBeenCalledWith('expense-1');
+  });
+
+  it('counts stored photos toward the limit of 20', async () => {
+    fetchExpensePhotos.mockResolvedValue(
+      Array.from({ length: 20 }, (_, index) => ({ ...STORED_PHOTO, id: `photo-${index}` })),
+    );
+    await renderAt('/expenses/expense-1/edit');
+
+    expect(
+      await screen.findByText(tt('expenses:photos.count', { count: 20, max: 20 })),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(tt('expenses:photos.add'))).toBeDisabled();
+  });
+
+  it('keeps only the photos that fit and says why', async () => {
+    fetchExpensePhotos.mockResolvedValue(
+      Array.from({ length: 19 }, (_, index) => ({ ...STORED_PHOTO, id: `photo-${index}` })),
+    );
+    const user = userEvent.setup();
+    await renderAt('/expenses/expense-1/edit');
+
+    await screen.findByText(tt('expenses:photos.count', { count: 19, max: 20 }));
+    await user.upload(screen.getByLabelText(tt('expenses:photos.add')), pickedFiles(3));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      tt('expenses:photos.errors.limit', { max: 20 }),
+    );
+    expect(
+      await screen.findByText(tt('expenses:photos.count', { count: 20, max: 20 })),
+    ).toBeInTheDocument();
+    expect(shrinkPhoto).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a former driver and an archived car of an old entry', async () => {

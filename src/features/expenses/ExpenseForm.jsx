@@ -65,6 +65,8 @@ const BLOCKING_ODOMETER_KEYS = Object.freeze({
  * @param {string} props.submitLabel - text of the save button (translated)
  * @param {string} props.pendingLabel - text of the save button while saving (translated)
  * @param {boolean} props.isPending - the expense is being saved
+ * @param {boolean} [props.isBlocked] - saving waits (e.g. photos are still being prepared)
+ * @param {import('react').ReactNode} [props.children] - more fields after the description (photos)
  * @param {string} [props.error] - why saving failed (translated)
  * @param {(values: import('../../lib/expenses/expenseApi.js').ExpenseValues) => void} props.onSubmit
  *   - called with the checked values
@@ -78,6 +80,8 @@ export default function ExpenseForm({
   drivers,
   defaultValues,
   expenseId,
+  isBlocked = false,
+  children,
   submitLabel,
   pendingLabel,
   isPending,
@@ -420,6 +424,7 @@ export default function ExpenseForm({
         error={fieldError('description')}
         {...register('description')}
       />
+      {children}
 
       {isQuestionCurrent && (
         <div className={styles.confirm}>
@@ -427,7 +432,10 @@ export default function ExpenseForm({
             {questionText(question.found)}
           </p>
           <div className={styles.actions}>
-            <Button disabled={isPending || isSubmitting} onClick={handleSubmit(onSubmit)}>
+            <Button
+              disabled={isPending || isSubmitting || isBlocked}
+              onClick={handleSubmit(onSubmit)}
+            >
               {t('jump.confirm')}
             </Button>
             <Button
@@ -445,7 +453,7 @@ export default function ExpenseForm({
 
       <FormAlert>{error ?? (checkFailed ? t('common:errors.saveFailed') : undefined)}</FormAlert>
       {!isQuestionCurrent && (
-        <Button type="submit" disabled={isPending || isSubmitting}>
+        <Button type="submit" disabled={isPending || isSubmitting || isBlocked}>
           {isPending ? pendingLabel : submitLabel}
         </Button>
       )}

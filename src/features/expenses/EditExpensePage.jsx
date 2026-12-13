@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generatePath, Link, useLocation, useNavigate, useParams } from 'react-router';
 
@@ -11,6 +12,8 @@ import { ROUTES } from '../../constants/routes.js';
 import { deleteExpense, updateExpense } from '../../lib/expenses/expenseApi.js';
 import { expenseErrorKey } from '../../lib/expenses/expenseErrorKey.js';
 import { useExpense } from '../../lib/expenses/useExpenses.js';
+import { deleteExpensePhoto } from '../../lib/photos/expensePhotoApi.js';
+import { useExpensePhotos } from '../../lib/photos/useExpensePhotos.js';
 import { usePageTitle } from '../../lib/routing/usePageTitle.js';
 import DeleteExpenseSection from './DeleteExpenseSection.jsx';
 import ExpenseForm from './ExpenseForm.jsx';
@@ -18,11 +21,15 @@ import ExpenseNotFound from './ExpenseNotFound.jsx';
 import styles from './ExpensePages.module.css';
 import { EMPTY_EXPENSE_VALUES, toExpenseFormValues } from './expenseSchema.js';
 import { useExpenseFormData } from './useExpenseFormData.js';
+import PhotoField from './PhotoField.jsx';
+import PhotoUploadRetry from './PhotoUploadRetry.jsx';
+import { uploadPendingPhotos, usePendingPhotos } from './usePendingPhotos.js';
 
 /**
  * Any member edits or deletes (soft delete) an expense. An entry of an archived car can still be
  * fixed; it cannot be moved onto another archived car. After saving or deleting, the page goes to
- * `state.returnTo`, or to the expense's car.
+ * `state.returnTo`, or to the expense's car. Stored photos are deleted at once (for good, after a
+ * question); new ones upload after the expense is saved, with a retry when some fail.
  * @returns {JSX.Element} the edit expense page
  */
 export default function EditExpensePage() {
@@ -47,9 +54,34 @@ export default function EditExpensePage() {
     navigate(returnTo, { replace: true, state: { notice } });
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.expenses(familyId) });
   };
+  const storedPhotos = useExpensePhotos(familyId, expenseId);
+  const photos = usePendingPhotos();
+  // Some new photos did not upload after saving: the page offers a retry instead of the form.
+  const [hasFailedPhotos, setHasFailedPhotos] = useState(false);
+  /** After an upload: leave when every photo is in, otherwise keep the failed ones for a retry. */
+  const afterUpload = (failed) => {
+    if (failed.length === 0) {
+      finish(NOTICES.EXPENSE_SAVED);
+      return;
+    }
+    photos.keepOnly(failed);
+    setHasFailedPhotos(true);
+    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.expenses(familyId) });
+  };
   const update = useMutation({
-    mutationFn: (values) => updateExpense(expenseId, values),
-    onSuccess: () => finish(NOTICES.EXPENSE_SAVED),
+    mutationFn: async (values) => {
+      await updateExpense(expenseId, values);
+      return uploadPendingPhotos(familyId, expenseId, photos.photos);
+    },
+    onSuccess: afterUpload,
+  });
+  const retry = useMutation({
+    mutationFn: () => uploadPendingPhotos(familyId, expenseId, photos.photos),
+    onSuccess: afterUpload,
+  });
+  const removePhoto = useMutation({
+    mutationFn: deleteExpensePhoto,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.expenses(familyId) }),
   });
   const remove = useMutation({
     mutationFn: () => deleteExpense(expenseId),
@@ -74,7 +106,22 @@ export default function EditExpensePage() {
       label: t('form.formerMember', { name: entry.driverName }),
     });
   }
-  const isBusy = update.isPending || remove.isPending;
+  const isBusy = update.isPending || remove.isPending || removePhoto.isPending;
+
+  if (hasFailedPhotos) {
+    return (
+      <main className={styles.page}>
+        <h1 className={styles.title}>{t('edit.title')}</h1>
+        <PhotoUploadRetry
+          pending={photos.photos}
+          onRemove={photos.remove}
+          isPending={retry.isPending}
+          onRetry={() => retry.mutate()}
+          onSkip={() => finish(NOTICES.EXPENSE_SAVED)}
+        />
+      </main>
+    );
+  }
 
   return (
     <main className={styles.page}>
@@ -94,9 +141,27 @@ export default function EditExpensePage() {
         submitLabel={t('edit.submit')}
         pendingLabel={t('edit.saving')}
         isPending={isBusy}
+        isBlocked={photos.isPreparing}
         error={update.error && t(expenseErrorKey(update.error))}
         onSubmit={(values) => update.mutate(values)}
-      />
+      >
+        <PhotoField
+          stored={storedPhotos.data ?? []}
+          pending={photos.photos}
+          errors={photos.errors}
+          onAdd={photos.add}
+          onRemovePending={photos.remove}
+          onDeleteStored={(photo) => removePhoto.mutate(photo)}
+          isBusy={isBusy}
+          error={
+            storedPhotos.error
+              ? t('photos.errors.loadFailed')
+              : removePhoto.error
+                ? t('photos.errors.deleteFailed')
+                : undefined
+          }
+        />
+      </ExpenseForm>
       <DeleteExpenseSection isBusy={isBusy} onDelete={() => remove.mutate()} />
       <FormAlert>{remove.error && t(expenseErrorKey(remove.error))}</FormAlert>
       <Link className={styles.link} to={returnTo}>

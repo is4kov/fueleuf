@@ -49,6 +49,7 @@
 
   /* Layout */
   --content-max-width: 40rem;
+  --thumb-size: 6.5rem;
 
   /* Layers */
   --z-toast: 100;
