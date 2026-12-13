@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { supabase } from '../supabase/client.js';
-import { sendSignInCode, signOut, verifySignInCode } from './authApi.js';
+import { checkAccessPassword, sendSignInCode, signOut, verifySignInCode } from './authApi.js';
 
 describe('authApi', () => {
   beforeEach(() => {
@@ -26,6 +26,12 @@ describe('authApi', () => {
         data: { access_password: 'pass-1', invite_token: 'tok-1' },
       },
     });
+  });
+
+  it('checks the access password on the server', async () => {
+    vi.spyOn(supabase, 'rpc').mockResolvedValue({ data: true, error: null });
+    await expect(checkAccessPassword('pass-1')).resolves.toBe(true);
+    expect(supabase.rpc).toHaveBeenCalledWith('check_access_password', { p_password: 'pass-1' });
   });
 
   it('confirms the code as an email OTP and returns the session', async () => {

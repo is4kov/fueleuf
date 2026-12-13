@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ACCESS_PASSWORD_ERRORS } from '../../constants/auth.js';
+import { ACCESS_PASSWORD_ERRORS, ACCESS_PASSWORD_TOO_MANY_TRIES } from '../../constants/auth.js';
 import { authErrorKey } from './authErrorKey.js';
 
 describe('authErrorKey', () => {
@@ -14,10 +14,16 @@ describe('authErrorKey', () => {
   });
 
   it.each([
-    [ACCESS_PASSWORD_ERRORS.REQUIRED, 'form.accessPasswordRequired'],
+    [ACCESS_PASSWORD_ERRORS.REQUIRED, 'errors.accessPasswordWrong'],
     [ACCESS_PASSWORD_ERRORS.WRONG, 'errors.accessPasswordWrong'],
   ])('maps the sign-up check refusal %s to %s', (message, key) => {
     expect(authErrorKey({ status: 403, message })).toBe(key);
+  });
+
+  it('maps too many wrong password tries to its own message', () => {
+    expect(authErrorKey({ code: '22023', hint: ACCESS_PASSWORD_TOO_MANY_TRIES })).toBe(
+      'errors.accessPasswordTooManyTries',
+    );
   });
 
   it('reports a missing connection as a network error', () => {

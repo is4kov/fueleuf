@@ -8,3 +8,6 @@ export const ACCESS_PASSWORD_ERRORS = Object.freeze({
   /** The access password sent is not the current one. */
   WRONG: 'access_password_wrong',
 });
+
+/** Hint of `check_access_password()` when there were too many wrong tries (#63). */
+export const ACCESS_PASSWORD_TOO_MANY_TRIES = 'access_password_too_many_tries';

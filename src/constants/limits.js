@@ -59,3 +59,6 @@ export const PHOTO_MAX_BYTES = 1_048_576;
 
 /** Longest side of a stored photo, in pixels: receipt text stays sharp at about 200 KB. */
 export const PHOTO_MAX_SIDE_PX = 2000;
+
+/** Minutes the password screen waits after too many wrong tries (`check_access_password()`). */
+export const ACCESS_PASSWORD_LOCK_MINUTES = 15;

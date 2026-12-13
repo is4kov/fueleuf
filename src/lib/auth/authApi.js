@@ -30,6 +30,16 @@ export async function sendSignInCode(email, { accessPassword, inviteToken } = {}
 }
 
 /**
+ * Asks the server whether the access password is right (the password screen before sign-in,
+ * #63). Too many wrong tries reject with hint `access_password_too_many_tries`.
+ * @param {string} password - what the person typed
+ * @returns {Promise<boolean>} true when it is right
+ */
+export async function checkAccessPassword(password) {
+  return unwrap(await supabase.rpc('check_access_password', { p_password: password })) === true;
+}
+
+/**
  * Confirms the emailed code and starts the session.
  * @param {string} email - the email the code was sent to
  * @param {string} code - the 6 digits

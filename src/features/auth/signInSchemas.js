@@ -17,8 +17,8 @@ export const emailSchema = z.object({
   email: z.string().trim().min(1, 'form.emailRequired').pipe(z.email('errors.emailInvalid')),
 });
 
-/** Email step for a new email: the access password is needed too (#29). */
-export const emailWithAccessPasswordSchema = emailSchema.extend({
+/** Password screen before sign-in (#63). Messages are `auth` locale keys. */
+export const accessPasswordSchema = z.object({
   accessPassword: z.string().trim().min(1, 'form.accessPasswordRequired'),
 });
 
