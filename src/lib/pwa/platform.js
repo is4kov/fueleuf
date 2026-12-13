@@ -22,10 +22,10 @@ export const detectPlatform = (userAgent, maxTouchPoints = 0) => {
 
 /**
  * Tells whether the page runs inside an app's built-in browser (Telegram, Viber, Instagram...),
- * where "Add to Home Screen" is not available. Besides named apps, it catches any iOS web view
+ * where adding to the home screen is not available. Besides named apps, it catches any iOS web view
  * (no `Safari/` token; Chrome and Firefox on iOS keep it) and any Android web view (`; wv)`).
  * Safari View Controller looks exactly like Safari and is not detected, but it has its own
- * "Open in Safari" button.
+ * open-in-Safari button.
  * @param {string} userAgent - `navigator.userAgent`
  * @param {number} [maxTouchPoints=0] - `navigator.maxTouchPoints`
  * @returns {boolean} true inside an in-app browser

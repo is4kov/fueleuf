@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getA11yViolations } from '../../test/axe.js';
 import InstallPage from './InstallPage.jsx';
+import { tt } from '../../test/i18n.js';
 
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
@@ -30,16 +31,22 @@ describe('InstallPage', () => {
 
   it('shows only the iPhone steps on an iPhone', () => {
     renderOn({ userAgent: IPHONE_UA });
-    expect(screen.getByRole('heading', { level: 1, name: 'Як встановити FueLeuf' })).toBeVisible();
-    expect(screen.getByRole('heading', { level: 2, name: 'iPhone' })).toBeVisible();
-    expect(screen.queryByRole('heading', { level: 2, name: 'Android' })).not.toBeInTheDocument();
-    expect(screen.getByText('Прокрутіть список і виберіть «На початковий екран».')).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: tt('install:title') })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 2, name: tt('install:ios.title') })).toBeVisible();
+    expect(
+      screen.queryByRole('heading', { level: 2, name: tt('install:android.title') }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(tt('install:ios.steps.2'))).toBeVisible();
   });
 
   it('shows only the Android steps on an Android phone', () => {
     renderOn({ userAgent: ANDROID_UA });
-    expect(screen.getByRole('heading', { level: 2, name: 'Android' })).toBeVisible();
-    expect(screen.queryByRole('heading', { level: 2, name: 'iPhone' })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: tt('install:android.title') }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('heading', { level: 2, name: tt('install:ios.title') }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows both guides on a computer', () => {
@@ -49,13 +56,16 @@ describe('InstallPage', () => {
 
   it('says the app is installed when it runs from the home screen', () => {
     renderOn({ userAgent: IPHONE_UA, standalone: true });
-    expect(screen.getByText(/уже встановлено/)).toBeVisible();
+    expect(screen.getByText(tt('install:installed'))).toBeVisible();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('links back home', () => {
     renderOn();
-    expect(screen.getByRole('link', { name: 'На головну' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: tt('common:actions.goHome') })).toHaveAttribute(
+      'href',
+      '/',
+    );
   });
 
   it('has no accessibility violations', async () => {

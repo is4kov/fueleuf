@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integration.config.js",
     "db:schema": "supabase db dump --schema public -f supabase/schema.sql",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-no-ui-text.js",
+    "lint:ui-text": "node scripts/check-no-ui-text.js",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"
@@ -66,9 +67,11 @@
   "lint-staged": {
     "*.{js,jsx}": [
       "eslint --fix",
+      "node scripts/check-no-ui-text.js",
       "prettier --write",
       "vitest related --run"
     ],
-    "*.{css,json,html,yml,yaml}": "prettier --write"
+    "*.{css,json,html,yml,yaml}": "prettier --write",
+    "*.{sql,html,yml,yaml}": "node scripts/check-no-ui-text.js"
   }
 }

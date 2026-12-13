@@ -4,7 +4,7 @@ import { SIGN_IN_CODE_LENGTH } from '../../constants/limits.js';
 
 /**
  * Keeps only the digits of a typed or pasted code, at most `SIGN_IN_CODE_LENGTH` of them, so
- * "123 456", "123-456" or a pasted "Code: 123456" all become "123456".
+ * "123 456", "123-456" or a pasted code with a word in front of it all become "123456".
  * @param {string} value - raw input
  * @returns {string} the digits
  */

@@ -170,7 +170,7 @@ export default function ExpenseForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [carFuelsKey, setValue]);
 
-  // Ticking "Free" clears what was paid, so unticking starts from an empty amount and no bonuses.
+  // Ticking the free tick box clears what was paid, so unticking starts from an empty amount and no bonuses.
   useEffect(() => {
     if (!isFree) return;
     setValue('amount', '');
@@ -184,7 +184,7 @@ export default function ExpenseForm({
   }, [isQuestionCurrent]);
 
   /**
-   * Symbol for the money field labels, e.g. "Total paid, $". The form saves no currency, so every
+   * Symbol for the money field labels (their `{{currency}}`). The form saves no currency, so every
    * entry it writes is in the default one (the database accepts only that one for now).
    */
   const currencySign = currencySymbol(DEFAULT_CURRENCY, language);

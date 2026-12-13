@@ -36,12 +36,12 @@ describe('family_members RLS', () => {
   it('the admin renames and deactivates a member', async () => {
     const { data, error } = await a.as.admin
       .from('family_members')
-      .update({ display_name: 'Renamed', is_active: false })
+      .update({ display_name: 'name-b', is_active: false })
       .eq('id', a.members.member)
       .select('display_name, is_active');
 
     expect(error).toBeNull();
-    expect(data).toEqual([{ display_name: 'Renamed', is_active: false }]);
+    expect(data).toEqual([{ display_name: 'name-b', is_active: false }]);
   });
 
   it('the admin cannot deactivate themselves', async () => {
@@ -56,7 +56,7 @@ describe('family_members RLS', () => {
   it('a member renames themselves but cannot deactivate themselves', async () => {
     const rename = await b.as.member
       .from('family_members')
-      .update({ display_name: 'New name' })
+      .update({ display_name: 'name-n' })
       .eq('id', b.members.member)
       .select('display_name');
     const deactivate = await b.as.member
@@ -65,14 +65,14 @@ describe('family_members RLS', () => {
       .eq('id', b.members.member);
 
     expect(rename.error).toBeNull();
-    expect(rename.data).toEqual([{ display_name: 'New name' }]);
+    expect(rename.data).toEqual([{ display_name: 'name-n' }]);
     expect(deactivate.error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
   });
 
   it('a deactivated member cannot rename themselves', async () => {
     const { data, error } = await b.as.inactive
       .from('family_members')
-      .update({ display_name: 'Back again' })
+      .update({ display_name: 'member-r' })
       .eq('id', b.members.inactive)
       .select();
 
@@ -98,7 +98,7 @@ describe('family_members RLS', () => {
   it('a member cannot change other members', async () => {
     const { data, error } = await b.as.member
       .from('family_members')
-      .update({ display_name: 'Hijacked' })
+      .update({ display_name: 'member-x' })
       .eq('id', b.members.admin)
       .select();
 
@@ -120,7 +120,7 @@ describe('family_members RLS', () => {
   it('nobody adds or deletes members through the API', async () => {
     const insert = await a.as.admin
       .from('family_members')
-      .insert({ family_id: a.family.id, user_id: b.userIds.member, display_name: 'Intruder' });
+      .insert({ family_id: a.family.id, user_id: b.userIds.member, display_name: 'member-x' });
     const remove = await a.as.admin.from('family_members').delete().eq('id', a.members.inactive);
 
     expect(insert.error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);

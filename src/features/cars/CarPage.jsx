@@ -16,8 +16,8 @@ import FuelList from './FuelList.jsx';
 import LatestExpenses from './LatestExpenses.jsx';
 
 /**
- * One car: the newest expense of each category (each opens for editing), an "Add expense" link,
- * its fuels and details. The admin gets an "Edit" link. Empty optional fields are left out.
+ * One car: the newest expense of each category (each opens for editing), an add-expense link,
+ * its fuels and details. The admin gets an edit link. Empty optional fields are left out.
  * @returns {JSX.Element} the car page
  */
 export default function CarPage() {

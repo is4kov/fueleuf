@@ -1,5 +1,6 @@
 /**
- * Formats a timestamp as a short date and time in the given language, e.g. "11 груд. 2026 р., 14:05".
+ * Formats a timestamp as a date and time in the given language with `Intl`
+ * (`dateStyle: 'medium'`, `timeStyle: 'short'`).
  * @param {string | Date} value - ISO timestamp or date
  * @param {string} language - locale, e.g. `uk-UA` (`i18n.resolvedLanguage`)
  * @returns {string} the formatted date and time

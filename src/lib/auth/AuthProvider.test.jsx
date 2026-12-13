@@ -8,7 +8,7 @@ import { useAuth } from './useAuth.js';
 /** Shows the auth state as text, so the test can read it. */
 function Probe() {
   const { isLoading, user } = useAuth();
-  return <p>{isLoading ? 'loading' : (user?.email ?? 'signed out')}</p>;
+  return <p>{isLoading ? 'state-loading' : (user?.email ?? 'state-signed-out')}</p>;
 }
 
 describe('AuthProvider', () => {
@@ -28,16 +28,16 @@ describe('AuthProvider', () => {
         <Probe />
       </AuthProvider>,
     );
-    expect(screen.getByText('loading')).toBeInTheDocument();
+    expect(screen.getByText('state-loading')).toBeInTheDocument();
 
     act(() => emit('INITIAL_SESSION', null));
-    expect(screen.getByText('signed out')).toBeInTheDocument();
+    expect(screen.getByText('state-signed-out')).toBeInTheDocument();
 
     act(() => emit('SIGNED_IN', { user: { email: 'driver@example.com' } }));
     expect(screen.getByText('driver@example.com')).toBeInTheDocument();
 
     act(() => emit('SIGNED_OUT', null));
-    expect(screen.getByText('signed out')).toBeInTheDocument();
+    expect(screen.getByText('state-signed-out')).toBeInTheDocument();
   });
 
   it('unsubscribes when unmounted', () => {

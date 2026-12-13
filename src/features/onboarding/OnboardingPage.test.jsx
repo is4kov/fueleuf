@@ -2,11 +2,13 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { APP_NAME } from '../../constants/app.js';
 import { routes } from '../../app/routes.jsx';
 import { signOut } from '../../lib/auth/authApi.js';
 import { createFamily, fetchMembership } from '../../lib/family/familyApi.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
+import { tt } from '../../test/i18n.js';
 
 vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
@@ -27,15 +29,18 @@ vi.mock('../../lib/auth/authApi.js', () => ({ signOut: vi.fn() }));
 const SESSION = { user: { id: 'user-1', email: 'driver@example.com' } };
 const MEMBERSHIP = {
   id: 'member-1',
-  displayName: 'Driver',
+  displayName: 'member-a',
   role: 'admin',
-  family: { id: 'family-1', name: 'Test family' },
+  family: { id: 'family-1', name: 'family-a' },
 };
 
 /** Renders the real routes at /onboarding, signed in without a family. */
 async function renderOnboarding() {
   const result = renderWithProviders({ routes, path: '/onboarding', session: SESSION });
-  await screen.findByRole('heading', { level: 1, name: 'Ласкаво просимо до FueLeuf' });
+  await screen.findByRole('heading', {
+    level: 1,
+    name: tt('onboarding:heading', { appName: APP_NAME }),
+  });
   return result;
 }
 
@@ -50,13 +55,13 @@ describe('OnboardingPage', () => {
     const user = userEvent.setup();
     await renderOnboarding();
 
-    await user.click(screen.getByRole('button', { name: "Створити сім'ю" }));
+    await user.click(screen.getByRole('button', { name: tt('onboarding:form.submit') }));
 
-    expect(screen.getByLabelText("Ваше ім'я")).toHaveAccessibleDescription(
-      "Так вас бачитимуть інші в сім'ї. Введіть ваше ім'я.",
+    expect(screen.getByLabelText(tt('onboarding:form.displayName'))).toHaveAccessibleDescription(
+      `${tt('onboarding:form.displayNameHint')} ${tt('onboarding:form.displayNameRequired')}`,
     );
-    expect(screen.getByLabelText("Назва сім'ї")).toHaveAccessibleDescription(
-      "Наприклад, прізвище. Введіть назву сім'ї.",
+    expect(screen.getByLabelText(tt('onboarding:form.familyName'))).toHaveAccessibleDescription(
+      `${tt('onboarding:form.familyNameHint')} ${tt('onboarding:form.familyNameRequired')}`,
     );
     expect(createFamily).not.toHaveBeenCalled();
   });
@@ -65,25 +70,25 @@ describe('OnboardingPage', () => {
     const user = userEvent.setup();
     const { router } = await renderOnboarding();
 
-    await user.type(screen.getByLabelText("Ваше ім'я"), '  Driver ');
-    await user.type(screen.getByLabelText("Назва сім'ї"), ' Test family ');
+    await user.type(screen.getByLabelText(tt('onboarding:form.displayName')), '  member-a ');
+    await user.type(screen.getByLabelText(tt('onboarding:form.familyName')), ' family-a ');
     fetchMembership.mockResolvedValue(MEMBERSHIP);
-    await user.click(screen.getByRole('button', { name: "Створити сім'ю" }));
+    await user.click(screen.getByRole('button', { name: tt('onboarding:form.submit') }));
 
     expect(createFamily.mock.calls[0][0]).toEqual({
-      displayName: 'Driver',
-      familyName: 'Test family',
+      displayName: 'member-a',
+      familyName: 'family-a',
     });
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Додайте перше авто' }),
+      await screen.findByRole('heading', { level: 1, name: tt('cars:onboarding.title') }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/cars/new');
 
-    await user.click(screen.getByRole('link', { name: 'Пропустити' }));
+    await user.click(screen.getByRole('link', { name: tt('cars:onboarding.skip') }));
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Запрошення' }),
+      await screen.findByRole('heading', { level: 1, name: tt('family:invite.title') }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Далі, до застосунку' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: tt('family:invite.continue') })).toBeInTheDocument();
   });
 
   it('shows why creating failed', async () => {
@@ -91,19 +96,21 @@ describe('OnboardingPage', () => {
     const user = userEvent.setup();
     await renderOnboarding();
 
-    await user.type(screen.getByLabelText("Ваше ім'я"), 'Driver');
-    await user.type(screen.getByLabelText("Назва сім'ї"), 'Test family');
-    await user.click(screen.getByRole('button', { name: "Створити сім'ю" }));
+    await user.type(screen.getByLabelText(tt('onboarding:form.displayName')), 'member-a');
+    await user.type(screen.getByLabelText(tt('onboarding:form.familyName')), 'family-a');
+    await user.click(screen.getByRole('button', { name: tt('onboarding:form.submit') }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Ви вже в сім'ї.");
+    expect(await screen.findByRole('alert')).toHaveTextContent(tt('common:errors.alreadyInFamily'));
   });
 
   it('shows the account and lets the user sign out', async () => {
     const user = userEvent.setup();
     await renderOnboarding();
 
-    expect(screen.getByText(/Ви увійшли як driver@example.com/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Вийти' }));
+    expect(
+      screen.getByText(tt('onboarding:account', { email: SESSION.user.email })),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: tt('common:actions.signOut') }));
 
     expect(signOut).toHaveBeenCalled();
   });

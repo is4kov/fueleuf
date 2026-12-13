@@ -52,7 +52,7 @@ describe('vehicles and vehicle_fuel_types RLS', () => {
   it('the admin edits and archives a car directly', async () => {
     const archived = await a.as.admin
       .from('vehicles')
-      .update({ name: 'Renamed', is_archived: true })
+      .update({ name: 'name-b', is_archived: true })
       .eq('id', a.vehicle.id)
       .select('name, is_archived, updated_by');
     const restored = await a.as.admin
@@ -63,7 +63,7 @@ describe('vehicles and vehicle_fuel_types RLS', () => {
 
     expect(archived.error).toBeNull();
     expect(archived.data).toEqual([
-      { name: 'Renamed', is_archived: true, updated_by: a.userIds.admin },
+      { name: 'name-b', is_archived: true, updated_by: a.userIds.admin },
     ]);
     expect(restored.data).toEqual([{ is_archived: false }]);
   });
@@ -71,8 +71,8 @@ describe('vehicles and vehicle_fuel_types RLS', () => {
   it('a car added directly without a fuel is refused at commit', async () => {
     const { error } = await a.as.admin
       .from('vehicles')
-      .insert({ family_id: a.family.id, name: 'No fuel' });
-    const saved = await a.as.admin.from('vehicles').select('id').eq('name', 'No fuel');
+      .insert({ family_id: a.family.id, name: 'car-n' });
+    const saved = await a.as.admin.from('vehicles').select('id').eq('name', 'car-n');
 
     expect(error?.code).toBe(PG.INVALID_PARAMETER_VALUE);
     expect(saved.data).toEqual([]);
@@ -81,7 +81,7 @@ describe('vehicles and vehicle_fuel_types RLS', () => {
   it("the admin cannot delete a car's last fuel", async () => {
     const { data: carId } = await a.as.admin.rpc('create_vehicle', {
       p_family_id: a.family.id,
-      p_name: 'One fuel',
+      p_name: 'car-o',
       p_make: null,
       p_model: null,
       p_year: null,
@@ -121,10 +121,10 @@ describe('vehicles and vehicle_fuel_types RLS', () => {
   it('a member cannot add or edit cars or fuels', async () => {
     const insert = await a.as.member
       .from('vehicles')
-      .insert({ family_id: a.family.id, name: 'Nope' });
+      .insert({ family_id: a.family.id, name: 'car-x' });
     const update = await a.as.member
       .from('vehicles')
-      .update({ name: 'Nope' })
+      .update({ name: 'car-x' })
       .eq('id', a.vehicle.id)
       .select();
     const fuel = await a.as.member
@@ -140,10 +140,10 @@ describe('vehicles and vehicle_fuel_types RLS', () => {
   it("an admin cannot add, edit or refuel another family's car", async () => {
     const insert = await a.as.admin
       .from('vehicles')
-      .insert({ family_id: b.family.id, name: 'Nope' });
+      .insert({ family_id: b.family.id, name: 'car-x' });
     const update = await a.as.admin
       .from('vehicles')
-      .update({ name: 'Nope' })
+      .update({ name: 'car-x' })
       .eq('id', b.vehicle.id)
       .select();
     const fuelInOtherFamily = await a.as.admin

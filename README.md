@@ -49,7 +49,7 @@ npx supabase stop             # stop the containers
 | `npm run size` | After a build: fail if the main JS chunk is over 200 KB gzipped (CI runs it) |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve the production build locally |
-| `npm run lint` | ESLint |
+| `npm run lint` | ESLint, then the UI text check: fails on Cyrillic outside `src/locales` (`lint:ui-text` runs the check alone) |
 | `npm run format` | Prettier (write); `format:check` only checks |
 | `npm test` | Unit and component tests (Vitest + React Testing Library) |
 | `npm run test:watch` | Tests in watch mode while you code |
@@ -62,8 +62,9 @@ The dev server prints a local URL; the app lives under `/fueleuf/` with hash rou
 
 `npm install` sets up a **pre-commit** hook (Husky + lint-staged). On every commit it runs, on staged files only:
 
-- `*.js`, `*.jsx`: `eslint --fix`, `prettier --write`, and `vitest related --run` (only the tests that touch those files)
+- `*.js`, `*.jsx`: `eslint --fix`, the UI text check, `prettier --write`, and `vitest related --run` (only the tests that touch those files)
 - `*.css`, `*.json`, `*.html`, `*.yml`: `prettier --write`
+- `*.sql`, `*.html`, `*.yml`: the UI text check
 
 It usually takes a few seconds. If it fails, the commit is stopped; fix the problem and commit again. There are no other hooks: the full lint, tests and build run in CI on every push.
 

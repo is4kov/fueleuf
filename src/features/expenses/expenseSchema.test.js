@@ -32,7 +32,7 @@ const repair = {
   expenseDate: TODAY,
   amount: '3500',
   driverMemberId: 'member-1',
-  description: '  Brake pads ',
+  description: '  note-a ',
 };
 
 /** The message keys found for the given form, by field. */
@@ -229,7 +229,7 @@ describe('toExpenseValues', () => {
       quantity: null,
       pricePerUnitMinor: null,
       isFullTank: null,
-      description: 'Brake pads',
+      description: 'note-a',
     });
   });
 });

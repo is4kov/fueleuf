@@ -3,7 +3,7 @@ import { useId } from 'react';
 import styles from './ChoiceFieldset.module.css';
 
 /**
- * One tick box with its label and an optional hint, e.g. "Full tank". Spread React Hook Form's
+ * One tick box with its label and an optional hint, e.g. `expenses:form.fullTank`. Spread React Hook Form's
  * `register(...)` into it; the value is true or false.
  * @param {object} props
  * @param {string} props.label - text next to the box (translated)

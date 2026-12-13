@@ -5,6 +5,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 
 import { getA11yViolations } from '../test/axe.js';
 import UpdatePrompt from './UpdatePrompt.jsx';
+import { tt } from '../test/i18n.js';
 
 vi.mock('virtual:pwa-register/react', () => ({ useRegisterSW: vi.fn() }));
 
@@ -40,8 +41,8 @@ describe('UpdatePrompt', () => {
     const user = userEvent.setup();
     render(<UpdatePrompt />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Доступна нова версія');
-    await user.click(screen.getByRole('button', { name: 'Оновити' }));
+    expect(screen.getByRole('status')).toHaveTextContent(tt('common:update.available'));
+    await user.click(screen.getByRole('button', { name: tt('common:update.reload') }));
     expect(updateServiceWorker).toHaveBeenCalledOnce();
   });
 
@@ -50,7 +51,7 @@ describe('UpdatePrompt', () => {
     const user = userEvent.setup();
     render(<UpdatePrompt />);
 
-    await user.click(screen.getByRole('button', { name: 'Пізніше' }));
+    await user.click(screen.getByRole('button', { name: tt('common:update.later') }));
     expect(setNeedRefresh).toHaveBeenCalledWith(false);
     expect(updateServiceWorker).not.toHaveBeenCalled();
   });

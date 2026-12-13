@@ -4,10 +4,12 @@ import { onboardingSchema } from './onboardingSchema.js';
 
 describe('onboardingSchema', () => {
   it('trims both names', () => {
-    expect(onboardingSchema.parse({ displayName: ' Driver ', familyName: ' Family ' })).toEqual({
-      displayName: 'Driver',
-      familyName: 'Family',
-    });
+    expect(onboardingSchema.parse({ displayName: ' member-a ', familyName: ' family-b ' })).toEqual(
+      {
+        displayName: 'member-a',
+        familyName: 'family-b',
+      },
+    );
   });
 
   it('rejects blank and too long names', () => {

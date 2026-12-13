@@ -61,7 +61,7 @@ export async function createFamily(label) {
   const family = must(
     await admin
       .from('families')
-      .insert({ name: `Family ${label}`, created_by: users.admin.userId })
+      .insert({ name: `family-${label}`, created_by: users.admin.userId })
       .select()
       .single(),
   );
@@ -72,11 +72,11 @@ export async function createFamily(label) {
       // Every row lists every column: a bulk insert sends null for a missing one, not the default.
       .insert(
         [
-          { userId: users.admin.userId, name: `Admin ${label}`, role: 'admin', isActive: true },
-          { userId: users.member.userId, name: `Member ${label}`, role: 'member', isActive: true },
+          { userId: users.admin.userId, name: `admin-${label}`, role: 'admin', isActive: true },
+          { userId: users.member.userId, name: `member-${label}`, role: 'member', isActive: true },
           {
             userId: users.inactive.userId,
-            name: `Former ${label}`,
+            name: `former-${label}`,
             role: 'member',
             isActive: false,
           },
@@ -96,7 +96,7 @@ export async function createFamily(label) {
   const vehicleId = must(
     await admin.rpc('create_vehicle', {
       p_family_id: family.id,
-      p_name: `Car ${label}`,
+      p_name: `car-${label}`,
       p_make: null,
       p_model: null,
       p_year: null,

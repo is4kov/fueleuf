@@ -65,7 +65,7 @@ export function writeHistoryFilters({ carId, period, from, to }) {
 }
 
 /**
- * The days a period covers, up to today. "Last 30 days" includes today. A custom period may leave
+ * The days a period covers, up to today. The last-30-days period includes today. A custom period may leave
  * either end empty (open range).
  * @param {HistoryFilters} filters
  * @param {string} today - today's ISO date on the phone

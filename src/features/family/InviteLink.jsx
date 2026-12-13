@@ -12,8 +12,8 @@ import styles from './FamilyPage.module.css';
 const STATUS = Object.freeze({ COPIED: 'copied', SHARED: 'shared', FAILED: 'failed' });
 
 /**
- * A freshly created invite link: shown in a read-only field, with "Send" (the phone's share sheet,
- * falling back to copying) and "Copy". The token is not stored, so this is the only time it is shown.
+ * A freshly created invite link: shown in a read-only field, with a send button (the phone's share sheet,
+ * falling back to copying) and a copy button. The token is not stored, so this is the only time it is shown.
  * @param {object} props
  * @param {string} props.url - the invite URL
  * @param {string} props.familyName - the family's name, for the message

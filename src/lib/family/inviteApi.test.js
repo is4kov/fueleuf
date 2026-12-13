@@ -91,12 +91,12 @@ describe('revokeInvite', () => {
 describe('fetchInvite', () => {
   it('returns the family name and status', async () => {
     vi.spyOn(supabase, 'rpc').mockResolvedValue({
-      data: [{ family_name: 'Test family', status: 'valid' }],
+      data: [{ family_name: 'family-a', status: 'valid' }],
       error: null,
     });
 
     await expect(fetchInvite('secret')).resolves.toEqual({
-      familyName: 'Test family',
+      familyName: 'family-a',
       status: 'valid',
     });
     expect(supabase.rpc).toHaveBeenCalledWith('get_invite', { p_token: 'secret' });
@@ -112,10 +112,12 @@ describe('acceptInvite', () => {
   it('calls accept_invite() and returns the family id', async () => {
     vi.spyOn(supabase, 'rpc').mockResolvedValue({ data: 'family-1', error: null });
 
-    await expect(acceptInvite({ token: 'secret', displayName: 'Sam' })).resolves.toBe('family-1');
+    await expect(acceptInvite({ token: 'secret', displayName: 'member-b' })).resolves.toBe(
+      'family-1',
+    );
     expect(supabase.rpc).toHaveBeenCalledWith('accept_invite', {
       p_token: 'secret',
-      p_display_name: 'Sam',
+      p_display_name: 'member-b',
     });
   });
 });

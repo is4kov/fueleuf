@@ -13,9 +13,9 @@ import styles from './ExpensesPage.module.css';
 import { fuelValueMinor, paidPerUnitMinor } from './odometerCheck.js';
 
 /**
- * One entry of the history list: date, category, car, money paid ("Free" for a free entry; bonuses,
+ * One entry of the history list: date, category, car, money paid (a free mark for a free entry; bonuses,
  * if used) and driver. Tapping it opens the rest
- * in place: fuel details, odometer, description, who added it and who last edited it, and "Edit".
+ * in place: fuel details, odometer, description, who added it and who last edited it, and an edit link.
  * @param {object} props
  * @param {import('../../lib/expenses/expenseApi.js').Expense} props.expense - the entry
  * @param {import('../../lib/vehicles/vehicleApi.js').Vehicle | undefined} props.vehicle - its car

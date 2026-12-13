@@ -75,7 +75,7 @@ describe('invite functions', () => {
       const { data, error } = await client.rpc('get_invite', { p_token: token });
 
       expect(error).toBeNull();
-      expect(data).toEqual([{ family_name: 'Family if-a', status: 'valid' }]);
+      expect(data).toEqual([{ family_name: 'family-if-a', status: 'valid' }]);
     });
 
     it('returns nothing for an unknown token and refuses signed-out users', async () => {
@@ -94,7 +94,7 @@ describe('invite functions', () => {
 
       const { data: familyId, error } = await client.rpc('accept_invite', {
         p_token: token,
-        p_display_name: '  Newcomer ',
+        p_display_name: '  member-n ',
       });
 
       expect(error).toBeNull();
@@ -110,7 +110,7 @@ describe('invite functions', () => {
         await admin.from('invites').select('id').eq('token_hash', hashOf(token)).single(),
       );
       expect(me).toEqual({
-        display_name: 'Newcomer',
+        display_name: 'member-n',
         role: 'member',
         is_active: true,
         invite_id: inviteRow.id,
@@ -136,10 +136,13 @@ describe('invite functions', () => {
       const first = await newUser('if-once-1');
       const second = await newUser('if-once-2');
 
-      const ok = await first.client.rpc('accept_invite', { p_token: token, p_display_name: 'One' });
+      const ok = await first.client.rpc('accept_invite', {
+        p_token: token,
+        p_display_name: 'name-1',
+      });
       const again = await second.client.rpc('accept_invite', {
         p_token: token,
-        p_display_name: 'Two',
+        p_display_name: 'name-2',
       });
 
       expect(ok.error).toBeNull();
@@ -241,7 +244,7 @@ describe('invite functions', () => {
 
       const { error } = await a.as.inactive.rpc('accept_invite', {
         p_token: token,
-        p_display_name: 'Back again',
+        p_display_name: 'member-r',
       });
 
       expect(error).toBeNull();
@@ -252,7 +255,7 @@ describe('invite functions', () => {
           .eq('user_id', a.userIds.inactive)
           .single(),
       );
-      expect(row).toEqual({ id: a.members.inactive, display_name: 'Back again', is_active: true });
+      expect(row).toEqual({ id: a.members.inactive, display_name: 'member-r', is_active: true });
       must(
         await admin
           .from('family_members')

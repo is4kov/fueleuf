@@ -8,7 +8,7 @@ const KNOWN_NOTICES = new Set(Object.values(NOTICES));
 
 /**
  * Shows the confirmation the previous page left in the navigation state (`state.notice`, one of
- * {@link NOTICES}), e.g. "Expense saved.". The region stays in the layout, so screen readers
+ * {@link NOTICES}), e.g. `expenses:notices.saved`. The region stays in the layout, so screen readers
  * announce the text when it appears. It goes away on the next navigation.
  * @returns {JSX.Element} the status region
  */

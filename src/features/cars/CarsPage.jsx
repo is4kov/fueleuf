@@ -12,8 +12,8 @@ import CarCard from './CarCard.jsx';
 import styles from './CarsPage.module.css';
 
 /**
- * The family's cars. Archived (sold) cars sit in a collapsed "Archived (N)" section at the end.
- * The admin gets an "Add car" button.
+ * The family's cars. Archived (sold) cars sit in a collapsed archive section (with their count) at the end.
+ * The admin gets an add-car button.
  * @returns {JSX.Element} the cars page
  */
 export default function CarsPage() {

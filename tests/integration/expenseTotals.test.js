@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createFamily, must, PG, removeFamilies } from './fixtures.js';
 import { createAdminClient, createPublicClient } from './supabaseClient.js';
+import { DEFAULT_CURRENCY } from '../../src/constants/expenses.js';
 
 /**
  * Adds up expense rows the way `expense_totals()` should: per car, year and category.
@@ -41,7 +42,7 @@ describe('expense_totals()', () => {
     secondCarId = must(
       await admin.rpc('create_vehicle', {
         p_family_id: a.family.id,
-        p_name: 'Second car',
+        p_name: 'car-b',
         p_make: null,
         p_model: null,
         p_year: null,
@@ -110,7 +111,7 @@ describe('expense_totals()', () => {
       amount_minor: 12_500,
       entry_count: 2,
     });
-    expect(data.every((row) => row.currency === 'UAH')).toBe(true);
+    expect(data.every((row) => row.currency === DEFAULT_CURRENCY)).toBe(true);
   });
 
   it('filters by car', async () => {

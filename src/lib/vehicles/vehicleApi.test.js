@@ -23,8 +23,8 @@ function mockQuery(result) {
 }
 
 const values = {
-  name: 'Family car',
-  make: 'Make',
+  name: 'car-a',
+  make: 'make-a',
   model: '',
   year: 2015,
   plate: '',
@@ -33,8 +33,8 @@ const values = {
 };
 
 const rpcArgs = {
-  p_name: 'Family car',
-  p_make: 'Make',
+  p_name: 'car-a',
+  p_make: 'make-a',
   p_model: '',
   p_year: 2015,
   p_plate: '',
@@ -58,7 +58,7 @@ describe('fetchVehicles', () => {
       data: [
         {
           id: 'car-1',
-          name: 'Family car',
+          name: 'car-a',
           make: null,
           model: null,
           year: null,
@@ -77,7 +77,7 @@ describe('fetchVehicles', () => {
     await expect(fetchVehicles('family-1')).resolves.toEqual([
       {
         id: 'car-1',
-        name: 'Family car',
+        name: 'car-a',
         make: null,
         model: null,
         year: null,
@@ -112,10 +112,10 @@ describe('createVehicle', () => {
   it('sends null for missing optional fields and 0 km by default', async () => {
     vi.spyOn(supabase, 'rpc').mockResolvedValue({ data: 'car-1', error: null });
 
-    await createVehicle('family-1', { name: 'Car', fuelTypes: ['diesel'] });
+    await createVehicle('family-1', { name: 'car-a', fuelTypes: ['diesel'] });
     expect(supabase.rpc).toHaveBeenCalledWith('create_vehicle', {
       p_family_id: 'family-1',
-      p_name: 'Car',
+      p_name: 'car-a',
       p_make: null,
       p_model: null,
       p_year: null,
