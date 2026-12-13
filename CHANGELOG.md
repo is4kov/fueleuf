@@ -16,6 +16,8 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ### Added
 
+- Photos on expenses: an "Add photos" button on the new and edit expense pages takes photos with the camera or picks them from the gallery or files, several at once, up to 20 per expense. The phone shrinks each one (about 200 KB) before upload; if an upload fails, the expense stays saved and the photos can be tried again. The Expenses list marks entries with photos and shows them when an entry is opened; a tap opens a photo full size. Removing a stored photo asks first and deletes it for good. Only the family can see the photos (#58).
+- Supabase Storage with one private bucket for expense photos and the `expense_photos` table; local Supabase and the `Integration` CI job run Storage (#58).
 - New expense category "Tires & wheels" (tires, wheels, seasonal changes and storage), right after maintenance (#48).
 - Free expenses: a "Free" tick box on any expense (e.g. a warranty service) saves it with 0 money; the history and the car page show "Free", and totals count the entry without adding to the sum. 0 money without it asks to tick "Free" (or bonuses, on fuel) (#47).
 - Approximate values: "Approximately" tick boxes under the odometer and the liters mark rough numbers, shown with ≈ in the history and on the car page (the price per liter too, when the liters are rough). An odometer out of order with another entry asks to confirm instead of blocking when either reading is approximate (#43).

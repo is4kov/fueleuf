@@ -7,7 +7,7 @@ FueLeuf is a shared logbook where a family records every car expense (fuel, repa
 - Multiple cars per family, each with one or more fuel types (petrol, diesel, LPG, CNG, electric).
 - Multiple drivers: every record keeps who entered it and which family member was the driver.
 - Expenses carry date, amount, category, description and odometer reading.
-- Optional photo entry: the receipt QR code and the dashboard odometer are read **on the phone**; photos never leave the device and are never stored.
+- Photos on any expense (receipts, purchase papers, any document): shrunk on the phone and kept privately for the family. Reading data from receipt and dashboard photos happens **on the phone** (planned).
 - Ukrainian and English UI (switchable, built for more languages), UAH, kilometres.
 
 It is a PWA for iPhone and Android, shared by link and installed with "Add to Home Screen". No app stores, and it runs on free tiers only.
@@ -33,7 +33,7 @@ npm run dev
 Local Supabase (optional, needs Docker running):
 
 ```bash
-npx supabase start            # Postgres, auth and API in Docker, with every migration applied
+npx supabase start            # Postgres, auth, API and Storage in Docker, with every migration applied
 npm run test:integration      # integration tests against it
 npx supabase db reset         # rebuild the local database from the migrations
 npx supabase stop             # stop the containers

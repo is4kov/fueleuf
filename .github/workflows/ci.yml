@@ -79,10 +79,11 @@ jobs:
       - name: Install
         run: npm ci --no-audit --no-fund
 
-      # Local Supabase in Docker with every migration applied. Only Postgres, auth and the API run:
-      # the other services are not used by the tests, and skipping them saves minutes.
+      # Local Supabase in Docker with every migration applied. Only Postgres, auth, the API and
+      # Storage (expense photos) run: the other services are not used by the tests, and skipping
+      # them saves minutes.
       - name: Start local Supabase
-        run: npx supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: npx supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Integration tests
         run: npm run test:integration

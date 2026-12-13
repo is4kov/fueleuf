@@ -78,8 +78,9 @@ All UI content, in any language, lives only in `src/locales`. Code, tests, comme
 
 ## Photos and privacy
 
-- No cloud AI. Photos are read on the phone (fiscal receipt QR lookup first, Tesseract.js fallback) and discarded; they are never uploaded or stored.
-- Only the receipt's fiscal ID may leave the phone, for the tax service lookup.
+- No cloud AI. Photos are read on the phone (fiscal receipt QR lookup first, Tesseract.js fallback); no outside service ever reads them. Only the receipt's fiscal ID may leave the phone, for the tax service lookup.
+- Photos attached to an expense are shrunk on the phone (JPEG, at most 2000 px and 1 MiB) and kept in a private Supabase Storage bucket that only the expense's family can open; at most 20 per expense; removing one deletes it for good.
+- Keep storage replaceable: the database stores relative paths only (never links), and `src/lib/photos/photoStorage.js` is the only file that talks to the file storage.
 
 ## Secrets and the public repo
 

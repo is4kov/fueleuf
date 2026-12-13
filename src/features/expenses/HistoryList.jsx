@@ -11,6 +11,7 @@ import styles from './ExpensesPage.module.css';
  * focusable while the next page loads (`aria-disabled`), and focus then moves to the first new
  * entry, so keyboard and screen reader users do not lose their place when the button goes away.
  * @param {object} props
+ * @param {string} props.familyId - the family
  * @param {import('../../lib/expenses/expenseApi.js').Expense[]} props.expenses - entries loaded
  * @param {import('../../lib/vehicles/vehicleApi.js').Vehicle[]} props.vehicles - the family's cars
  * @param {Map<string, import('../../lib/family/familyApi.js').MemberName>} props.members - names by
@@ -23,6 +24,7 @@ import styles from './ExpensesPage.module.css';
  * @returns {JSX.Element} the list section
  */
 export default function HistoryList({
+  familyId,
   expenses,
   vehicles,
   members,
@@ -61,6 +63,7 @@ export default function HistoryList({
         {expenses.map((expense) => (
           <ExpenseItem
             key={expense.id}
+            familyId={familyId}
             expense={expense}
             vehicle={vehicleById.get(expense.vehicleId)}
             members={members}

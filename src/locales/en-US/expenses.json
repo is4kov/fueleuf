@@ -162,7 +162,40 @@
       "edit": "Edit",
       "bonus": "Paid with bonuses",
       "bonusLine": "+ {{amount}} in bonuses",
-      "free": "Free"
+      "free": "Free",
+      "photos": "Photos",
+      "hasPhotos_one": "{{count}} photo",
+      "hasPhotos_other": "{{count}} photos"
+    }
+  },
+  "photos": {
+    "title": "Photos",
+    "hint": "Receipts, purchase papers or any other document. Only your family can see them.",
+    "add": "Add photos",
+    "count": "{{count}} of {{max}} photos",
+    "photo": "Photo {{number}}",
+    "open": "Open photo {{number}}",
+    "remove": "Remove photo {{number}}",
+    "preparing": "Preparing photo…",
+    "missing": "Photo not available",
+    "deleteQuestion": "Delete this photo? You can't get it back.",
+    "deleteConfirm": "Delete photo",
+    "uploadFailed_one": "The expense is saved, but {{count}} photo didn't upload.",
+    "uploadFailed_other": "The expense is saved, but {{count}} photos didn't upload.",
+    "retry": "Try again",
+    "skip": "Continue without them",
+    "errors": {
+      "limit": "You can add up to {{max}} photos to one expense.",
+      "notImage": "This file isn't a picture. Choose a photo.",
+      "tooLarge": "This photo is too large even after shrinking. Choose another one.",
+      "deleteFailed": "Couldn't delete the photo. Try again.",
+      "loadFailed": "Couldn't load the photos. Check the connection and reload the page."
+    },
+    "viewer": {
+      "title": "Photo {{number}} of {{total}}",
+      "close": "Close",
+      "previous": "Previous photo",
+      "next": "Next photo"
     }
   }
 }

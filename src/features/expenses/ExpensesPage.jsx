@@ -123,6 +123,7 @@ export default function ExpensesPage() {
       >
         <HistoryTotals cars={summarizeTotals(totals.data, vehicles.data, categories.data)} />
         <HistoryList
+          familyId={familyId}
           expenses={history.data.pages.flatMap((page) => page.expenses)}
           vehicles={vehicles.data}
           members={members.data}

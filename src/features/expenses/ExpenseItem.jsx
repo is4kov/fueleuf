@@ -1,4 +1,5 @@
-import { ChevronDown } from 'lucide-react';
+import { Camera, ChevronDown } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generatePath, Link } from 'react-router';
 
@@ -9,14 +10,17 @@ import { formatDate } from '../../lib/format/formatDate.js';
 import { formatDateTime } from '../../lib/format/formatDateTime.js';
 import { formatKm } from '../../lib/format/formatKm.js';
 import { formatMoney } from '../../lib/format/formatMoney.js';
+import ExpensePhotoGallery from './ExpensePhotoGallery.jsx';
 import styles from './ExpensesPage.module.css';
 import { fuelValueMinor, paidPerUnitMinor } from './odometerCheck.js';
 
 /**
  * One entry of the history list: date, category, car, money paid (a free mark for a free entry; bonuses,
  * if used) and driver. Tapping it opens the rest
- * in place: fuel details, odometer, description, who added it and who last edited it, and an edit link.
+ * in place: fuel details, odometer, description, photos, who added it and who last edited it, and
+ * an edit link. Photos load only once the entry is opened.
  * @param {object} props
+ * @param {string} props.familyId - the family
  * @param {import('../../lib/expenses/expenseApi.js').Expense} props.expense - the entry
  * @param {import('../../lib/vehicles/vehicleApi.js').Vehicle | undefined} props.vehicle - its car
  * @param {Map<string, import('../../lib/family/familyApi.js').MemberName>} props.members - names by
@@ -25,8 +29,9 @@ import { fuelValueMinor, paidPerUnitMinor } from './odometerCheck.js';
  * @param {string} props.returnTo - path of this page with its filters, where editing comes back to
  * @returns {JSX.Element} the list item
  */
-export default function ExpenseItem({ expense, vehicle, members, fuelUnits, returnTo }) {
+export default function ExpenseItem({ familyId, expense, vehicle, members, fuelUnits, returnTo }) {
   const { t, i18n } = useTranslation(NAMESPACES.EXPENSES);
+  const [isOpen, setIsOpen] = useState(false);
   const language = i18n.resolvedLanguage;
   const money = (amountMinor) => formatMoney(amountMinor, expense.currency, language);
   /** A value as shown, with "≈" in front when it is a rough number. */
@@ -83,7 +88,7 @@ export default function ExpenseItem({ expense, vehicle, members, fuelUnits, retu
 
   return (
     <li className={styles.item}>
-      <details>
+      <details onToggle={(event) => setIsOpen(event.currentTarget.open)}>
         <summary className={styles.itemSummary}>
           <span className={styles.itemTitle}>
             {t(`common:expenseCategories.${expense.categoryKey}`)}
@@ -98,6 +103,12 @@ export default function ExpenseItem({ expense, vehicle, members, fuelUnits, retu
             )}
             <span>{formatDate(expense.expenseDate, language)}</span>
             <span>{vehicle?.name}</span>
+            {expense.photoCount > 0 && (
+              <span className={styles.photoCount}>
+                <Camera aria-hidden="true" size={16} />
+                {t('history.item.hasPhotos', { count: expense.photoCount })}
+              </span>
+            )}
             <span>
               {t('history.item.driver', {
                 name: expense.isDriverActive
@@ -117,6 +128,11 @@ export default function ExpenseItem({ expense, vehicle, members, fuelUnits, retu
                 </div>
               ))}
             </dl>
+          )}
+          {isOpen && expense.photoCount > 0 && (
+            <section className={styles.photos} aria-label={t('history.item.photos')}>
+              <ExpensePhotoGallery familyId={familyId} expenseId={expense.id} />
+            </section>
           )}
           <p className={styles.muted}>
             {t('history.item.addedBy', {

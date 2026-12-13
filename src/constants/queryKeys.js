@@ -20,6 +20,8 @@ export const QUERY_KEYS = Object.freeze({
   expenses: (familyId) => ['expenses', familyId],
   /** One expense. */
   expense: (familyId, expenseId) => ['expenses', familyId, 'one', expenseId],
+  /** The photos of one expense, with links that show them. */
+  expensePhotos: (familyId, expenseId) => ['expenses', familyId, 'photos', expenseId],
   /** The odometer entries of a car just before and after a date, leaving one expense out. */
   odometerNeighbors: (familyId, vehicleId, date, excludeId) => [
     'expenses',
