@@ -20,13 +20,15 @@ import { newExpenseValues } from './newExpenseValues.js';
 import PhotoField from './PhotoField.jsx';
 import PhotoUploadRetry from './PhotoUploadRetry.jsx';
 import { uploadPendingPhotos, usePendingPhotos } from './usePendingPhotos.js';
+import { usePhotoReading } from './usePhotoReading.js';
 import { useExpenseFormData } from './useExpenseFormData.js';
 
 /**
  * Any member adds an expense for any active car of the family. `?car=<id>` picks the car.
  * The navigation state may carry `returnTo` (where to go after saving; home by default) and
- * `draft` (values known in advance, e.g. read from a receipt photo later, #13).
- * Picked photos upload right after the expense is saved. If some fail, the expense stays saved and
+ * `draft` (values known in advance).
+ * Picked photos are read on the phone (receipt QR code and text, dashboard odometer); what they
+ * show fills the empty fields, each marked "from photo" for checking. Picked photos upload right after the expense is saved. If some fail, the expense stays saved and
  * the page offers to try them again or to go on without them.
  * @returns {JSX.Element} the new expense page
  */
@@ -42,6 +44,7 @@ export default function NewExpensePage() {
   const returnTo = state?.returnTo ?? ROUTES.HOME;
 
   const photos = usePendingPhotos();
+  const reading = usePhotoReading(photos.photos);
   // The new expense, once saved, while some of its photos still need uploading.
   const [savedId, setSavedId] = useState(null);
   const [limitReached, setLimitReached] = useState(false);
@@ -125,6 +128,7 @@ export default function NewExpensePage() {
           pendingLabel={t('new.saving')}
           isPending={create.isPending}
           isBlocked={photos.isPreparing}
+          photoValues={reading.values}
           error={create.error && t(expenseErrorKey(create.error))}
           onSubmit={(values) => create.mutate(values)}
         >
@@ -134,6 +138,7 @@ export default function NewExpensePage() {
             onAdd={photos.add}
             onRemovePending={photos.remove}
             isBusy={create.isPending}
+            readingNotes={reading.notes}
           />
         </ExpenseForm>
       )}

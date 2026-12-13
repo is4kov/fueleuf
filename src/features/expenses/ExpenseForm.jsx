@@ -32,13 +32,14 @@ import { formatKm } from '../../lib/format/formatKm.js';
 import { currencySymbol, formatMoney } from '../../lib/format/formatMoney.js';
 import { parseDecimal, parseMoney } from '../../lib/number/decimal.js';
 import styles from './ExpenseForm.module.css';
-import { expenseSchema } from './expenseSchema.js';
+import { expenseSchema, toExpenseFormValues } from './expenseSchema.js';
 import {
   checkOdometer,
   fuelValueMinor,
   ODOMETER_ISSUES,
   paidPerUnitMinor,
 } from './odometerCheck.js';
+import { pickOdometer } from './photoReading.js';
 
 /** Error type of an odometer that does not fit the car's other entries; its message is ready text. */
 const ODOMETER_ORDER_ERROR = 'odometerOrder';
@@ -67,6 +68,9 @@ const BLOCKING_ODOMETER_KEYS = Object.freeze({
  * @param {boolean} props.isPending - the expense is being saved
  * @param {boolean} [props.isBlocked] - saving waits (e.g. photos are still being prepared)
  * @param {import('react').ReactNode} [props.children] - more fields after the description (photos)
+ * @param {import('../../lib/receipts/parseReceiptText.js').ReceiptValues | null} [props.photoValues]
+ *   - values read from photos: each fills its field once, unless the user already typed there, and
+ *   the field is marked "from photo" until it is changed. Saving is the confirmation.
  * @param {string} [props.error] - why saving failed (translated)
  * @param {(values: import('../../lib/expenses/expenseApi.js').ExpenseValues) => void} props.onSubmit
  *   - called with the checked values
@@ -82,6 +86,7 @@ export default function ExpenseForm({
   expenseId,
   isBlocked = false,
   children,
+  photoValues = null,
   submitLabel,
   pendingLabel,
   isPending,
@@ -98,7 +103,7 @@ export default function ExpenseForm({
     setValue,
     setError,
     setFocus,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, dirtyFields },
   } = useForm({ resolver: zodResolver(expenseSchema), defaultValues });
   const [
     vehicleId,
@@ -113,6 +118,7 @@ export default function ExpenseForm({
     quantityIsApprox,
     odometerKm,
     odometerIsApprox,
+    pricePerUnit,
   ] = useWatch({
     control,
     name: [
@@ -128,6 +134,7 @@ export default function ExpenseForm({
       'quantityIsApprox',
       'odometerKm',
       'odometerIsApprox',
+      'pricePerUnit',
     ],
   });
   /**
@@ -186,6 +193,79 @@ export default function ExpenseForm({
   useEffect(() => {
     if (isQuestionCurrent) questionRef.current?.focus();
   }, [isQuestionCurrent]);
+
+  /** Values a photo put into the form, by field: the field shows a "from photo" mark while it holds it. */
+  const [fromPhoto, setFromPhoto] = useState({});
+  /** Fields a photo already filled: later photos never change them. */
+  const filledFromPhoto = useRef(new Set());
+  /** Puts a value read from a photo into a field the user has not typed in. */
+  const fillFromPhoto = (name, value) => {
+    if (value === undefined || value === null || value === '') return;
+    if (filledFromPhoto.current.has(name) || dirtyFields[name]) return;
+    filledFromPhoto.current.add(name);
+    setValue(name, value);
+    setFromPhoto((current) => ({ ...current, [name]: value }));
+  };
+
+  useEffect(() => {
+    if (!photoValues) return;
+    const form = toExpenseFormValues(
+      {
+        expenseDate: photoValues.expenseDate,
+        amountMinor: photoValues.amountMinor,
+        quantity: photoValues.quantity,
+        pricePerUnitMinor: photoValues.pricePerUnitMinor,
+      },
+      language,
+    );
+    // Quantity × price matched an amount: the photo is a fuel receipt.
+    if (photoValues.quantity !== null) fillFromPhoto('categoryKey', EXPENSE_CATEGORY_KEYS.FUEL);
+    fillFromPhoto('expenseDate', form.expenseDate);
+    if (!isFree) {
+      fillFromPhoto('amount', form.amount);
+      fillFromPhoto('pricePerUnit', form.pricePerUnit);
+    }
+    fillFromPhoto('quantity', form.quantity);
+    // Runs when new photo values arrive; the fill rules read the form as it is then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photoValues]);
+
+  // The fuel only when the car takes it (a car picked later still gets it).
+  useEffect(() => {
+    const fuel = photoValues?.fuelType;
+    if (fuel && carFuelsKey.split(',').includes(fuel)) fillFromPhoto('fuelType', fuel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photoValues, carFuelsKey]);
+
+  // The odometer only when exactly one number fits the car's history at the expense date, so it
+  // waits for the date read from the photo and for the car's entries around that date.
+  const photoDate = photoValues?.expenseDate;
+  const isDateSettled = !photoDate || expenseDate === photoDate || Boolean(dirtyFields.expenseDate);
+  const isHistoryReady = neighbors.isSuccess && !neighbors.isFetching;
+  const nextKm = neighbors.data?.next?.odometerKm ?? null;
+  useEffect(() => {
+    const candidates = photoValues?.odometerCandidates ?? [];
+    if (candidates.length === 0 || !isDateSettled || !isHistoryReady) return;
+    const km = pickOdometer(candidates, previous?.odometerKm ?? null, startKm, nextKm);
+    if (km !== null) fillFromPhoto('odometerKm', String(km));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photoValues, isDateSettled, isHistoryReady, previous, nextKm, startKm]);
+
+  /** Current values of the fields a photo can fill, to tell whether the photo's value is still there. */
+  const current = {
+    categoryKey,
+    expenseDate,
+    amount,
+    quantity,
+    pricePerUnit,
+    fuelType,
+    odometerKm,
+  };
+  /** The "from photo" mark of a field, while it still holds the photo's value. */
+  const photoHint = (name) =>
+    fromPhoto[name] !== undefined && current[name] === fromPhoto[name]
+      ? t('photos.reading.check')
+      : undefined;
 
   /**
    * Symbol for the money field labels (their `{{currency}}`). The form saves no currency, so every
@@ -296,6 +376,7 @@ export default function ExpenseForm({
           value: key,
           label: t(`common:expenseCategories.${key}`),
         }))}
+        hint={photoHint('categoryKey')}
         error={fieldError('categoryKey')}
         {...register('categoryKey')}
       />
@@ -303,6 +384,7 @@ export default function ExpenseForm({
         label={t('form.date')}
         type="date"
         max={todayIsoDate()}
+        hint={photoHint('expenseDate')}
         error={fieldError('expenseDate')}
         {...register('expenseDate')}
       />
@@ -312,7 +394,9 @@ export default function ExpenseForm({
           label={t(withBonuses ? 'form.amountWithBonuses' : 'form.amount', {
             currency: currencySign,
           })}
-          hint={t(withBonuses ? 'form.amountWithBonusesHint' : 'form.amountHint')}
+          hint={
+            photoHint('amount') ?? t(withBonuses ? 'form.amountWithBonusesHint' : 'form.amountHint')
+          }
           inputMode="decimal"
           autoComplete="off"
           error={fieldError('amount')}
@@ -341,6 +425,7 @@ export default function ExpenseForm({
               legend={t('form.fuelType')}
               type="radio"
               options={carFuels.map((key) => ({ value: key, label: t(`common:fuelTypes.${key}`) }))}
+              hint={photoHint('fuelType')}
               error={fieldError('fuelType')}
               {...register('fuelType')}
             />
@@ -350,6 +435,7 @@ export default function ExpenseForm({
           <div className={styles.group}>
             <TextField
               label={t('form.quantity', { unit })}
+              hint={photoHint('quantity')}
               inputMode="decimal"
               autoComplete="off"
               error={fieldError('quantity')}
@@ -372,7 +458,7 @@ export default function ExpenseForm({
           {!isFree && (
             <TextField
               label={t('form.pricePerUnit', { unit, currency: currencySign })}
-              hint={t('form.pricePerUnitHint')}
+              hint={photoHint('pricePerUnit') ?? t('form.pricePerUnitHint')}
               inputMode="decimal"
               autoComplete="off"
               error={fieldError('pricePerUnit')}
@@ -390,11 +476,12 @@ export default function ExpenseForm({
       <TextField
         label={t(isFuel ? 'form.odometer' : 'form.odometerOptional')}
         hint={
-          previous
+          photoHint('odometerKm') ??
+          (previous
             ? t('form.odometerPrevious', entryParams(previous))
             : startKm > 0
               ? t('form.odometerStart', { km: formatKm(startKm, language) })
-              : undefined
+              : undefined)
         }
         inputMode="numeric"
         autoComplete="off"
