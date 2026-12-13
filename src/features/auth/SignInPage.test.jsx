@@ -3,20 +3,33 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { APP_NAME } from '../../constants/app.js';
-import { ACCESS_PASSWORD_ERRORS } from '../../constants/auth.js';
-import { SIGN_IN_CODE_LENGTH, SIGN_IN_CODE_RESEND_SECONDS } from '../../constants/limits.js';
-import { sendSignInCode, verifySignInCode } from '../../lib/auth/authApi.js';
+import { ACCESS_PASSWORD_ERRORS, ACCESS_PASSWORD_TOO_MANY_TRIES } from '../../constants/auth.js';
+import {
+  ACCESS_PASSWORD_LOCK_MINUTES,
+  SIGN_IN_CODE_LENGTH,
+  SIGN_IN_CODE_RESEND_SECONDS,
+} from '../../constants/limits.js';
+import { checkAccessPassword, sendSignInCode, verifySignInCode } from '../../lib/auth/authApi.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
 import SignInPage from './SignInPage.jsx';
 import { tt } from '../../test/i18n.js';
 
 vi.mock('../../lib/auth/authApi.js', () => ({
+  checkAccessPassword: vi.fn(),
   sendSignInCode: vi.fn(),
   verifySignInCode: vi.fn(),
 }));
 
 const EMAIL = 'driver@example.com';
+const PASSWORD = 'access-pass';
+
+/** Gets past the password screen with the right password. */
+async function enterPassword(user) {
+  await user.type(await screen.findByLabelText(tt('auth:form.accessPassword')), PASSWORD);
+  await user.click(screen.getByRole('button', { name: tt('auth:password.submit') }));
+  return screen.findByLabelText(tt('auth:form.email'));
+}
 
 /**
  * Renders the sign-in page, optionally as a redirect from another page.
@@ -33,8 +46,9 @@ const renderPage = (from) =>
     path: { pathname: '/sign-in', state: from ? { from } : undefined },
   });
 
-/** Fills in the email and asks for a code. */
-async function requestCode(user) {
+/** Passes the password screen, fills in the email and asks for a code. */
+async function requestCode(user, { isInvite = false } = {}) {
+  if (!isInvite) await enterPassword(user);
   await user.type(screen.getByLabelText(tt('auth:form.email')), ` ${EMAIL} `);
   await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
   return screen.findByLabelText(tt('auth:form.code'));
@@ -42,6 +56,7 @@ async function requestCode(user) {
 
 describe('SignInPage', () => {
   beforeEach(() => {
+    checkAccessPassword.mockResolvedValue(true);
     sendSignInCode.mockResolvedValue(undefined);
     verifySignInCode.mockResolvedValue({ access_token: 'token' });
   });
@@ -53,6 +68,7 @@ describe('SignInPage', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: tt('auth:heading', { appName: APP_NAME }) }),
     ).toBeInTheDocument();
+    await enterPassword(user);
     await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
     expect(screen.getByLabelText(tt('auth:form.email'))).toHaveAccessibleDescription(
       tt('auth:form.emailRequired'),
@@ -73,7 +89,7 @@ describe('SignInPage', () => {
     const codeField = await requestCode(user);
 
     expect(sendSignInCode).toHaveBeenCalledWith(EMAIL, {
-      accessPassword: undefined,
+      accessPassword: PASSWORD,
       inviteToken: undefined,
     });
     expect(screen.getByRole('status')).toHaveTextContent(tt('auth:code.sent', { email: EMAIL }));
@@ -86,6 +102,7 @@ describe('SignInPage', () => {
     sendSignInCode.mockRejectedValue({ code: 'over_email_send_rate_limit' });
     const user = userEvent.setup();
     renderPage();
+    await enterPassword(user);
 
     await user.type(screen.getByLabelText(tt('auth:form.email')), EMAIL);
     await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
@@ -180,110 +197,108 @@ describe('SignInPage', () => {
     await user.click(screen.getByRole('button', { name: tt('auth:code.changeEmail') }));
 
     expect(screen.getByLabelText(tt('auth:form.email'))).toBeInTheDocument();
+    expect(screen.queryByLabelText(tt('auth:form.accessPassword'))).not.toBeInTheDocument();
   });
 
-  it('has no accessibility violations on either step', async () => {
+  it('has no accessibility violations on any step', async () => {
     const user = userEvent.setup();
     const { container } = renderPage();
     expect(await getA11yViolations(container)).toEqual([]);
 
-    await requestCode(user);
+    await enterPassword(user);
+    expect(await getA11yViolations(container)).toEqual([]);
+
+    await user.type(screen.getByLabelText(tt('auth:form.email')), EMAIL);
+    await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
+    await screen.findByLabelText(tt('auth:form.code'));
     expect(await getA11yViolations(container)).toEqual([]);
   });
-  describe('access password for a new email', () => {
-    const PASSWORD = 'access-pass';
-    const passwordLabel = () => tt('auth:form.accessPassword');
+  describe('password screen first', () => {
+    const passwordField = () => screen.getByLabelText(tt('auth:form.accessPassword'));
+    const hint = () => tt('auth:form.accessPasswordHint', { appName: APP_NAME });
 
-    /** The server refuses the email as new, then answers the next request with `next`. */
-    async function askForPassword(user, next) {
-      sendSignInCode.mockRejectedValueOnce({
-        status: 403,
-        message: ACCESS_PASSWORD_ERRORS.REQUIRED,
-      });
-      if (next) sendSignInCode.mockImplementationOnce(next);
-      await user.type(screen.getByLabelText(tt('auth:form.email')), EMAIL);
-      await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
-      return screen.findByLabelText(passwordLabel());
-    }
-
-    it('is not asked until the server says the email is new', () => {
-      renderPage();
-      expect(screen.queryByLabelText(passwordLabel())).not.toBeInTheDocument();
-    });
-
-    it('appears with its hint and focus, then the code is sent with it', async () => {
-      const user = userEvent.setup();
+    it('shows only the access password to a signed-out visitor', async () => {
       renderPage();
 
-      const field = await askForPassword(user);
-
+      const field = await screen.findByLabelText(tt('auth:form.accessPassword'));
       expect(field).toHaveFocus();
       expect(field).toHaveAttribute('type', 'password');
-      expect(field).toHaveAccessibleDescription(
-        tt('auth:form.accessPasswordHint', { appName: APP_NAME }),
-      );
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-
-      await user.type(field, PASSWORD);
-      await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
-
-      expect(await screen.findByLabelText(tt('auth:form.code'))).toBeInTheDocument();
-      expect(sendSignInCode).toHaveBeenLastCalledWith(EMAIL, {
-        accessPassword: PASSWORD,
-        inviteToken: undefined,
-      });
+      expect(field).toHaveAccessibleDescription(hint());
+      expect(screen.queryByLabelText(tt('auth:form.email'))).not.toBeInTheDocument();
     });
 
     it('must be filled in', async () => {
       const user = userEvent.setup();
       renderPage();
-      const field = await askForPassword(user);
 
-      await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
+      await user.click(screen.getByRole('button', { name: tt('auth:password.submit') }));
 
-      expect(field).toHaveAccessibleDescription(
-        `${tt('auth:form.accessPasswordHint', { appName: APP_NAME })} ${tt('auth:form.accessPasswordRequired')}`,
+      expect(passwordField()).toHaveAccessibleDescription(
+        `${hint()} ${tt('auth:form.accessPasswordRequired')}`,
       );
-      expect(sendSignInCode).toHaveBeenCalledTimes(1);
+      expect(checkAccessPassword).not.toHaveBeenCalled();
     });
 
-    it('says so when the password is wrong', async () => {
+    it('says so when the password is wrong and stays on the screen', async () => {
+      checkAccessPassword.mockResolvedValue(false);
       const user = userEvent.setup();
       renderPage();
-      const field = await askForPassword(user, () =>
-        Promise.reject({ status: 403, message: ACCESS_PASSWORD_ERRORS.WRONG }),
-      );
 
-      await user.type(field, 'wrong-pass');
-      await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
+      await user.type(passwordField(), 'wrong-pass');
+      await user.click(screen.getByRole('button', { name: tt('auth:password.submit') }));
 
       await waitFor(() =>
-        expect(field).toHaveAccessibleDescription(
-          `${tt('auth:form.accessPasswordHint', { appName: APP_NAME })} ${tt('auth:errors.accessPasswordWrong')}`,
+        expect(passwordField()).toHaveAccessibleDescription(
+          `${hint()} ${tt('auth:errors.accessPasswordWrong')}`,
         ),
       );
-      expect(field).toHaveAttribute('aria-invalid', 'true');
-      expect(screen.queryByLabelText(tt('auth:form.code'))).not.toBeInTheDocument();
+      expect(passwordField()).toHaveAttribute('aria-invalid', 'true');
+      expect(checkAccessPassword).toHaveBeenCalledWith('wrong-pass');
+      expect(screen.queryByLabelText(tt('auth:form.email'))).not.toBeInTheDocument();
     });
 
-    it('sends the invite link token instead when coming from an invite', async () => {
+    it('says to wait after too many wrong tries', async () => {
+      checkAccessPassword.mockRejectedValue({
+        code: '22023',
+        hint: ACCESS_PASSWORD_TOO_MANY_TRIES,
+      });
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.type(passwordField(), 'wrong-pass');
+      await user.click(screen.getByRole('button', { name: tt('auth:password.submit') }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        tt('auth:errors.accessPasswordTooManyTries', { minutes: ACCESS_PASSWORD_LOCK_MINUTES }),
+      );
+    });
+
+    it('goes back to it when the server refuses the password for a new email', async () => {
+      sendSignInCode.mockRejectedValue({ status: 403, message: ACCESS_PASSWORD_ERRORS.WRONG });
+      const user = userEvent.setup();
+      renderPage();
+      await enterPassword(user);
+
+      await user.type(screen.getByLabelText(tt('auth:form.email')), EMAIL);
+      await user.click(screen.getByRole('button', { name: tt('auth:email.submit') }));
+
+      expect(
+        await screen.findByLabelText(tt('auth:form.accessPassword')),
+      ).toHaveAccessibleDescription(`${hint()} ${tt('auth:errors.accessPasswordWrong')}`);
+    });
+
+    it('is skipped when coming from an invite link, which sends its token instead', async () => {
       const user = userEvent.setup();
       renderPage('/invite/tok-1');
 
-      await requestCode(user);
+      expect(screen.queryByLabelText(tt('auth:form.accessPassword'))).not.toBeInTheDocument();
+      await requestCode(user, { isInvite: true });
 
       expect(sendSignInCode).toHaveBeenCalledWith(EMAIL, {
         accessPassword: undefined,
         inviteToken: 'tok-1',
       });
-      expect(screen.queryByLabelText(passwordLabel())).not.toBeInTheDocument();
-    });
-
-    it('has no accessibility violations with the password field', async () => {
-      const user = userEvent.setup();
-      const { container } = renderPage();
-      await askForPassword(user);
-      expect(await getA11yViolations(container)).toEqual([]);
+      expect(checkAccessPassword).not.toHaveBeenCalled();
     });
   });
 });

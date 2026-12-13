@@ -1,75 +1,45 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import Button from '../../components/button/Button.jsx';
 import FormAlert from '../../components/form/FormAlert.jsx';
 import TextField from '../../components/form/TextField.jsx';
-import { APP_NAME } from '../../constants/app.js';
 import { ACCESS_PASSWORD_ERRORS } from '../../constants/auth.js';
 import { NAMESPACES } from '../../constants/i18n.js';
 import { sendSignInCode } from '../../lib/auth/authApi.js';
 import { authErrorKey } from '../../lib/auth/authErrorKey.js';
-import { emailSchema, emailWithAccessPasswordSchema } from './signInSchemas.js';
+import { emailSchema } from './signInSchemas.js';
 import styles from './SignInPage.module.css';
 
-const emailResolver = zodResolver(emailSchema);
-const emailWithAccessPasswordResolver = zodResolver(emailWithAccessPasswordSchema);
+const ACCESS_REFUSALS = new Set(Object.values(ACCESS_PASSWORD_ERRORS));
 
 /**
- * First sign-in step: the email, then a code is sent to it. A new email needs the access password
- * (#29): when the server says so, the password field appears and the same button sends again.
- * Coming from an invite link, the invite token is sent along and no password is asked.
+ * Email step: the email, then a code is sent to it. The access password from the screen before
+ * (or the invite token) goes along, so the server can let a new email in (#29).
  * @param {object} props
  * @param {(email: string) => void} props.onSent - called with the trimmed email once sent
+ * @param {string} [props.accessPassword] - the password entered on the screen before
  * @param {string} [props.inviteToken] - token of the invite link the person came from
+ * @param {(errorKey: string) => void} props.onAccessRefused - the server refused the password
+ *   for a new email (e.g. it was changed meanwhile): back to the password screen
  * @returns {JSX.Element} the email form
  */
-export default function EmailStep({ onSent, inviteToken }) {
+export default function EmailStep({ onSent, accessPassword, inviteToken, onAccessRefused }) {
   const { t } = useTranslation(NAMESPACES.AUTH);
-  const [needsPassword, setNeedsPassword] = useState(false);
   const {
     register,
     handleSubmit,
-    setFocus,
     formState: { errors },
-  } = useForm({
-    defaultValues: { email: '', accessPassword: '' },
-    context: { needsPassword },
-    resolver: (values, context, options) =>
-      (context?.needsPassword ? emailWithAccessPasswordResolver : emailResolver)(
-        values,
-        context,
-        options,
-      ),
-  });
+  } = useForm({ resolver: zodResolver(emailSchema), defaultValues: { email: '' } });
   const send = useMutation({
-    mutationFn: ({ email, accessPassword }) =>
-      sendSignInCode(email, {
-        accessPassword: needsPassword ? accessPassword : undefined,
-        inviteToken,
-      }),
+    mutationFn: ({ email }) => sendSignInCode(email, { accessPassword, inviteToken }),
     onSuccess: (_data, { email }) => onSent(email),
     onError: (error) => {
-      if (error?.message === ACCESS_PASSWORD_ERRORS.REQUIRED) setNeedsPassword(true);
+      if (ACCESS_REFUSALS.has(error?.message)) onAccessRefused(authErrorKey(error));
     },
   });
-
-  useEffect(() => {
-    if (needsPassword) setFocus('accessPassword');
-  }, [needsPassword, setFocus]);
-
-  const sendError = send.error && authErrorKey(send.error);
-  const isAccessError =
-    send.error?.message === ACCESS_PASSWORD_ERRORS.REQUIRED ||
-    send.error?.message === ACCESS_PASSWORD_ERRORS.WRONG;
-  const passwordError = errors.accessPassword
-    ? t(errors.accessPassword.message)
-    : send.error?.message === ACCESS_PASSWORD_ERRORS.WRONG
-      ? t(sendError)
-      : undefined;
 
   return (
     <form
@@ -88,19 +58,7 @@ export default function EmailStep({ onSent, inviteToken }) {
         error={errors.email && t(errors.email.message)}
         {...register('email')}
       />
-      {needsPassword && (
-        <TextField
-          label={t('form.accessPassword')}
-          hint={t('form.accessPasswordHint', { appName: APP_NAME })}
-          type="password"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          error={passwordError}
-          {...register('accessPassword')}
-        />
-      )}
-      <FormAlert>{sendError && !isAccessError && t(sendError)}</FormAlert>
+      <FormAlert>{send.error && t(authErrorKey(send.error))}</FormAlert>
       <Button type="submit" disabled={send.isPending}>
         {send.isPending ? t('email.sending') : t('email.submit')}
       </Button>
