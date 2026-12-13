@@ -18,7 +18,7 @@ const hashOf = (token) => `\\x${createHash('sha256').update(token).digest('hex')
  */
 describe('access password gate', () => {
   const admin = createAdminClient();
-  const password = randomBytes(12).toString('base64url');
+  const password = randomBytes(18).toString('base64url');
   const userIds = [];
   let family;
 
@@ -35,9 +35,10 @@ describe('access password gate', () => {
     return result;
   }
 
-  /** The stored metadata of an account, read straight from `auth.users` through the admin API. */
-  async function storedMetadata(userId) {
-    return must(await admin.auth.admin.getUserById(userId)).user.user_metadata;
+  /** What is stored for an account: its metadata and the data of every identity. */
+  async function stored(userId) {
+    const { user } = must(await admin.auth.admin.getUserById(userId));
+    return [user.user_metadata, ...user.identities.map((identity) => identity.identity_data)];
   }
 
   beforeAll(async () => {
@@ -73,7 +74,9 @@ describe('access password gate', () => {
     const { data, error } = await signUp(newEmail('ap-right'), { access_password: password });
 
     expect(error).toBeNull();
-    expect(await storedMetadata(data.user.id)).not.toHaveProperty('access_password');
+    const saved = await stored(data.user.id);
+    expect(saved.length).toBeGreaterThan(1);
+    for (const values of saved) expect(values).not.toHaveProperty('access_password');
   });
 
   it('lets a new email in with a working invite link and does not store the token', async () => {
@@ -84,7 +87,9 @@ describe('access password gate', () => {
     const { data, error } = await signUp(newEmail('ap-invite'), { invite_token: invite.token });
 
     expect(error).toBeNull();
-    expect(await storedMetadata(data.user.id)).not.toHaveProperty('invite_token');
+    const saved = await stored(data.user.id);
+    expect(saved.length).toBeGreaterThan(1);
+    for (const values of saved) expect(values).not.toHaveProperty('invite_token');
   });
 
   it('asks for the password when the invite link no longer works', async () => {
@@ -124,8 +129,11 @@ describe('access password gate', () => {
     expect(adminRead.error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
   });
 
-  it('refuses a password shorter than 8 characters', async () => {
-    const { error } = await admin.rpc('set_access_password', { p_password: 'short' });
-    expect(error?.code).toBe(PG.INVALID_PARAMETER_VALUE);
+  it.each([
+    ['shorter than 12 characters', 'eleven-char', 'access_password_too_short'],
+    ['with spaces at the ends', ` ${password} `, 'access_password_edge_spaces'],
+  ])('refuses a password %s', async (_case, value, hint) => {
+    const { error } = await admin.rpc('set_access_password', { p_password: value });
+    expect(error).toMatchObject({ code: PG.INVALID_PARAMETER_VALUE, hint });
   });
 });

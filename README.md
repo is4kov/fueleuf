@@ -139,7 +139,8 @@ Check: open the app, enter your email, and the code should arrive within a minut
 
 FueLeuf is private: a new account is made only with the access password, or from a working family invite link. People who already have an account are never asked for it. The database keeps only a scrambled (bcrypt) copy; the password is never in the repo or the app's code.
 
-- **Set or change it:** Supabase → **SQL Editor** → run `select public.set_access_password('<new password>');` (at least 8 characters; a long one is better). Changing it locks nobody out; only new people need the new one.
+- **Set or change it:** Supabase → **SQL Editor** → run `select public.set_access_password('<new password>');` (at least 12 characters, no spaces at the ends; a long random one is best, since it can be guessed only through the sign-in form). Changing it locks nobody out; only new people need the new one.
+- **Clean up:** the SQL editor keeps what it ran. Run it in a new, unsaved query tab and close the tab without saving; if it was saved as a snippet, delete the snippet.
 - **Give it** to the people you choose, outside the app (e.g. in a messenger).
 - **Local Supabase:** no password is set after `npx supabase start`. To create a new account locally, set one with `psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -c "select public.set_access_password('<password>');"`.
 

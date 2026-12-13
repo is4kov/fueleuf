@@ -3,8 +3,8 @@
 -- before_user_created_hook() before it creates any user from the app (sign-in code, sign-up,
 -- generated links); accounts made with the secret key (admin API) do not pass through it.
 -- The app sends the typed password (`access_password`) and the invite token (`invite_token`) as
--- user metadata with the code request; strip_access_metadata() removes both whenever the user row
--- is written (Auth copies the metadata again in a later update), so neither is ever stored. With no password set, only invite links let anyone in.
+-- user metadata with the code request; strip_access_metadata() removes both from the account and
+-- its identity whenever they are written, so neither is ever stored. With no password set, only invite links let anyone in.
 
 create extension if not exists pgcrypto with schema extensions;
 
@@ -23,7 +23,7 @@ alter table public.access_password enable row level security;
 revoke all on public.access_password from anon, authenticated, service_role;
 
 -- The owner sets or changes the password in the SQL editor:
---   select public.set_access_password('<new password>');
+--   select public.set_access_password('<new password>');   -- 12+ characters
 -- Existing accounts are not affected.
 create or replace function public.set_access_password(p_password text)
 returns void
@@ -33,8 +33,15 @@ security definer
 set search_path = ''
 as $$
 begin
-  if p_password is null or length(p_password) < 8 then
-    raise exception 'The access password needs at least 8 characters' using errcode = '22023';
+  -- At least 12 characters, so guessing it through the sign-in form is impractical. No spaces at
+  -- the ends: the app trims what people type, so such a password could never be entered.
+  if p_password is null or length(p_password) < 12 then
+    raise exception 'access_password_invalid'
+      using errcode = '22023', hint = 'access_password_too_short';
+  end if;
+  if p_password <> btrim(p_password) then
+    raise exception 'access_password_invalid'
+      using errcode = '22023', hint = 'access_password_edge_spaces';
   end if;
   insert into public.access_password (id, password_hash, updated_at)
   values (true, extensions.crypt(p_password, extensions.gen_salt('bf', 10)), now())
@@ -98,7 +105,9 @@ comment on function public.before_user_created_hook(jsonb) is
 revoke execute on function public.before_user_created_hook(jsonb) from public, anon, authenticated;
 grant execute on function public.before_user_created_hook(jsonb) to supabase_auth_admin;
 
--- Never keep the typed password or the invite token in the account's metadata.
+-- Never keep the typed password or the invite token. Auth copies the metadata into the account
+-- (auth.users.raw_user_meta_data, again in a later update) and into its email identity
+-- (auth.identities.identity_data), so the trigger cleans both tables on every write.
 create or replace function public.strip_access_metadata()
 returns trigger
 language plpgsql
@@ -106,7 +115,11 @@ security invoker
 set search_path = ''
 as $$
 begin
-  if new.raw_user_meta_data ?| array['access_password', 'invite_token'] then
+  if tg_table_name = 'identities' then
+    if new.identity_data ?| array['access_password', 'invite_token'] then
+      new.identity_data := new.identity_data - 'access_password' - 'invite_token';
+    end if;
+  elsif new.raw_user_meta_data ?| array['access_password', 'invite_token'] then
     new.raw_user_meta_data := new.raw_user_meta_data - 'access_password' - 'invite_token';
   end if;
   return new;
@@ -114,11 +127,16 @@ end;
 $$;
 
 comment on function public.strip_access_metadata() is
-  'Trigger: removes access_password and invite_token from an account''s metadata, so neither is stored.';
+  'Trigger: removes access_password and invite_token from an account''s metadata and identity data, so neither is stored.';
 
 revoke execute on function public.strip_access_metadata() from public, anon, authenticated;
 
 drop trigger if exists strip_access_metadata on auth.users;
 create trigger strip_access_metadata
   before insert or update of raw_user_meta_data on auth.users
+  for each row execute function public.strip_access_metadata();
+
+drop trigger if exists strip_access_metadata on auth.identities;
+create trigger strip_access_metadata
+  before insert or update of identity_data on auth.identities
   for each row execute function public.strip_access_metadata();
