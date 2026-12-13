@@ -7,15 +7,16 @@ import { createReadStream, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
-const require = createRequire(import.meta.url);
+import { OCR_DIR, OCR_LANGUAGE } from '../src/constants/photos.js';
 
-/** Folder (under the app base) the reader files are served from. Keep in sync with src/lib/receipts/textReader.js. */
-export const OCR_DIR = 'ocr';
+export { OCR_DIR };
+
+const require = createRequire(import.meta.url);
 
 const tesseractDist = join(dirname(require.resolve('tesseract.js/package.json')), 'dist');
 const coreDir = dirname(require.resolve('tesseract.js-core/package.json'));
-const ukrDir = join(
-  dirname(require.resolve('@tesseract.js-data/ukr/package.json')),
+const langDir = join(
+  dirname(require.resolve(`@tesseract.js-data/${OCR_LANGUAGE}/package.json`)),
   '4.0.0_best_int',
 );
 
@@ -28,7 +29,7 @@ const FILES = {
     coreDir,
     'tesseract-core-relaxedsimd-lstm.wasm.js',
   ),
-  'lang/ukr.traineddata.gz': join(ukrDir, 'ukr.traineddata.gz'),
+  [`lang/${OCR_LANGUAGE}.traineddata.gz`]: join(langDir, `${OCR_LANGUAGE}.traineddata.gz`),
 };
 
 const CONTENT_TYPES = { '.js': 'text/javascript', '.gz': 'application/octet-stream' };
