@@ -31,8 +31,10 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  *   createdBy: string | null,
  *   updatedAt: string,
  *   updatedBy: string | null,
+ *   photoCount: number,
  * }} Expense - a saved expense, with the driver's name for display; `created*` and `updated*`
- *   are who added and who last changed it (account ids, null when the account was removed)
+ *   are who added and who last changed it (account ids, null when the account was removed);
+ *   `photoCount` is how many photos it has
  */
 
 /**
@@ -59,7 +61,8 @@ const EXPENSE_COLUMNS =
   'id, vehicle_id, category_key, expense_date, amount_minor, bonus_minor, is_free, currency, odometer_km, odometer_is_approx, ' +
   'fuel_type, quantity, quantity_is_approx, price_per_unit_minor, is_full_tank, description, driver_member_id, ' +
   'created_at, created_by, updated_at, updated_by, ' +
-  'driver:family_members!expenses_driver_fkey (display_name, is_active)';
+  'driver:family_members!expenses_driver_fkey (display_name, is_active), ' +
+  'photos:expense_photos (count)';
 
 /** Maps {@link ExpenseValues} to the columns of `expenses`. */
 function toRow(values) {
@@ -109,6 +112,7 @@ function toExpense(row) {
     createdBy: row.created_by,
     updatedAt: row.updated_at,
     updatedBy: row.updated_by,
+    photoCount: row.photos?.[0]?.count ?? 0,
   };
 }
 

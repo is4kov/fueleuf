@@ -101,6 +101,7 @@ describe('fetchExpense', () => {
         ...row,
         quantity: '45.50',
         driver: { display_name: 'member-a', is_active: false },
+        photos: [{ count: 3 }],
       },
       error: null,
     });
@@ -111,6 +112,7 @@ describe('fetchExpense', () => {
       ...values,
       driverName: 'member-a',
       isDriverActive: false,
+      photoCount: 3,
     });
     expect(query.eq).toHaveBeenCalledWith('id', 'expense-1');
     expect(query.is).toHaveBeenCalledWith('deleted_at', null);
@@ -272,6 +274,7 @@ describe('fetchExpenseHistory', () => {
           createdBy: 'user-1',
           updatedAt: audit.updated_at,
           updatedBy: 'user-2',
+          photoCount: 0,
         },
       ],
       hasMore: false,
