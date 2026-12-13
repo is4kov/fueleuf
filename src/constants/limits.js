@@ -50,3 +50,12 @@ export const EXPENSE_HISTORY_PAGE_SIZE = 10;
 
 /** Length of the default history period "Last N days", today included. */
 export const HISTORY_RECENT_DAYS = 30;
+
+/** Most photos one expense can have (trigger `expense_photos_limit`). */
+export const EXPENSE_PHOTOS_MAX = 20;
+
+/** Largest photo file, in bytes, after shrinking (bucket limit, check `expense_photos_size_bytes_range`). */
+export const PHOTO_MAX_BYTES = 1_048_576;
+
+/** Longest side of a stored photo, in pixels: receipt text stays sharp at about 200 KB. */
+export const PHOTO_MAX_SIDE_PX = 2000;

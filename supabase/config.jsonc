@@ -130,11 +130,13 @@
     // "sender_name": "Admin",
   },
 
-  // FueLeuf stores no files (photos are read on the phone and discarded), so Storage is off.
+  // Storage keeps the photos of expenses (#58). The bucket and its access rules come from the
+  // migrations, like on the hosted project.
   "storage": {
-    "enabled": false,
-    // The maximum file size allowed (e.g. "5MB", "500KB").
-    "file_size_limit": "50MiB",
+    "enabled": true,
+    // The maximum file size allowed (e.g. "5MB", "500KB"). Photos are shrunk on the phone; the
+    // bucket allows 1 MiB per file.
+    "file_size_limit": "1MiB",
 
     // Uncomment to configure local storage buckets
     // "buckets": {
