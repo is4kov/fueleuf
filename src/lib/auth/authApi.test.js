@@ -17,6 +17,17 @@ describe('authApi', () => {
     });
   });
 
+  it('sends the access password and the invite token as metadata when given', async () => {
+    await sendSignInCode('driver@example.com', { accessPassword: 'pass-1', inviteToken: 'tok-1' });
+    expect(supabase.auth.signInWithOtp).toHaveBeenCalledWith({
+      email: 'driver@example.com',
+      options: {
+        shouldCreateUser: true,
+        data: { access_password: 'pass-1', invite_token: 'tok-1' },
+      },
+    });
+  });
+
   it('confirms the code as an email OTP and returns the session', async () => {
     const session = { access_token: 'token' };
     vi.spyOn(supabase.auth, 'verifyOtp').mockResolvedValue({ data: { session }, error: null });

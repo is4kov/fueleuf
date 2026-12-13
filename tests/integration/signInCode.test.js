@@ -16,8 +16,12 @@ describe('sign-in code', () => {
     for (const id of userIds) must(await admin.auth.admin.deleteUser(id));
   });
 
-  /** Makes a code for an email; an unknown email gets an account, like a first sign-in. */
+  /**
+   * Makes a code for an email. The account is made first with the secret key, so the access
+   * password gate (#29, tested in accessPassword.test.js) does not stand in the way.
+   */
   async function codeFor(email) {
+    must(await admin.auth.admin.createUser({ email, email_confirm: true }));
     const { user, properties } = must(
       await admin.auth.admin.generateLink({ type: 'magiclink', email }),
     );
