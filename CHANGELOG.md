@@ -16,6 +16,7 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ### Added
 
+- Reading photos on the new expense page: a fuel receipt photo fills in the date, total, quantity, price per unit and fuel, and a dashboard photo fills in the odometer when exactly one reading fits the car's history. Each filled field is marked "from photo" until it is changed; values the user typed are never replaced, and saving is the confirmation. Photos are read on the phone only (receipt QR code for the date and total, then text reading); the text reader (about 6 MB) is downloaded from the app's own site the first time a photo is read (#13).
 - Photos on expenses: an "Add photos" button on the new and edit expense pages takes photos with the camera or picks them from the gallery or files, several at once, up to 20 per expense. The phone shrinks each one (about 200 KB) before upload; if an upload fails, the expense stays saved and the photos can be tried again. The Expenses list marks entries with photos and shows them when an entry is opened; a tap opens a photo full size. Removing a stored photo asks first and deletes it for good. Only the family can see the photos (#58).
 - Supabase Storage with one private bucket for expense photos and the `expense_photos` table; local Supabase and the `Integration` CI job run Storage (#58).
 - New expense category "Tires & wheels" (tires, wheels, seasonal changes and storage), right after maintenance (#48).

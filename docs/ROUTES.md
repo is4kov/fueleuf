@@ -24,8 +24,7 @@ Access: **public** = anyone; **signed in** = any signed-in user; **no family** =
 | --- | --- | --- | --- |
 | `/` | Home: quick add, recent expenses, per-car summary | member | #37 |
 | `/expenses` | Expenses tab: car (`?car=`, all by default) and period (`?period=`: `last30` (default), `month`, `year`, `all`, `custom` with `?from=` and `?to=`); totals car by car (per year when the period spans years, per category on request) and the entries, 10 at a time, each opening in place with who added and edited it; CSV export action later | member | #11, #15 |
-| `/expenses/new` | Add an expense; `?car=<id>` preselects the car; `state.returnTo` is where saving goes (home by default); `state.draft` pre-fills known values (the photo screen, #13) | member | #10 |
-| `/expenses/scan` | Take or pick a photo, then confirm the recognized fields | member | #13 |
+| `/expenses/new` | Add an expense; `?car=<id>` preselects the car; `state.returnTo` is where saving goes (home by default); `state.draft` pre-fills known values; picked photos are read and fill empty fields (#13) | member | #10 |
 | `/expenses/:expenseId/edit` | Edit or delete (soft delete); goes back to `state.returnTo` or the expense's car | member | #10 |
 | `/insights` | Consumption and cost per car (`?car=`) | member | #14 |
 | `/cars` | Cars list (archived ones in a collapsed "Archived (N)" section) | member | #9 |
