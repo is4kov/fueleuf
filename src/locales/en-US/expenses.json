@@ -196,6 +196,24 @@
       "close": "Close",
       "previous": "Previous photo",
       "next": "Next photo"
+    },
+    "reading": {
+      "hint": "A photo of a fuel receipt or the dashboard fills in what it can read. Photos are read on your phone only.",
+      "reading": "Reading the photo…",
+      "preparing": "Getting text reading ready (one-time download, about 6 MB)…",
+      "found": "Found: {{fields}}. Please check the marked fields.",
+      "nothing": "Nothing to read. The photo is kept as a document.",
+      "failed": "Couldn't read the photo. Please fill in the fields yourself.",
+      "check": "Filled from the photo. Please check.",
+      "photoNote": "Photo {{number}}: {{note}}",
+      "fields": {
+        "expenseDate": "date",
+        "amount": "total",
+        "quantity": "quantity",
+        "pricePerUnit": "price per unit",
+        "fuelType": "fuel",
+        "odometerKm": "odometer"
+      }
     }
   }
 }

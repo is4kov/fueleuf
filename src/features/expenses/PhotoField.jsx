@@ -26,6 +26,8 @@ import styles from './PhotoField.module.css';
  * @param {boolean} [props.isBusy] - something is being saved: buttons wait
  * @param {boolean} [props.isAddBlocked] - adding waits (e.g. until the stored photos are counted)
  * @param {string} [props.error] - why loading or deleting stored photos failed (translated)
+ * @param {Record<string, import('./usePhotoReading.js').ReadingNote>} [props.readingNotes] - how
+ *   reading each picked photo went, by key; given only where photos fill the form (new expense)
  * @returns {JSX.Element} the field
  */
 export default function PhotoField({
@@ -39,8 +41,9 @@ export default function PhotoField({
   isBusy = false,
   isAddBlocked = false,
   error,
+  readingNotes,
 }) {
-  const { t } = useTranslation(NAMESPACES.EXPENSES);
+  const { t, i18n } = useTranslation(NAMESPACES.EXPENSES);
   const id = useId();
   const [askingId, setAskingId] = useState(null);
   const questionRef = useRef(null);
@@ -66,6 +69,11 @@ export default function PhotoField({
       <p className={styles.hint} id={`${id}-hint`}>
         {t('photos.hint')}
       </p>
+      {readingNotes && (
+        <p className={styles.hint} id={`${id}-reading`}>
+          {t('photos.reading.hint')}
+        </p>
+      )}
 
       {count > 0 && (
         <ul className={styles.grid}>
@@ -142,6 +150,16 @@ export default function PhotoField({
         </ul>
       )}
 
+      {readingNotes && (
+        <ReadingNotes
+          notes={pending.map((item, index) => ({
+            number: stored.length + index + 1,
+            note: readingNotes[item.key],
+          }))}
+          language={i18n.resolvedLanguage}
+        />
+      )}
+
       {asking && (
         <div className={styles.confirm}>
           <p ref={questionRef} tabIndex={-1}>
@@ -178,7 +196,9 @@ export default function PhotoField({
               accept="image/*"
               multiple
               disabled={cannotAdd}
-              aria-describedby={`${id}-hint ${id}-count`}
+              aria-describedby={[`${id}-hint`, readingNotes && `${id}-reading`, `${id}-count`]
+                .filter(Boolean)
+                .join(' ')}
               onChange={pick}
             />
           </label>
@@ -194,5 +214,33 @@ export default function PhotoField({
             .join(' ')}
       </FormAlert>
     </fieldset>
+  );
+}
+
+/**
+ * How reading each picked photo went, announced to screen readers as it changes.
+ * @param {object} props
+ * @param {Array<{ number: number, note?: import('./usePhotoReading.js').ReadingNote }>} props.notes
+ *   - photo numbers with their notes (photos not read yet have none)
+ * @param {string} props.language - locale, for joining the found field names
+ * @returns {JSX.Element} the list (empty while nothing was read)
+ */
+function ReadingNotes({ notes, language }) {
+  const { t } = useTranslation(NAMESPACES.EXPENSES);
+  const list = new Intl.ListFormat(language, { type: 'conjunction' });
+  const text = ({ status, fields }) =>
+    t(`photos.reading.${status}`, {
+      fields: list.format(fields.map((name) => t(`photos.reading.fields.${name}`))),
+    });
+  return (
+    <div role="status">
+      <ul className={styles.notes}>
+        {notes
+          .filter(({ note }) => note)
+          .map(({ number, note }) => (
+            <li key={number}>{t('photos.reading.photoNote', { number, note: text(note) })}</li>
+          ))}
+      </ul>
+    </div>
   );
 }

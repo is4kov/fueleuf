@@ -22,12 +22,15 @@ import {
   fetchExpensePhotos,
 } from '../../lib/photos/expensePhotoApi.js';
 import { shrinkPhoto } from '../../lib/photos/shrinkPhoto.js';
+import { readPhoto } from '../../lib/receipts/readPhoto.js';
 import { fetchFuelTypes, fetchVehicles } from '../../lib/vehicles/vehicleApi.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
 import { SIGN } from '../../test/money.js';
 import { tt } from '../../test/i18n.js';
 import { DEFAULT_CURRENCY } from '../../constants/expenses.js';
+import { DEFAULT_LANGUAGE } from '../../constants/i18n.js';
+import { toExpenseFormValues } from './expenseSchema.js';
 
 vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
@@ -57,6 +60,33 @@ vi.mock('../../lib/photos/shrinkPhoto.js', async (importOriginal) => ({
   ...(await importOriginal()),
   shrinkPhoto: vi.fn(),
 }));
+
+vi.mock('../../lib/receipts/readPhoto.js', () => ({ readPhoto: vi.fn() }));
+vi.mock('../../lib/receipts/textReader.js', () => ({
+  isTextReaderDownloaded: () => true,
+  releaseTextReader: vi.fn(),
+}));
+
+/** What a photo with nothing to read gives. */
+const NOTHING_READ = Object.freeze({
+  expenseDate: null,
+  amountMinor: null,
+  quantity: null,
+  pricePerUnitMinor: null,
+  fuelType: null,
+  odometerCandidates: [],
+});
+/** Made-up values read from a fuel receipt photo. */
+const RECEIPT_READ = Object.freeze({
+  ...NOTHING_READ,
+  expenseDate: '2026-12-01',
+  amountMinor: 220_597,
+  quantity: 26.61,
+  pricePerUnitMinor: 8290,
+  fuelType: 'lpg',
+});
+/** The form text of values read from a photo. */
+const asTyped = (values) => toExpenseFormValues(values, DEFAULT_LANGUAGE);
 
 /** Made-up picked files and the shrunk photo the stubbed `shrinkPhoto` gives for each. */
 const pickedFiles = (count) =>
@@ -150,6 +180,7 @@ beforeEach(() => {
   deleteExpensePhoto.mockResolvedValue(undefined);
   discardExpensePhotos.mockResolvedValue(undefined);
   shrinkPhoto.mockResolvedValue(SHRUNK);
+  readPhoto.mockResolvedValue(NOTHING_READ);
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:photo');
   vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
 });
@@ -252,6 +283,92 @@ describe('NewExpensePage', () => {
       expect.any(String),
       SHRUNK,
     );
+  });
+
+  it('fills empty fields from a receipt photo and marks each one for checking', async () => {
+    readPhoto.mockResolvedValue(RECEIPT_READ);
+    const user = userEvent.setup();
+    const { container } = await renderAt({ pathname: '/expenses/new', search: '?car=car-1' });
+
+    await user.upload(await screen.findByLabelText(tt('expenses:photos.add')), pickedFiles(1));
+
+    const typed = asTyped(RECEIPT_READ);
+    expect(await screen.findByLabelText(amountLabel())).toHaveValue(typed.amount);
+    expect(screen.getByLabelText(tt('expenses:form.category'))).toHaveValue('fuel');
+    expect(screen.getByLabelText(tt('expenses:form.date'))).toHaveValue(RECEIPT_READ.expenseDate);
+    expect(await screen.findByLabelText(litersLabel())).toHaveValue(typed.quantity);
+    expect(screen.getByRole('radio', { name: tt('common:fuelTypes.lpg') })).toBeChecked();
+    // Category, date, amount, fuel, quantity and price are all marked.
+    expect(screen.getAllByText(tt('expenses:photos.reading.check'))).toHaveLength(6);
+    const fields = ['expenseDate', 'amount', 'quantity', 'pricePerUnit', 'fuelType'].map((name) =>
+      tt(`expenses:photos.reading.fields.${name}`),
+    );
+    expect(
+      screen.getByText(
+        tt('expenses:photos.reading.photoNote', {
+          number: 1,
+          note: tt('expenses:photos.reading.found', {
+            fields: new Intl.ListFormat(DEFAULT_LANGUAGE, { type: 'conjunction' }).format(fields),
+          }),
+        }),
+      ),
+    ).toBeInTheDocument();
+    expect(await getA11yViolations(container)).toEqual([]);
+
+    // Changing a filled value takes its mark away.
+    await user.clear(screen.getByLabelText(amountLabel()));
+    await user.type(screen.getByLabelText(amountLabel()), '100');
+    expect(screen.getAllByText(tt('expenses:photos.reading.check'))).toHaveLength(5);
+  });
+
+  it('never overwrites what the user typed', async () => {
+    readPhoto.mockResolvedValue(RECEIPT_READ);
+    const user = userEvent.setup();
+    await renderAt({ pathname: '/expenses/new', search: '?car=car-1' });
+
+    await user.selectOptions(await screen.findByLabelText(tt('expenses:form.category')), 'other');
+    await user.type(screen.getByLabelText(amountLabel()), '100');
+    await user.upload(screen.getByLabelText(tt('expenses:photos.add')), pickedFiles(1));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(tt('expenses:form.date'))).toHaveValue(RECEIPT_READ.expenseDate),
+    );
+    expect(screen.getByLabelText(amountLabel())).toHaveValue('100');
+    expect(screen.getByLabelText(tt('expenses:form.category'))).toHaveValue('other');
+  });
+
+  it('fills the odometer from a dashboard photo when one number fits the car history', async () => {
+    fetchOdometerNeighbors.mockResolvedValue({
+      previous: { odometerKm: 136_000, expenseDate: '2026-11-20', isApprox: false },
+      next: null,
+    });
+    readPhoto.mockResolvedValue({ ...NOTHING_READ, odometerCandidates: [12_345, 136_953] });
+    const user = userEvent.setup();
+    await renderAt({ pathname: '/expenses/new', search: '?car=car-1' });
+
+    await user.upload(await screen.findByLabelText(tt('expenses:photos.add')), pickedFiles(1));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(tt('expenses:form.odometerOptional'))).toHaveValue('136953'),
+    );
+    expect(screen.getByText(tt('expenses:photos.reading.check'))).toBeInTheDocument();
+  });
+
+  it('says when a photo has nothing to read or could not be read', async () => {
+    readPhoto.mockResolvedValueOnce(NOTHING_READ).mockRejectedValueOnce(new Error('reader'));
+    const user = userEvent.setup();
+    await renderAt({ pathname: '/expenses/new', search: '?car=car-1' });
+
+    await user.upload(await screen.findByLabelText(tt('expenses:photos.add')), pickedFiles(2));
+
+    const note = (number, key) =>
+      tt('expenses:photos.reading.photoNote', {
+        number,
+        note: tt(`expenses:photos.reading.${key}`),
+      });
+    expect(await screen.findByText(note(1, 'nothing'))).toBeInTheDocument();
+    expect(await screen.findByText(note(2, 'failed'))).toBeInTheDocument();
+    expect(screen.getByLabelText(amountLabel())).toHaveValue('');
   });
 
   it('removes a picked photo before saving', async () => {
