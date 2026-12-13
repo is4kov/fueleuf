@@ -6,6 +6,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
 
 import { APP_NAME } from './src/constants/app.js';
 import { DEFAULT_LANGUAGE } from './src/constants/i18n.js';
+import { OCR_DIR, ocrAssets } from './scripts/ocrAssets.js';
 
 /** GitHub Pages serves the app from https://<owner>.github.io/fueleuf/ */
 const BASE_PATH = '/fueleuf/';
@@ -23,6 +24,7 @@ export default defineConfig({
   base: BASE_PATH,
   plugins: [
     react(),
+    ocrAssets(),
     VitePWA({
       // Never update silently: the app asks first, so nobody loses a half-filled form.
       registerType: 'prompt',
@@ -43,6 +45,16 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        // The text reader (about 6 MB) is never precached: it is downloaded on the first photo read,
+        // then kept by the browser (cache first), so phones that never read a photo never download it.
+        globIgnores: [`${OCR_DIR}/**`],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith(`${BASE_PATH}${OCR_DIR}/`),
+            handler: 'CacheFirst',
+            options: { cacheName: 'ocr', expiration: { maxEntries: 10 } },
+          },
+        ],
       },
     }),
   ],
