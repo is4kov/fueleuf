@@ -11,7 +11,7 @@ import { useMembership } from '../../lib/family/useMembership.js';
 import { usePageTitle } from '../../lib/routing/usePageTitle.js';
 import { useFuelTypes } from '../../lib/vehicles/useFuelTypes.js';
 import { createVehicle } from '../../lib/vehicles/vehicleApi.js';
-import { vehicleErrorKey } from '../../lib/vehicles/vehicleErrorKey.js';
+import { DRIVER_LIST_CHANGED_HINT, vehicleErrorKey } from '../../lib/vehicles/vehicleErrorKey.js';
 import CarForm from './CarForm.jsx';
 import { toDriverOptions } from './driverOptions.js';
 import { newCarFormValues } from './carSchema.js';
@@ -47,6 +47,11 @@ export default function NewCarPage() {
       if (fromOnboarding)
         navigate(ONBOARDING_NEXT.to, { replace: true, state: ONBOARDING_NEXT.state });
       else navigate(ROUTES.CARS);
+    },
+    onError: (error) => {
+      // A ticked driver left the family meanwhile: refresh the list so the admin can tick again.
+      if (error?.hint === DRIVER_LIST_CHANGED_HINT)
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.familyMembers(familyId) });
     },
   });
 

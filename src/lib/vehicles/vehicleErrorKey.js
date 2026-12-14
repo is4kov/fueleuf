@@ -8,6 +8,9 @@ const MESSAGE_KEYS = Object.freeze({
   42501: 'common:errors.notAllowed',
 });
 
+/** Hint of `22023` when a ticked driver is no longer an active member of the family. */
+export const DRIVER_LIST_CHANGED_HINT = 'unknown_driver';
+
 /**
  * Hints the car functions add to `22023`, mapped to locale keys. `unknown_fuel_type`: the app's
  * cached fuel list is older than the database (a fuel was removed by a migration).
@@ -17,7 +20,7 @@ const HINT_KEYS = Object.freeze({
   vehicle_without_fuel: 'cars:errors.fuelRequired',
   unknown_fuel_type: 'cars:errors.fuelListChanged',
   vehicle_without_driver: 'cars:errors.driverRequired',
-  unknown_driver: 'cars:errors.driverListChanged',
+  [DRIVER_LIST_CHANGED_HINT]: 'cars:errors.driverListChanged',
 });
 
 /**

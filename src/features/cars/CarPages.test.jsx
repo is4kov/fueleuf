@@ -247,12 +247,10 @@ describe('NewCarPage', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/cars'));
     expect(createVehicle).toHaveBeenCalledWith(
       'family-1',
-      expect.objectContaining({
-        name: 'car-c',
-        fuelTypes: ['petrol', 'lpg'],
-        driverMemberIds: ['member-1', 'member-2'],
-      }),
+      expect.objectContaining({ name: 'car-c', fuelTypes: ['petrol', 'lpg'] }),
     );
+    // Untouched ticks are left out, so the database gives the car every active member.
+    expect(createVehicle.mock.calls[0][1]).not.toHaveProperty('driverMemberIds');
   });
 
   it('ticks every member as a driver and saves the ones left ticked', async () => {
@@ -288,7 +286,7 @@ describe('NewCarPage', () => {
     expect(createVehicle).not.toHaveBeenCalled();
   });
 
-  it('saves the only member as the driver of the first car', async () => {
+  it('leaves the drivers to the database for the first car', async () => {
     fetchFamilyMembers.mockResolvedValue([MEMBERS[0]]);
     const user = userEvent.setup();
     await renderAt({ pathname: '/cars/new', state: { fromOnboarding: true } });
@@ -297,12 +295,8 @@ describe('NewCarPage', () => {
     await user.click(screen.getByRole('checkbox', { name: tt('common:fuelTypes.petrol') }));
     await user.click(screen.getByRole('button', { name: tt('cars:new.submit') }));
 
-    await waitFor(() =>
-      expect(createVehicle).toHaveBeenCalledWith(
-        'family-1',
-        expect.objectContaining({ driverMemberIds: ['member-1'] }),
-      ),
-    );
+    await waitFor(() => expect(createVehicle).toHaveBeenCalled());
+    expect(createVehicle.mock.calls[0][1]).not.toHaveProperty('driverMemberIds');
   });
 
   it('is the skippable first-car step in onboarding, then goes on to invites', async () => {
@@ -346,12 +340,10 @@ describe('EditCarPage', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/cars/car-1'));
     expect(updateVehicle).toHaveBeenCalledWith(
       'car-1',
-      expect.objectContaining({
-        name: 'car-a 2',
-        fuelTypes: ['petrol', 'lpg'],
-        driverMemberIds: ['member-1', 'member-2'],
-      }),
+      expect.objectContaining({ name: 'car-a 2', fuelTypes: ['petrol', 'lpg'] }),
     );
+    // Unchanged drivers are not sent, so a member who joined meanwhile is not unticked.
+    expect(updateVehicle.mock.calls[0][1]).not.toHaveProperty('driverMemberIds');
   });
 
   it("shows the car's drivers and saves a changed list", async () => {
@@ -380,8 +372,29 @@ describe('EditCarPage', () => {
     const user = userEvent.setup();
     await renderAt('/cars/car-1/edit');
 
-    await user.click(await screen.findByRole('button', { name: tt('cars:edit.submit') }));
+    const drivers = await screen.findByRole('group', { name: tt('cars:form.drivers') });
+    fetchFamilyMembers.mockClear();
+    await user.click(within(drivers).getByRole('checkbox', { name: 'member-d' }));
+    await user.click(screen.getByRole('button', { name: tt('cars:edit.submit') }));
     expect(await screen.findByRole('alert')).toHaveTextContent(tt('cars:errors.driverListChanged'));
+    await waitFor(() => expect(fetchFamilyMembers).toHaveBeenCalledWith('family-1'));
+  });
+
+  it('shows the drivers section with the drivers once an archived car is restored', async () => {
+    const user = userEvent.setup();
+    await renderAt('/cars/car-2/edit');
+    const restore = await screen.findByRole('button', { name: tt('cars:archive.restore') });
+    expect(screen.queryByRole('group', { name: tt('cars:form.drivers') })).not.toBeInTheDocument();
+
+    // The page reads the cars again after restoring; the database gave the car its drivers.
+    fetchVehicles.mockResolvedValue([
+      GREY,
+      { ...OLD, isArchived: false, driverMemberIds: ['member-1', 'member-2'] },
+    ]);
+    await user.click(restore);
+    const drivers = await screen.findByRole('group', { name: tt('cars:form.drivers') });
+    expect(within(drivers).getByRole('checkbox', { name: 'member-c' })).toBeChecked();
+    expect(within(drivers).getByRole('checkbox', { name: 'member-d' })).toBeChecked();
   });
 
   it('has no drivers section for an archived car and keeps its drivers', async () => {

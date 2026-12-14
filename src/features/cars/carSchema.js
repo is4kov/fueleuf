@@ -24,8 +24,8 @@ const optionalWholeNumber = ({ min, max, message, blankValue }) =>
 
 /**
  * Adding or editing a car. Only the name, at least one fuel and (when the form shows drivers) at
- * least one driver are required. Messages are `cars` keys. Output: trimmed text, the plate in capitals, `year` as a number or null,
- * `initialOdometerKm` as a number (0 when blank).
+ * least one driver are required. Messages are `cars` keys. Output: trimmed text, the plate in
+ * capitals, `year` as a number or null, `initialOdometerKm` as a number (0 when blank).
  */
 export const carSchema = z.object({
   name: z.string().trim().min(1, 'form.nameRequired').max(VEHICLE_TEXT_MAX_LENGTH, 'form.tooLong'),

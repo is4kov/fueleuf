@@ -56,7 +56,8 @@ Every table except the lookups, `vehicle_fuel_types` and `vehicle_drivers` has `
 - `(family_id, vehicle_id)` → `vehicles (family_id, id)` and `(family_id, member_id)` → `family_members (family_id, id)` keep car and member in one family.
 - Kept up to date by triggers, whoever writes:
   - A new active car, or an archived car brought back with no active driver, gets every active member (trigger `vehicles_add_drivers`). `create_vehicle()` with a driver list then narrows it.
-  - A member who joins, or comes back through a new invite, drives every active car; a removed (deactivated) member loses all their links, also as a car's last driver (trigger `family_members_sync_vehicle_drivers`). #66 will let the admin pick the cars on the invite.
+  - A member who joins, or comes back through a new invite, drives every active car; a removed (deactivated) member loses all their links, and an active car left without a driver then gets every active member (trigger `family_members_sync_vehicle_drivers`). #66 will let the admin pick the cars on the invite.
+  - No driver can be linked to an archived car through the API (insert policy).
   - An active car keeps at least one active driver when the admin unticks people: checked at commit, `22023` with hint `vehicle_without_driver` (constraint trigger `vehicle_drivers_keep_one`). Archived cars may have none.
 - The first migration made every active member a driver of every active car; archived cars got none.
 
@@ -100,7 +101,7 @@ One private bucket, `expense-photos`: JPEG only (`image/jpeg`), at most 1 MiB pe
 | `families` | Member | `create_family()` only | Admin: `name` | Never |
 | `family_members` | Member | `create_family()`, `accept_invite()` | Admin: `display_name`, `is_active`. A member: their own `display_name` only. Role only by `transfer_family_admin()` | Never |
 | `vehicles` | Member | Admin, together with at least one fuel in the same transaction (the app uses `create_vehicle()`) | Admin: every field except `family_id` (the app uses `update_vehicle()`; archiving is a plain update of `is_archived`) | Never (archive) |
-| `vehicle_drivers` | Member | Admin, for an active member of the family (the app uses `create_vehicle()` / `update_vehicle()`); triggers add links for new cars and members | n/a | Admin, but an active car keeps one active driver; a trigger removes a removed member's links |
+| `vehicle_drivers` | Member | Admin, for an active member of the family and an active (not archived) car (the app uses `create_vehicle()` / `update_vehicle()`); triggers add links for new cars and members | n/a | Admin, but an active car keeps one active driver; a trigger removes a removed member's links |
 | `vehicle_fuel_types` | Member | Admin (the app uses `create_vehicle()` / `update_vehicle()`) | n/a | Admin, unless an expense uses the fuel or it is the car's last fuel |
 | `fuel_types`, `expense_categories` | Any signed-in user | Migration only | Migration only | Migration only |
 | `expenses` | Member | Member, for any active (not archived) car and any driver of the family | Member: every field except `id` and `family_id`; never onto an archived car | Never (soft delete) |
@@ -144,7 +145,7 @@ Every foreign key, including the audit columns to `auth.users`, has an index. Gr
 | `check_family_member_update()` | Trigger | Through the API (`authenticated`) only the admin changes `is_active` on `family_members`; `accept_invite()` re-activates a returning member | Trigger only |
 | `set_invite_revoked_at()` | Trigger | Stamps `revoked_at` with the server time and makes revoking final | Trigger only |
 | `add_vehicle_drivers_for_car()` | Trigger (`vehicles_add_drivers`, after insert or update of `is_archived`), `security definer` | A new active car, or an archived car brought back without an active driver, gets every active member as a driver | Trigger only |
-| `sync_vehicle_drivers_for_member()` | Trigger (`family_members_sync_vehicle_drivers`, after insert or update of `is_active`), `security definer` | A member who joins or comes back drives every active car; a removed member loses their car links | Trigger only |
+| `sync_vehicle_drivers_for_member()` | Trigger (`family_members_sync_vehicle_drivers`, after insert or update of `is_active`), `security definer` | A member who joins or comes back drives every active car; a removed member loses their car links, and an active car left without a driver gets every active member | Trigger only |
 | `check_vehicle_has_driver()` | Constraint trigger (`vehicle_drivers_keep_one`, after delete), `security definer`, deferred | At commit, an active car must still have an active driver after one was unticked (`22023`, hint `vehicle_without_driver`). Skipped when the car is gone or archived, or the link went because its member was removed | Trigger only |
 | `check_vehicle_has_fuel()` | Constraint trigger, `security definer`, deferred | At commit, a car that still exists must have at least one fuel (`22023`, hint `vehicle_without_fuel`); fires after a car is inserted and after a fuel is deleted. Definer, so it sees every fuel row of the car | Trigger only |
 

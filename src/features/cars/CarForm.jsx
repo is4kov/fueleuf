@@ -31,7 +31,8 @@ import styles from './CarForm.module.css';
  * @param {boolean} props.isPending - the car is being saved
  * @param {string} [props.error] - why saving failed (translated)
  * @param {(values: import('../../lib/vehicles/vehicleApi.js').VehicleValues) => void} props.onSubmit
- *   - called with the checked values
+ *   - called with the checked values; `driverMemberIds` only when the admin changed the ticks, so
+ *   a member who joined while the form was open is not unticked by an unrelated edit
  * @param {(isDirty: boolean) => void} [props.onDirtyChange] - told whether the values differ from
  *   `defaultValues`, e.g. to hold back actions that would leave the page
  * @returns {JSX.Element} the form
@@ -51,8 +52,22 @@ export default function CarForm({
   const {
     register,
     handleSubmit,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, dirtyFields },
   } = useForm({ resolver: zodResolver(carSchema), defaultValues });
+
+  /** Leaves the drivers out unless their ticks changed: the database then keeps (or, for a new
+   * car, fills in) the current drivers instead of a list that may be out of date. */
+  const submit = (values, event) => {
+    const driversDirty = dirtyFields.driverMemberIds;
+    const changed = Array.isArray(driversDirty)
+      ? driversDirty.some(Boolean)
+      : Boolean(driversDirty);
+    if (changed) onSubmit(values, event);
+    else {
+      const { driverMemberIds: _unchanged, ...rest } = values;
+      onSubmit(rest, event);
+    }
+  };
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -69,7 +84,7 @@ export default function CarForm({
     });
 
   return (
-    <form className={styles.form} noValidate onSubmit={handleSubmit(onSubmit)}>
+    <form className={styles.form} noValidate onSubmit={handleSubmit(submit)}>
       <TextField
         label={t('form.name')}
         hint={t('form.nameHint')}

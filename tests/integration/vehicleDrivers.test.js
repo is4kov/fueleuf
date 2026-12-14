@@ -206,6 +206,18 @@ describe('vehicle_drivers', () => {
   });
 
   describe('archived cars', () => {
+    it('does not let the admin link a driver to an archived car', async () => {
+      const id = await newCar({ p_driver_member_ids: [a.members.admin] });
+      must(await a.as.admin.from('vehicles').update({ is_archived: true }).eq('id', id).select());
+
+      const { error } = await a.as.admin
+        .from('vehicle_drivers')
+        .insert({ vehicle_id: id, family_id: a.family.id, member_id: a.members.member });
+
+      expect(error).toMatchObject({ code: PG.INSUFFICIENT_PRIVILEGE });
+      expect(await driversOf(id)).toEqual([a.members.admin]);
+    });
+
     it('lets the last driver of an archived car go, and refills it when the car comes back', async () => {
       const id = await newCar({ p_driver_member_ids: [a.members.member] });
       must(await a.as.admin.from('vehicles').update({ is_archived: true }).eq('id', id).select());
@@ -234,7 +246,7 @@ describe('vehicle_drivers', () => {
 
     afterAll(() => removeFamilies([c]));
 
-    it('removes the links of a removed member, also a last driver, and keeps their expenses', async () => {
+    it('removes the links of a removed member and keeps their expenses; a car left without a driver gets every active member', async () => {
       const onlyMember = must(
         await c.as.admin.rpc(
           'create_vehicle',
@@ -251,7 +263,7 @@ describe('vehicle_drivers', () => {
       );
 
       expect(await driversOf(c.vehicle.id)).toEqual([c.members.admin]);
-      expect(await driversOf(onlyMember)).toEqual([]);
+      expect(await driversOf(onlyMember)).toEqual([c.members.admin]);
       const expense = must(
         await service
           .from('expenses')
