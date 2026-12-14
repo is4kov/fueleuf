@@ -18,6 +18,7 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @property {number} initialOdometerKm - odometer when the car was added, in km
  * @property {boolean} isArchived - sold or no longer used; history stays
  * @property {string[]} fuelTypes - keys of the fuels it takes, in the fuel list's order
+ * @property {string[]} driverMemberIds - members who drive it (offered as an expense's driver)
  */
 
 /**
@@ -29,10 +30,12 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @property {string} [plate]
  * @property {number} [initialOdometerKm]
  * @property {string[]} fuelTypes - at least one fuel key
+ * @property {string[]} [driverMemberIds] - members who drive it, at least one; left out to keep
+ *   the drivers as they are (a new car then gets every active member)
  */
 
 const VEHICLE_COLUMNS =
-  'id, name, make, model, year, plate, initial_odometer_km, is_archived, vehicle_fuel_types (fuel_type, fuel_types (sort_order))';
+  'id, name, make, model, year, plate, initial_odometer_km, is_archived, vehicle_fuel_types (fuel_type, fuel_types (sort_order)), vehicle_drivers (member_id)';
 
 /**
  * Every fuel the app knows, in display order.
@@ -56,6 +59,7 @@ function toVehicle(row) {
     fuelTypes: [...row.vehicle_fuel_types]
       .sort((a, b) => a.fuel_types.sort_order - b.fuel_types.sort_order)
       .map((fuel) => fuel.fuel_type),
+    driverMemberIds: row.vehicle_drivers.map((driver) => driver.member_id),
   };
 }
 
@@ -81,11 +85,12 @@ function vehicleArgs(values) {
     p_plate: values.plate ?? null,
     p_initial_odometer_km: values.initialOdometerKm ?? 0,
     p_fuel_types: values.fuelTypes,
+    p_driver_member_ids: values.driverMemberIds ?? null,
   };
 }
 
 /**
- * The admin adds a car with its fuels in one transaction (`create_vehicle()`).
+ * The admin adds a car with its fuels and drivers in one transaction (`create_vehicle()`).
  * @param {string} familyId - the family
  * @param {VehicleValues} values - the form values
  * @returns {Promise<string>} the new car's id
@@ -97,7 +102,7 @@ export async function createVehicle(familyId, values) {
 }
 
 /**
- * The admin edits a car and sets its fuels in one transaction (`update_vehicle()`).
+ * The admin edits a car and sets its fuels and drivers in one transaction (`update_vehicle()`).
  * @param {string} vehicleId - the car
  * @param {VehicleValues} values - the form values
  * @returns {Promise<void>}

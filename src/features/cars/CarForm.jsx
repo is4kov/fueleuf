@@ -18,10 +18,13 @@ import { carSchema, EMPTY_CAR_VALUES } from './carSchema.js';
 import styles from './CarForm.module.css';
 
 /**
- * The car form for adding and editing: name, make, model, year, plate, starting odometer and
- * fuels. Only the name and one fuel are required; values are checked by `carSchema`.
+ * The car form for adding and editing: name, make, model, year, plate, starting odometer, fuels
+ * and drivers. Only the name, one fuel and one driver are required; values are checked by
+ * `carSchema`.
  * @param {object} props
  * @param {import('../../lib/vehicles/vehicleApi.js').FuelType[]} props.fuelTypes - fuels to offer
+ * @param {Array<{ value: string, label: string }>} [props.drivers] - active members to offer as the
+ *   car's drivers; without it the form has no drivers section (an archived car)
  * @param {typeof EMPTY_CAR_VALUES} [props.defaultValues] - starting values (an existing car)
  * @param {string} props.submitLabel - text of the save button (translated)
  * @param {string} props.pendingLabel - text of the save button while saving (translated)
@@ -35,6 +38,7 @@ import styles from './CarForm.module.css';
  */
 export default function CarForm({
   fuelTypes,
+  drivers,
   defaultValues = EMPTY_CAR_VALUES,
   submitLabel,
   pendingLabel,
@@ -81,6 +85,15 @@ export default function CarForm({
         error={fieldError('fuelTypes')}
         {...register('fuelTypes')}
       />
+      {drivers && (
+        <ChoiceFieldset
+          legend={t('form.drivers')}
+          hint={t('form.driversHint')}
+          options={drivers}
+          error={fieldError('driverMemberIds')}
+          {...register('driverMemberIds')}
+        />
+      )}
       <TextField
         label={t('form.make')}
         autoComplete="off"

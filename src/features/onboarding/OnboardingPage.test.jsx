@@ -13,6 +13,9 @@ import { tt } from '../../test/i18n.js';
 vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
   createFamily: vi.fn(),
+  fetchFamilyMembers: vi.fn(async () => [
+    { id: 'member-1', userId: 'user-1', displayName: 'member-a', role: 'admin' },
+  ]),
 }));
 vi.mock('../../lib/family/inviteApi.js', () => ({
   fetchActiveInvites: vi.fn(async () => []),

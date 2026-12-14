@@ -30,6 +30,7 @@ const values = {
   plate: '',
   initialOdometerKm: 120000,
   fuelTypes: ['petrol', 'lpg'],
+  driverMemberIds: ['member-1'],
 };
 
 const rpcArgs = {
@@ -40,6 +41,7 @@ const rpcArgs = {
   p_plate: '',
   p_initial_odometer_km: 120000,
   p_fuel_types: ['petrol', 'lpg'],
+  p_driver_member_ids: ['member-1'],
 };
 
 describe('fetchFuelTypes', () => {
@@ -69,6 +71,7 @@ describe('fetchVehicles', () => {
             { fuel_type: 'lpg', fuel_types: { sort_order: 30 } },
             { fuel_type: 'petrol', fuel_types: { sort_order: 10 } },
           ],
+          vehicle_drivers: [{ member_id: 'member-1' }],
         },
       ],
       error: null,
@@ -85,6 +88,7 @@ describe('fetchVehicles', () => {
         initialOdometerKm: 0,
         isArchived: false,
         fuelTypes: ['petrol', 'lpg'],
+        driverMemberIds: ['member-1'],
       },
     ]);
     expect(supabase.from).toHaveBeenCalledWith('vehicles');
@@ -109,7 +113,7 @@ describe('createVehicle', () => {
     });
   });
 
-  it('sends null for missing optional fields and 0 km by default', async () => {
+  it('sends null for missing optional fields and drivers, and 0 km by default', async () => {
     vi.spyOn(supabase, 'rpc').mockResolvedValue({ data: 'car-1', error: null });
 
     await createVehicle('family-1', { name: 'car-a', fuelTypes: ['diesel'] });
@@ -122,6 +126,7 @@ describe('createVehicle', () => {
       p_plate: null,
       p_initial_odometer_km: 0,
       p_fuel_types: ['diesel'],
+      p_driver_member_ids: null,
     });
   });
 });

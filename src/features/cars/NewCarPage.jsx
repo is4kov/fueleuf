@@ -6,12 +6,15 @@ import LoadingScreen from '../../components/feedback/LoadingScreen.jsx';
 import { NAMESPACES } from '../../constants/i18n.js';
 import { QUERY_KEYS } from '../../constants/queryKeys.js';
 import { ROUTES } from '../../constants/routes.js';
+import { useFamilyMembers } from '../../lib/family/useFamilyMembers.js';
 import { useMembership } from '../../lib/family/useMembership.js';
 import { usePageTitle } from '../../lib/routing/usePageTitle.js';
 import { useFuelTypes } from '../../lib/vehicles/useFuelTypes.js';
 import { createVehicle } from '../../lib/vehicles/vehicleApi.js';
 import { vehicleErrorKey } from '../../lib/vehicles/vehicleErrorKey.js';
 import CarForm from './CarForm.jsx';
+import { toDriverOptions } from './driverOptions.js';
+import { newCarFormValues } from './carSchema.js';
 import styles from './CarsPage.module.css';
 
 /** Where onboarding goes after the car step, and the state that keeps it in onboarding mode. */
@@ -35,6 +38,7 @@ export default function NewCarPage() {
   const { data: membership } = useMembership();
   const familyId = membership?.family.id;
   const fuelTypes = useFuelTypes();
+  const members = useFamilyMembers(familyId);
 
   const create = useMutation({
     mutationFn: (values) => createVehicle(familyId, values),
@@ -46,17 +50,20 @@ export default function NewCarPage() {
     },
   });
 
-  if (fuelTypes.error) throw fuelTypes.error;
+  const loadError = fuelTypes.error ?? members.error;
+  if (loadError) throw loadError;
 
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>{title}</h1>
       {fromOnboarding && <p>{t('onboarding.lead')}</p>}
-      {fuelTypes.isPending ? (
+      {fuelTypes.isPending || members.isPending ? (
         <LoadingScreen />
       ) : (
         <CarForm
           fuelTypes={fuelTypes.data}
+          drivers={toDriverOptions(members.data)}
+          defaultValues={newCarFormValues(members.data.map((member) => member.id))}
           submitLabel={t('new.submit')}
           pendingLabel={t('new.saving')}
           isPending={create.isPending}

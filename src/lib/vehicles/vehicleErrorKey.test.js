@@ -5,10 +5,18 @@ import { vehicleErrorKey } from './vehicleErrorKey.js';
 describe('vehicleErrorKey', () => {
   it.each([
     ['23503', 'cars:errors.fuelInUse'],
-    ['22023', 'cars:errors.fuelRequired'],
     ['42501', 'common:errors.notAllowed'],
   ])('maps %s to %s', (code, key) => {
     expect(vehicleErrorKey({ code })).toBe(key);
+  });
+
+  it.each([
+    ['vehicle_without_fuel', 'cars:errors.fuelRequired'],
+    ['unknown_fuel_type', 'cars:errors.fuelListChanged'],
+    ['vehicle_without_driver', 'cars:errors.driverRequired'],
+    ['unknown_driver', 'cars:errors.driverListChanged'],
+  ])('maps 22023 with hint %s to %s', (hint, key) => {
+    expect(vehicleErrorKey({ code: '22023', hint })).toBe(key);
   });
 
   it('tells an outdated fuel list apart from a missing fuel', () => {
@@ -21,6 +29,7 @@ describe('vehicleErrorKey', () => {
   });
 
   it('falls back to the general save error', () => {
+    expect(vehicleErrorKey({ code: '22023' })).toBe('common:errors.saveFailed');
     expect(vehicleErrorKey(new Error('offline'))).toBe('common:errors.saveFailed');
     expect(vehicleErrorKey(undefined)).toBe('common:errors.saveFailed');
   });
