@@ -57,6 +57,9 @@
     "fuelTypes": "Fuels",
     "fuelTypesHint": "Pick every fuel the car takes. A bi-fuel car takes two, e.g. petrol and LPG.",
     "fuelRequired": "Pick at least one fuel.",
+    "drivers": "Drivers of this car",
+    "driversHint": "They can be chosen as the driver in this car's expenses.",
+    "driverRequired": "Choose at least one driver.",
     "make": "Make (optional)",
     "model": "Model (optional)",
     "year": "Year (optional)",
@@ -70,6 +73,8 @@
   "errors": {
     "fuelInUse": "This fuel is used in this car's entries and can't be removed.",
     "fuelRequired": "Pick at least one fuel.",
-    "fuelListChanged": "The list of fuels has changed. Reload the app and try again."
+    "fuelListChanged": "The list of fuels has changed. Reload the app and try again.",
+    "driverRequired": "Choose at least one driver.",
+    "driverListChanged": "The family members have changed. Reload the page and try again."
   }
 }

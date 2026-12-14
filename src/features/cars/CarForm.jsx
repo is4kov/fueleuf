@@ -18,23 +18,28 @@ import { carSchema, EMPTY_CAR_VALUES } from './carSchema.js';
 import styles from './CarForm.module.css';
 
 /**
- * The car form for adding and editing: name, make, model, year, plate, starting odometer and
- * fuels. Only the name and one fuel are required; values are checked by `carSchema`.
+ * The car form for adding and editing: name, make, model, year, plate, starting odometer, fuels
+ * and drivers. Only the name, one fuel and one driver are required; values are checked by
+ * `carSchema`.
  * @param {object} props
  * @param {import('../../lib/vehicles/vehicleApi.js').FuelType[]} props.fuelTypes - fuels to offer
+ * @param {Array<{ value: string, label: string }>} [props.drivers] - active members to offer as the
+ *   car's drivers; without it the form has no drivers section (an archived car)
  * @param {typeof EMPTY_CAR_VALUES} [props.defaultValues] - starting values (an existing car)
  * @param {string} props.submitLabel - text of the save button (translated)
  * @param {string} props.pendingLabel - text of the save button while saving (translated)
  * @param {boolean} props.isPending - the car is being saved
  * @param {string} [props.error] - why saving failed (translated)
  * @param {(values: import('../../lib/vehicles/vehicleApi.js').VehicleValues) => void} props.onSubmit
- *   - called with the checked values
+ *   - called with the checked values; `driverMemberIds` only when the admin changed the ticks, so
+ *   a member who joined while the form was open is not unticked by an unrelated edit
  * @param {(isDirty: boolean) => void} [props.onDirtyChange] - told whether the values differ from
  *   `defaultValues`, e.g. to hold back actions that would leave the page
  * @returns {JSX.Element} the form
  */
 export default function CarForm({
   fuelTypes,
+  drivers,
   defaultValues = EMPTY_CAR_VALUES,
   submitLabel,
   pendingLabel,
@@ -47,8 +52,22 @@ export default function CarForm({
   const {
     register,
     handleSubmit,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, dirtyFields },
   } = useForm({ resolver: zodResolver(carSchema), defaultValues });
+
+  /** Leaves the drivers out unless their ticks changed: the database then keeps (or, for a new
+   * car, fills in) the current drivers instead of a list that may be out of date. */
+  const submit = (values, event) => {
+    const driversDirty = dirtyFields.driverMemberIds;
+    const changed = Array.isArray(driversDirty)
+      ? driversDirty.some(Boolean)
+      : Boolean(driversDirty);
+    if (changed) onSubmit(values, event);
+    else {
+      const { driverMemberIds: _unchanged, ...rest } = values;
+      onSubmit(rest, event);
+    }
+  };
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -65,7 +84,7 @@ export default function CarForm({
     });
 
   return (
-    <form className={styles.form} noValidate onSubmit={handleSubmit(onSubmit)}>
+    <form className={styles.form} noValidate onSubmit={handleSubmit(submit)}>
       <TextField
         label={t('form.name')}
         hint={t('form.nameHint')}
@@ -81,6 +100,15 @@ export default function CarForm({
         error={fieldError('fuelTypes')}
         {...register('fuelTypes')}
       />
+      {drivers && (
+        <ChoiceFieldset
+          legend={t('form.drivers')}
+          hint={t('form.driversHint')}
+          options={drivers}
+          error={fieldError('driverMemberIds')}
+          {...register('driverMemberIds')}
+        />
+      )}
       <TextField
         label={t('form.make')}
         autoComplete="off"

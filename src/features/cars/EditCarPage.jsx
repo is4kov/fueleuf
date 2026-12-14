@@ -8,16 +8,18 @@ import FormAlert from '../../components/form/FormAlert.jsx';
 import { NAMESPACES } from '../../constants/i18n.js';
 import { QUERY_KEYS } from '../../constants/queryKeys.js';
 import { ROUTES } from '../../constants/routes.js';
+import { useFamilyMembers } from '../../lib/family/useFamilyMembers.js';
 import { useMembership } from '../../lib/family/useMembership.js';
 import { usePageTitle } from '../../lib/routing/usePageTitle.js';
 import { useFuelTypes } from '../../lib/vehicles/useFuelTypes.js';
 import { useVehicle } from '../../lib/vehicles/useVehicles.js';
 import { setVehicleArchived, updateVehicle } from '../../lib/vehicles/vehicleApi.js';
-import { vehicleErrorKey } from '../../lib/vehicles/vehicleErrorKey.js';
+import { DRIVER_LIST_CHANGED_HINT, vehicleErrorKey } from '../../lib/vehicles/vehicleErrorKey.js';
 import ArchiveSection from './ArchiveSection.jsx';
 import CarForm from './CarForm.jsx';
 import CarNotFound from './CarNotFound.jsx';
 import { toCarFormValues } from './carSchema.js';
+import { toDriverOptions } from './driverOptions.js';
 import styles from './CarsPage.module.css';
 
 /**
@@ -36,15 +38,22 @@ export default function EditCarPage() {
   const vehicle = useVehicle(familyId, carId);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const fuelTypes = useFuelTypes();
+  const members = useFamilyMembers(familyId);
   const carPath = generatePath(ROUTES.CAR, { carId });
   const refreshVehicles = () =>
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.vehicles(familyId) });
+  const refreshMembers = () =>
+    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.familyMembers(familyId) });
 
   const update = useMutation({
     mutationFn: (values) => updateVehicle(carId, values),
     onSuccess: async () => {
       await refreshVehicles();
       navigate(carPath);
+    },
+    onError: (error) => {
+      // A ticked driver left the family meanwhile: refresh the list so the admin can tick again.
+      if (error?.hint === DRIVER_LIST_CHANGED_HINT) refreshMembers();
     },
   });
   const archive = useMutation({
@@ -55,17 +64,24 @@ export default function EditCarPage() {
     },
   });
 
-  const loadError = vehicle.error ?? fuelTypes.error;
+  const loadError = vehicle.error ?? fuelTypes.error ?? members.error;
   if (loadError) throw loadError;
-  if (vehicle.isPending || fuelTypes.isPending) return <LoadingScreen />;
+  if (vehicle.isPending || fuelTypes.isPending || members.isPending) return <LoadingScreen />;
   if (!vehicle.data) return <CarNotFound />;
+
+  // An archived car keeps its drivers as they are; it gets every active member when restored.
+  const isArchived = vehicle.data.isArchived;
+  const memberIds = members.data.map((member) => member.id);
 
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>{t('edit.title')}</h1>
       <CarForm
+        // Restoring the car on this page adds the drivers section: start the form again with them.
+        key={isArchived ? 'archived' : 'active'}
         fuelTypes={fuelTypes.data}
-        defaultValues={toCarFormValues(vehicle.data)}
+        drivers={isArchived ? undefined : toDriverOptions(members.data)}
+        defaultValues={toCarFormValues(vehicle.data, isArchived ? undefined : memberIds)}
         submitLabel={t('edit.submit')}
         pendingLabel={t('edit.saving')}
         isPending={update.isPending}

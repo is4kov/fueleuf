@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../../app/routes.jsx';
 import { fetchExpenseCategories, fetchLatestExpenses } from '../../lib/expenses/expenseApi.js';
 import { DEFAULT_LANGUAGE } from '../../constants/i18n.js';
-import { fetchMembership } from '../../lib/family/familyApi.js';
+import { fetchFamilyMembers, fetchMembership } from '../../lib/family/familyApi.js';
 import { formatDate } from '../../lib/format/formatDate.js';
 import { formatKm } from '../../lib/format/formatKm.js';
 import { formatMoney } from '../../lib/format/formatMoney.js';
@@ -61,7 +61,12 @@ const GREY = {
   initialOdometerKm: 120000,
   isArchived: false,
   fuelTypes: ['petrol', 'lpg'],
+  driverMemberIds: ['member-1', 'member-2'],
 };
+const MEMBERS = [
+  { id: 'member-1', userId: 'user-1', displayName: 'member-c', role: 'admin' },
+  { id: 'member-2', userId: 'user-2', displayName: 'member-d', role: 'member' },
+];
 const OLD = {
   ...GREY,
   id: 'car-2',
@@ -69,6 +74,7 @@ const OLD = {
   plate: null,
   isArchived: true,
   fuelTypes: ['diesel'],
+  driverMemberIds: [],
 };
 
 /**
@@ -92,6 +98,7 @@ beforeEach(() => {
   fetchExpenseCategories.mockResolvedValue(['fuel', 'repair', 'other']);
   fetchLatestExpenses.mockResolvedValue([]);
   fetchFuelTypes.mockResolvedValue(FUEL_TYPES);
+  fetchFamilyMembers.mockResolvedValue(MEMBERS);
   fetchVehicles.mockResolvedValue([GREY, OLD]);
   createVehicle.mockResolvedValue('car-3');
   updateVehicle.mockResolvedValue(undefined);
@@ -242,6 +249,54 @@ describe('NewCarPage', () => {
       'family-1',
       expect.objectContaining({ name: 'car-c', fuelTypes: ['petrol', 'lpg'] }),
     );
+    // Untouched ticks are left out, so the database gives the car every active member.
+    expect(createVehicle.mock.calls[0][1]).not.toHaveProperty('driverMemberIds');
+  });
+
+  it('ticks every member as a driver and saves the ones left ticked', async () => {
+    const user = userEvent.setup();
+    await renderAt('/cars/new');
+
+    const drivers = await screen.findByRole('group', { name: tt('cars:form.drivers') });
+    expect(within(drivers).getByRole('checkbox', { name: 'member-c' })).toBeChecked();
+    await user.click(within(drivers).getByRole('checkbox', { name: 'member-c' }));
+    await user.type(screen.getByLabelText(tt('cars:form.name')), 'car-c');
+    await user.click(screen.getByRole('checkbox', { name: tt('common:fuelTypes.petrol') }));
+    await user.click(screen.getByRole('button', { name: tt('cars:new.submit') }));
+
+    await waitFor(() =>
+      expect(createVehicle).toHaveBeenCalledWith(
+        'family-1',
+        expect.objectContaining({ driverMemberIds: ['member-2'] }),
+      ),
+    );
+  });
+
+  it('refuses a car without a driver', async () => {
+    const user = userEvent.setup();
+    await renderAt('/cars/new');
+
+    const drivers = await screen.findByRole('group', { name: tt('cars:form.drivers') });
+    for (const box of within(drivers).getAllByRole('checkbox')) await user.click(box);
+    await user.type(screen.getByLabelText(tt('cars:form.name')), 'car-c');
+    await user.click(screen.getByRole('checkbox', { name: tt('common:fuelTypes.petrol') }));
+    await user.click(screen.getByRole('button', { name: tt('cars:new.submit') }));
+
+    expect(await within(drivers).findByText(tt('cars:form.driverRequired'))).toBeInTheDocument();
+    expect(createVehicle).not.toHaveBeenCalled();
+  });
+
+  it('leaves the drivers to the database for the first car', async () => {
+    fetchFamilyMembers.mockResolvedValue([MEMBERS[0]]);
+    const user = userEvent.setup();
+    await renderAt({ pathname: '/cars/new', state: { fromOnboarding: true } });
+
+    await user.type(await screen.findByLabelText(tt('cars:form.name')), 'car-c');
+    await user.click(screen.getByRole('checkbox', { name: tt('common:fuelTypes.petrol') }));
+    await user.click(screen.getByRole('button', { name: tt('cars:new.submit') }));
+
+    await waitFor(() => expect(createVehicle).toHaveBeenCalled());
+    expect(createVehicle.mock.calls[0][1]).not.toHaveProperty('driverMemberIds');
   });
 
   it('is the skippable first-car step in onboarding, then goes on to invites', async () => {
@@ -287,6 +342,71 @@ describe('EditCarPage', () => {
       'car-1',
       expect.objectContaining({ name: 'car-a 2', fuelTypes: ['petrol', 'lpg'] }),
     );
+    // Unchanged drivers are not sent, so a member who joined meanwhile is not unticked.
+    expect(updateVehicle.mock.calls[0][1]).not.toHaveProperty('driverMemberIds');
+  });
+
+  it("shows the car's drivers and saves a changed list", async () => {
+    fetchVehicles.mockResolvedValue([{ ...GREY, driverMemberIds: ['member-2'] }, OLD]);
+    const user = userEvent.setup();
+    await renderAt('/cars/car-1/edit');
+
+    const drivers = await screen.findByRole('group', { name: tt('cars:form.drivers') });
+    expect(within(drivers).getByRole('checkbox', { name: 'member-c' })).not.toBeChecked();
+    expect(within(drivers).getByRole('checkbox', { name: 'member-d' })).toBeChecked();
+    await user.click(within(drivers).getByRole('checkbox', { name: 'member-c' }));
+    await user.click(screen.getByRole('button', { name: tt('cars:edit.submit') }));
+
+    await waitFor(() =>
+      expect(updateVehicle).toHaveBeenCalledWith(
+        'car-1',
+        expect.objectContaining({ driverMemberIds: ['member-1', 'member-2'] }),
+      ),
+    );
+  });
+
+  it('explains when a ticked driver left the family meanwhile', async () => {
+    updateVehicle.mockRejectedValue(
+      Object.assign(new Error('driver'), { code: '22023', hint: 'unknown_driver' }),
+    );
+    const user = userEvent.setup();
+    await renderAt('/cars/car-1/edit');
+
+    const drivers = await screen.findByRole('group', { name: tt('cars:form.drivers') });
+    fetchFamilyMembers.mockClear();
+    await user.click(within(drivers).getByRole('checkbox', { name: 'member-d' }));
+    await user.click(screen.getByRole('button', { name: tt('cars:edit.submit') }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(tt('cars:errors.driverListChanged'));
+    await waitFor(() => expect(fetchFamilyMembers).toHaveBeenCalledWith('family-1'));
+  });
+
+  it('shows the drivers section with the drivers once an archived car is restored', async () => {
+    const user = userEvent.setup();
+    await renderAt('/cars/car-2/edit');
+    const restore = await screen.findByRole('button', { name: tt('cars:archive.restore') });
+    expect(screen.queryByRole('group', { name: tt('cars:form.drivers') })).not.toBeInTheDocument();
+
+    // The page reads the cars again after restoring; the database gave the car its drivers.
+    fetchVehicles.mockResolvedValue([
+      GREY,
+      { ...OLD, isArchived: false, driverMemberIds: ['member-1', 'member-2'] },
+    ]);
+    await user.click(restore);
+    const drivers = await screen.findByRole('group', { name: tt('cars:form.drivers') });
+    expect(within(drivers).getByRole('checkbox', { name: 'member-c' })).toBeChecked();
+    expect(within(drivers).getByRole('checkbox', { name: 'member-d' })).toBeChecked();
+  });
+
+  it('has no drivers section for an archived car and keeps its drivers', async () => {
+    const user = userEvent.setup();
+    await renderAt('/cars/car-2/edit');
+
+    await screen.findByLabelText(tt('cars:form.name'));
+    expect(screen.queryByRole('group', { name: tt('cars:form.drivers') })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: tt('cars:edit.submit') }));
+
+    await waitFor(() => expect(updateVehicle).toHaveBeenCalled());
+    expect(updateVehicle.mock.calls[0][1]).not.toHaveProperty('driverMemberIds');
   });
 
   it('explains when a fuel in use cannot be removed', async () => {

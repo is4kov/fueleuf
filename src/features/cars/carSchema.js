@@ -23,9 +23,9 @@ const optionalWholeNumber = ({ min, max, message, blankValue }) =>
     .refine((value) => value === null || (value >= min && value <= max()), message);
 
 /**
- * Adding or editing a car. Only the name and at least one fuel are required. Messages are `cars`
- * keys. Output: trimmed text, the plate in capitals, `year` as a number or null,
- * `initialOdometerKm` as a number (0 when blank).
+ * Adding or editing a car. Only the name, at least one fuel and (when the form shows drivers) at
+ * least one driver are required. Messages are `cars` keys. Output: trimmed text, the plate in
+ * capitals, `year` as a number or null, `initialOdometerKm` as a number (0 when blank).
  */
 export const carSchema = z.object({
   name: z.string().trim().min(1, 'form.nameRequired').max(VEHICLE_TEXT_MAX_LENGTH, 'form.tooLong'),
@@ -45,6 +45,8 @@ export const carSchema = z.object({
     blankValue: 0,
   }),
   fuelTypes: z.array(z.string()).min(1, 'form.fuelRequired'),
+  // Left out when the form has no drivers section (an archived car): the drivers stay as they are.
+  driverMemberIds: z.array(z.string()).min(1, 'form.driverRequired').optional(),
 });
 
 /** Empty form values for a new car. */
@@ -59,11 +61,22 @@ export const EMPTY_CAR_VALUES = Object.freeze({
 });
 
 /**
+ * Form values of a new car: every active member drives it unless the admin unticks them.
+ * @param {string[]} memberIds - active members of the family
+ * @returns {typeof EMPTY_CAR_VALUES & { driverMemberIds: string[] }} values for the form
+ */
+export function newCarFormValues(memberIds) {
+  return { ...EMPTY_CAR_VALUES, driverMemberIds: [...memberIds] };
+}
+
+/**
  * Form values of an existing car (numbers back to text, null to blank).
  * @param {import('../../lib/vehicles/vehicleApi.js').Vehicle} vehicle - the car
- * @returns {typeof EMPTY_CAR_VALUES} values for the form
+ * @param {string[]} [memberIds] - active members of the family, to fill the drivers section;
+ *   left out when the form shows no drivers (an archived car)
+ * @returns {typeof EMPTY_CAR_VALUES & { driverMemberIds?: string[] }} values for the form
  */
-export function toCarFormValues(vehicle) {
+export function toCarFormValues(vehicle, memberIds) {
   return {
     name: vehicle.name,
     make: vehicle.make ?? '',
@@ -72,5 +85,8 @@ export function toCarFormValues(vehicle) {
     plate: vehicle.plate ?? '',
     initialOdometerKm: String(vehicle.initialOdometerKm),
     fuelTypes: vehicle.fuelTypes,
+    ...(memberIds && {
+      driverMemberIds: vehicle.driverMemberIds.filter((id) => memberIds.includes(id)),
+    }),
   };
 }
