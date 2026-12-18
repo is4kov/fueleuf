@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { generatePath, Link, useParams } from 'react-router';
 
 import LoadingScreen from '../../components/feedback/LoadingScreen.jsx';
+import ReminderList from '../../components/reminders/ReminderList.jsx';
 import { MEMBER_ROLES } from '../../constants/family.js';
 import { NAMESPACES } from '../../constants/i18n.js';
 import { ROUTES } from '../../constants/routes.js';
@@ -16,7 +17,7 @@ import FuelList from './FuelList.jsx';
 import LatestExpenses from './LatestExpenses.jsx';
 
 /**
- * One car: the newest expense of each category (each opens for editing), an add-expense link,
+ * One car: its due reminders, the newest expense of each category (each opens for editing), an add-expense link,
  * its fuels and details. The admin gets an edit link. Empty optional fields are left out.
  * @returns {JSX.Element} the car page
  */
@@ -48,6 +49,7 @@ export default function CarPage() {
       <h1 className={styles.title}>{car.name}</h1>
       {car.isArchived && <p className={styles.muted}>{t('details.archived')}</p>}
 
+      <ReminderList familyId={membership.family.id} vehicleId={car.id} />
       <LatestExpenses
         familyId={membership.family.id}
         vehicle={car}

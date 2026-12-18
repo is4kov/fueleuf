@@ -42,6 +42,8 @@ export default function EditCarPage() {
   const carPath = generatePath(ROUTES.CAR, { carId });
   const refreshVehicles = () =>
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.vehicles(familyId) });
+  // Reminders carry the car's name, and an archived car has none.
+  queryClient.invalidateQueries({ queryKey: QUERY_KEYS.openReminders(familyId) });
   const refreshMembers = () =>
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.familyMembers(familyId) });
 

@@ -9,6 +9,11 @@ import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
 import { tt } from '../../test/i18n.js';
 
+vi.mock('../../lib/reminders/reminderApi.js', () => ({
+  dismissReminder: vi.fn(),
+  fetchOpenReminders: vi.fn(async () => []),
+  fetchReminderSettings: vi.fn(async () => ({ leadDays: 7, leadKm: 500 })),
+}));
 vi.mock('../../lib/family/familyApi.js', () => ({ fetchMembership: vi.fn() }));
 vi.mock('../../lib/family/inviteApi.js', () => ({ fetchInvite: vi.fn(), acceptInvite: vi.fn() }));
 vi.mock('../../lib/auth/authApi.js', () => ({ signOut: vi.fn() }));
