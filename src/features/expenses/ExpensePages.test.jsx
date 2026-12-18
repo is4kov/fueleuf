@@ -158,7 +158,8 @@ async function renderAt(path, { role = 'member' } = {}) {
     family: FAMILY,
   });
   const result = renderWithProviders({ routes, path, session: SESSION });
-  await screen.findByRole('heading', { level: 1 });
+  // The first test pays for loading the lazy page module, which can take over a second on CI.
+  await screen.findByRole('heading', { level: 1 }, { timeout: 5000 });
   return result;
 }
 

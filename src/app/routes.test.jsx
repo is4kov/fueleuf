@@ -40,7 +40,10 @@ describe('routes', () => {
 
   it('shows the home page at / inside the app layout', async () => {
     renderAt('/');
-    expect(await screen.findByRole('heading', { level: 1, name: APP_NAME })).toBeInTheDocument();
+    // The first test pays for loading the lazy page module, which can take over a second on CI.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: APP_NAME }, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText('family-a')).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: tt('common:nav.label') })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: tt('common:nav.home') })).toHaveAttribute(

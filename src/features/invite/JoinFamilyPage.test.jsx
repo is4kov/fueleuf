@@ -60,7 +60,8 @@ describe('JoinFamilyPage', () => {
     await user.click(screen.getByRole('button', { name: tt('invite:form.submit') }));
 
     expect(acceptInvite).toHaveBeenCalledWith({ token: 'tok_123', displayName: 'member-b' });
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    // Home is a lazy page module: loading it can take over a second on CI.
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'), { timeout: 5000 });
     expect(await screen.findByText('family-a')).toBeInTheDocument();
   });
 

@@ -127,7 +127,8 @@ describe('OnboardingPage', () => {
     fetchMembership.mockResolvedValue(MEMBERSHIP);
     const { router } = renderWithProviders({ routes, path: '/onboarding', session: SESSION });
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    // Home is a lazy page module: loading it can take over a second on CI.
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'), { timeout: 5000 });
   });
 
   it('has no accessibility violations', async () => {
