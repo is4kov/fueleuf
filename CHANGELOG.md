@@ -11,6 +11,7 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ### Changed
 
+- PR review process: an independent fresh Claude session reviews each PR with high/medium/low findings, the author fixes or explains each and replies on GitHub, and anything above low gets a re-review before the PR is ready to merge (#71).
 - No UI text outside the locale files, tests included: tests find and check text through translation keys (`tt()`) and the app formatters, fixtures use neutral values, and the install description of the app comes from the locale files. `npm run lint` (so CI) fails on Cyrillic outside `src/locales` and on literal wording in tests (#50).
 - Money is named in minor units of any currency (`amount_minor`, `bonus_minor`, `price_per_unit_minor`; `*Minor` in code), and the currency sign in field labels comes from the currency code. English amounts now show the currency symbol instead of its code (#45).
 
