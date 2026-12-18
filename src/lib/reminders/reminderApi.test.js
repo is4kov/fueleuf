@@ -28,6 +28,7 @@ describe('fetchOpenReminders', () => {
           vehicle_id: 'car-1',
           vehicle_name: 'car-a',
           category_key: 'maintenance',
+          category_sort_order: 20,
           expense_date: '2026-01-10',
           odometer_km: 100_000,
           remind_after_months: 12,
@@ -44,6 +45,7 @@ describe('fetchOpenReminders', () => {
         vehicleId: 'car-1',
         vehicleName: 'car-a',
         categoryKey: 'maintenance',
+        categorySortOrder: 20,
         expenseDate: '2026-01-10',
         odometerKm: 100_000,
         remindAfterMonths: 12,
@@ -56,20 +58,21 @@ describe('fetchOpenReminders', () => {
 });
 
 describe('dismissReminder', () => {
-  it('marks the reminder of the expense', async () => {
-    const query = mockQuery({ data: [{ id: 'expense-1' }], error: null });
+  it('calls dismiss_reminder() for the expense', async () => {
+    vi.spyOn(supabase, 'rpc').mockResolvedValue({ data: null, error: null });
 
     await dismissReminder('expense-1');
 
-    expect(supabase.from).toHaveBeenCalledWith('expenses');
-    expect(query.update).toHaveBeenCalledWith({ reminder_dismissed_at: expect.any(String) });
-    expect(query.eq).toHaveBeenCalledWith('id', 'expense-1');
+    expect(supabase.rpc).toHaveBeenCalledWith('dismiss_reminder', { p_expense_id: 'expense-1' });
   });
 
-  it('fails when the expense is gone', async () => {
-    mockQuery({ data: [], error: null });
+  it('fails when the reminder is gone', async () => {
+    vi.spyOn(supabase, 'rpc').mockResolvedValue({
+      data: null,
+      error: { code: 'P0002', message: 'reminder not found' },
+    });
 
-    await expect(dismissReminder('expense-1')).rejects.toMatchObject({ code: '42501' });
+    await expect(dismissReminder('expense-1')).rejects.toMatchObject({ code: 'P0002' });
   });
 });
 

@@ -7,6 +7,7 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @property {string} vehicleId - the car
  * @property {string} vehicleName - the car's name
  * @property {string} categoryKey - category key, e.g. `maintenance`
+ * @property {number} categorySortOrder - the category's place in the app's category order
  * @property {string} expenseDate - ISO date the months are counted from
  * @property {number | null} odometerKm - reading the km are counted from
  * @property {number | null} remindAfterMonths - months after the expense, or null
@@ -32,6 +33,7 @@ export async function fetchOpenReminders() {
     vehicleId: row.vehicle_id,
     vehicleName: row.vehicle_name,
     categoryKey: row.category_key,
+    categorySortOrder: row.category_sort_order,
     expenseDate: row.expense_date,
     odometerKm: row.odometer_km,
     remindAfterMonths: row.remind_after_months,
@@ -41,20 +43,14 @@ export async function fetchOpenReminders() {
 }
 
 /**
- * Dismisses a reminder for the whole family. The database stamps the time.
+ * Dismisses a reminder for the whole family (`dismiss_reminder()`). The database stamps the time;
+ * the expense does not count as edited.
  * @param {string} expenseId - the expense it was set on
  * @returns {Promise<void>}
- * @throws when the change was refused, also when the expense is gone (deleted meanwhile)
+ * @throws when it was refused, also when the expense is gone (deleted meanwhile)
  */
 export async function dismissReminder(expenseId) {
-  unwrapChanged(
-    await supabase
-      .from('expenses')
-      .update({ reminder_dismissed_at: new Date().toISOString() })
-      .eq('id', expenseId)
-      .is('deleted_at', null)
-      .select('id'),
-  );
+  unwrap(await supabase.rpc('dismiss_reminder', { p_expense_id: expenseId }));
 }
 
 /**

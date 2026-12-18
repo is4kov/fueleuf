@@ -40,35 +40,55 @@ alter table public.expenses
     reminder_dismissed_at is null or remind_after_months is not null or remind_after_km is not null
   );
 
--- Dismissing stores the server's time, not the phone's. A changed reminder is a new one: it is on again.
+-- Dismissing stores the server's time, not the phone's. A changed reminder is a new one: it is on
+-- again when its months, km, date or odometer change. Dismissing alone is not an edit of the expense:
+-- the updated_* values stay. The trigger is named to run after `set_audit_columns` (alphabetical).
 create or replace function public.set_reminder_dismissed_at()
 returns trigger
 language plpgsql
 security invoker
 set search_path = ''
 as $$
+declare
+  rest_new public.expenses := new;
+  rest_old public.expenses := old;
 begin
   if new.remind_after_months is distinct from old.remind_after_months
-    or new.remind_after_km is distinct from old.remind_after_km then
+    or new.remind_after_km is distinct from old.remind_after_km
+    or new.expense_date is distinct from old.expense_date
+    or new.odometer_km is distinct from old.odometer_km then
     new.reminder_dismissed_at := null;
   elsif new.reminder_dismissed_at is not null then
     new.reminder_dismissed_at := coalesce(old.reminder_dismissed_at, now());
+  end if;
+
+  rest_new.reminder_dismissed_at := null;
+  rest_new.updated_at := null;
+  rest_new.updated_by := null;
+  rest_old.reminder_dismissed_at := null;
+  rest_old.updated_at := null;
+  rest_old.updated_by := null;
+  if rest_new is not distinct from rest_old then
+    new.updated_at := old.updated_at;
+    new.updated_by := old.updated_by;
   end if;
   return new;
 end;
 $$;
 
 comment on function public.set_reminder_dismissed_at() is
-  'Trigger: stamps reminder_dismissed_at with the server time and clears it when the reminder changes.';
+  'Trigger: stamps reminder_dismissed_at with the server time, clears it when the reminder changes, '
+  'and keeps updated_at/updated_by when only the dismissal changed.';
 
 revoke execute on function public.set_reminder_dismissed_at() from public;
 
 drop trigger if exists expenses_set_reminder_dismissed_at on public.expenses;
-create trigger expenses_set_reminder_dismissed_at
+drop trigger if exists set_reminder_dismissed_at on public.expenses;
+create trigger set_reminder_dismissed_at
   before update on public.expenses
   for each row execute function public.set_reminder_dismissed_at();
 
--- The existing expense policies apply: any active member of the family.
+-- The existing expense policies apply: any active member of the family. Dismissing goes through
+-- dismiss_reminder() only, so it does not depend on who may edit the expense.
 grant insert (remind_after_months, remind_after_km) on public.expenses to authenticated;
-grant update (remind_after_months, remind_after_km, reminder_dismissed_at)
-  on public.expenses to authenticated;
+grant update (remind_after_months, remind_after_km) on public.expenses to authenticated;

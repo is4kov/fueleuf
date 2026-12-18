@@ -7,6 +7,7 @@ returns table (
   vehicle_id uuid,
   vehicle_name text,
   category_key text,
+  category_sort_order smallint,
   expense_date date,
   odometer_km integer,
   remind_after_months smallint,
@@ -28,7 +29,7 @@ as $$
     order by e.vehicle_id, e.category_key, e.expense_date desc, e.created_at desc
   )
   select
-    l.id, l.vehicle_id, v.name, l.category_key, l.expense_date, l.odometer_km,
+    l.id, l.vehicle_id, v.name, l.category_key, c.sort_order, l.expense_date, l.odometer_km,
     l.remind_after_months, l.remind_after_km,
     (
       select max(o.odometer_km)
@@ -37,6 +38,7 @@ as $$
     )
   from latest l
   join public.vehicles v on v.id = l.vehicle_id
+  join public.expense_categories c on c.key = l.category_key
   where not v.is_archived
     and l.reminder_dismissed_at is null
     and (l.remind_after_months is not null or l.remind_after_km is not null);

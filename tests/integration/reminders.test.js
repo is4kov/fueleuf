@@ -34,7 +34,10 @@ describe('service reminders', () => {
         .select('remind_after_months, reminder_dismissed_at')
         .single(),
     );
-  const DISMISS = { reminder_dismissed_at: '2020-01-01T00:00:00Z' };
+  /** Dismisses a reminder through dismiss_reminder(); returns the error, if any. */
+  const dismiss = async (id, client = a.as.member) =>
+    (await client.rpc('dismiss_reminder', { p_expense_id: id })).error;
+  const dismissed = async (id) => expect(await dismiss(id)).toBeNull();
 
   beforeAll(async () => {
     a = await createFamily('rem-a');
@@ -60,6 +63,7 @@ describe('service reminders', () => {
         vehicle_id: a.vehicle.id,
         vehicle_name: a.vehicle.name,
         category_key: 'maintenance',
+        category_sort_order: 20,
         expense_date: '2025-04-01',
         odometer_km: 100_000,
         remind_after_months: 12,
@@ -107,27 +111,54 @@ describe('service reminders', () => {
     expect(await openIds()).toEqual([]);
   });
 
-  it('any member dismisses it for the family, stamped with the server time', async () => {
+  it('any member dismisses it for the family, stamped with the server time, not as an edit', async () => {
     const id = await add();
-    const changed = await change(id, DISMISS);
+    const columns = 'reminder_dismissed_at, updated_at, updated_by';
+    const before = must(await a.as.admin.from('expenses').select(columns).eq('id', id).single());
+    await dismissed(id);
+    const after = must(await a.as.admin.from('expenses').select(columns).eq('id', id).single());
 
-    expect(new Date(changed.reminder_dismissed_at).getFullYear()).toBeGreaterThan(2020);
+    expect(before.reminder_dismissed_at).toBeNull();
+    expect(new Date(after.reminder_dismissed_at).getFullYear()).toBeGreaterThan(2020);
+    expect(after).toMatchObject({ updated_at: before.updated_at, updated_by: before.updated_by });
     expect(await openIds()).toEqual([]);
     expect(await openIds(a.as.admin)).toEqual([]);
   });
 
-  it('changing the reminder turns it on again; other edits keep it dismissed', async () => {
+  it('cannot be dismissed by a plain update', async () => {
     const id = await add();
-    await change(id, DISMISS);
+    const { error } = await a.as.member
+      .from('expenses')
+      .update({ reminder_dismissed_at: new Date().toISOString() })
+      .eq('id', id);
+
+    expect(error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
+  });
+
+  it.each([
+    ['months', { remind_after_months: 6 }],
+    ['km', { remind_after_km: 5_000 }],
+    ['date', { expense_date: '2025-03-01' }],
+    ['odometer', { odometer_km: 99_000 }],
+  ])('changing its %s turns it on again', async (_label, values) => {
+    const id = await add();
+    await dismissed(id);
+
+    expect((await change(id, values)).reminder_dismissed_at).toBeNull();
+    expect(await openIds()).toEqual([id]);
+  });
+
+  it('other edits keep it dismissed', async () => {
+    const id = await add();
+    await dismissed(id);
 
     expect((await change(id, { amount_minor: 200_000 })).reminder_dismissed_at).not.toBeNull();
-    expect((await change(id, { remind_after_months: 6 })).reminder_dismissed_at).toBeNull();
-    expect(await openIds()).toEqual([id]);
+    expect(await openIds()).toEqual([]);
   });
 
   it('removing a dismissed reminder is allowed', async () => {
     const id = await add();
-    await change(id, DISMISS);
+    await dismissed(id);
 
     expect(await change(id, { remind_after_months: null, remind_after_km: null })).toEqual({
       remind_after_months: null,
@@ -161,10 +192,27 @@ describe('service reminders', () => {
     expect(signedOut.error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
 
     for (const client of [b.as.admin, a.as.inactive]) {
-      const changed = must(await client.from('expenses').update(DISMISS).eq('id', id).select('id'));
-      expect(changed).toEqual([]);
+      expect((await dismiss(id, client))?.code).toBe(PG.NO_DATA_FOUND);
     }
+    const signedOutDismiss = await createPublicClient().rpc('dismiss_reminder', {
+      p_expense_id: id,
+    });
+    expect(signedOutDismiss.error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
     expect(await openIds()).toEqual([id]);
+  });
+
+  it('a deleted expense or one without a reminder cannot be dismissed', async () => {
+    const plain = await add({ remind_after_months: null, remind_after_km: null });
+    const deleted = await add();
+    must(
+      await a.as.member
+        .from('expenses')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', deleted),
+    );
+
+    expect((await dismiss(plain))?.code).toBe(PG.NO_DATA_FOUND);
+    expect((await dismiss(deleted))?.code).toBe(PG.NO_DATA_FOUND);
   });
 });
 
