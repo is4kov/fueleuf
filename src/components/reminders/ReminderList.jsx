@@ -21,7 +21,7 @@ import styles from './ReminderList.module.css';
  * @returns {JSX.Element} the section
  */
 export default function ReminderList({ familyId, vehicleId }) {
-  const { t } = useTranslation(NAMESPACES.REMINDERS);
+  const { t, i18n } = useTranslation(NAMESPACES.REMINDERS);
   const queryClient = useQueryClient();
   const reminders = useOpenReminders(familyId);
   const settings = useReminderSettings(familyId);
@@ -44,6 +44,7 @@ export default function ReminderList({ familyId, vehicleId }) {
           : reminders.data,
         settings.data,
         todayIsoDate(),
+        i18n.resolvedLanguage,
       )
     : [];
   const hasLoadError = !isReady && Boolean(reminders.error ?? settings.error);
@@ -62,6 +63,7 @@ export default function ReminderList({ familyId, vehicleId }) {
                 reminder={reminder}
                 showCar={!vehicleId}
                 isBusy={dismiss.isPending}
+                onAsk={dismiss.reset}
                 onDismiss={() => dismiss.mutate(reminder.expenseId)}
               />
             ))}

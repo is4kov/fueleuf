@@ -14,17 +14,26 @@ import styles from './ReminderList.module.css';
  * @param {import('../../lib/reminders/dueReminders.js').DueReminder} props.reminder - the reminder
  * @param {boolean} props.showCar - name the car
  * @param {boolean} props.isBusy - a reminder is being dismissed
+ * @param {() => void} props.onAsk - called when the question opens: an earlier "dismissed" message is old news
  * @param {() => void} props.onDismiss - called once the user confirms
  * @returns {JSX.Element} the list item
  */
-export default function ReminderItem({ reminder, showCar, isBusy, onDismiss }) {
+export default function ReminderItem({ reminder, showCar, isBusy, onAsk, onDismiss }) {
   const { t, i18n } = useTranslation(NAMESPACES.REMINDERS);
   const language = i18n.resolvedLanguage;
   const [isAsking, setIsAsking] = useState(false);
   const questionRef = useRef(null);
+  const dismissRef = useRef(null);
+  const hasAsked = useRef(false);
 
+  // The question takes the focus; after Cancel it goes back to the Dismiss button.
   useEffect(() => {
-    if (isAsking) questionRef.current?.focus();
+    if (isAsking) {
+      hasAsked.current = true;
+      questionRef.current?.focus();
+    } else if (hasAsked.current) {
+      dismissRef.current?.focus();
+    }
   }, [isAsking]);
 
   const { dueDate, dueKm, kmLeft, isOverdue } = reminder;
@@ -74,10 +83,14 @@ export default function ReminderItem({ reminder, showCar, isBusy, onDismiss }) {
       ) : (
         <div className={styles.actions}>
           <Button
+            ref={dismissRef}
             variant="secondary"
             aria-label={t('dismiss.label', { name })}
             disabled={isBusy}
-            onClick={() => setIsAsking(true)}
+            onClick={() => {
+              onAsk();
+              setIsAsking(true);
+            }}
           >
             {t('dismiss.action')}
           </Button>

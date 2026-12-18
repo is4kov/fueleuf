@@ -143,6 +143,25 @@ describe('SettingsPage', () => {
       expect(await getA11yViolations(container)).toEqual([]);
     });
 
+    it('locks both lists while a choice is being saved, so saves never cross', async () => {
+      asAdmin();
+      let finish;
+      updateReminderSettings.mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const user = userEvent.setup();
+      await renderSettings();
+
+      await user.selectOptions(await daysList(), '30');
+      expect(await daysList()).toBeDisabled();
+      expect(await kmList()).toBeDisabled();
+
+      finish();
+      await waitFor(async () => expect(await kmList()).toBeEnabled());
+    });
+
     it('goes back to the saved choice when saving fails', async () => {
       asAdmin();
       updateReminderSettings.mockRejectedValue(new Error('offline'));

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_LANGUAGE } from '../../constants/i18n.js';
-import { fetchOdometerNeighbors } from '../../lib/expenses/expenseApi.js';
+import { fetchLatestExpenses, fetchOdometerNeighbors } from '../../lib/expenses/expenseApi.js';
 import { formatDate } from '../../lib/format/formatDate.js';
 import { formatKm } from '../../lib/format/formatKm.js';
 import { formatMoney } from '../../lib/format/formatMoney.js';
@@ -15,7 +15,10 @@ import { SIGN } from '../../test/money.js';
 import { tt, ttPattern } from '../../test/i18n.js';
 import { DEFAULT_CURRENCY } from '../../constants/expenses.js';
 
-vi.mock('../../lib/expenses/expenseApi.js', () => ({ fetchOdometerNeighbors: vi.fn() }));
+vi.mock('../../lib/expenses/expenseApi.js', () => ({
+  fetchLatestExpenses: vi.fn(),
+  fetchOdometerNeighbors: vi.fn(),
+}));
 
 /** Field labels, read from the locale files when a test runs (they are loaded in the test setup). */
 const amountLabel = () => tt('expenses:form.amount', { currency: SIGN });
@@ -81,6 +84,7 @@ const priceLabel = () => tt('expenses:form.pricePerUnit', { unit: liter(), curre
 
 beforeEach(() => {
   fetchOdometerNeighbors.mockResolvedValue({ previous: PREVIOUS, next: null });
+  fetchLatestExpenses.mockResolvedValue([]);
 });
 
 describe('ExpenseForm reminder', () => {
@@ -151,6 +155,26 @@ describe('ExpenseForm reminder', () => {
     expect(note()).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText(tt('expenses:form.category')), 'other');
     expect(note()).not.toBeInTheDocument();
+  });
+
+  it('says when a newer entry of the same category keeps the reminder from showing', async () => {
+    const user = userEvent.setup();
+    fetchLatestExpenses.mockResolvedValue([
+      { id: 'expense-9', categoryKey: 'repair', expenseDate: '2026-12-10' },
+    ]);
+    await renderForm(REPAIR);
+    const note = () =>
+      screen.queryByText(
+        tt('expenses:form.reminderHidden', {
+          category: tt('common:expenseCategories.repair'),
+          date: date('2026-12-10'),
+        }),
+      );
+
+    expect(note()).not.toBeInTheDocument();
+    await user.click(remindBox());
+    await waitFor(() => expect(note()).toBeInTheDocument());
+    expect(fetchLatestExpenses).toHaveBeenCalledWith('car-1');
   });
 });
 

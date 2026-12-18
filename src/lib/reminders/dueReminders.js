@@ -37,13 +37,15 @@ function withDue(reminder, today) {
 /**
  * The reminders to show now: those within the family's number of days before their date or km
  * before their mileage, whichever comes first, and those already past. Overdue ones come first,
- * then by car name and category.
+ * then by car name (in the app language) and the app's category order.
  * @param {import('./reminderApi.js').OpenReminder[]} reminders - reminders that still count
  * @param {import('./reminderApi.js').ReminderSettings} settings - how early they show
  * @param {string} today - today's ISO date
+ * @param {string} [language] - app language, for sorting car names
  * @returns {DueReminder[]}
  */
-export function dueReminders(reminders, { leadDays, leadKm }, today) {
+export function dueReminders(reminders, { leadDays, leadKm }, today, language) {
+  const collator = new Intl.Collator(language);
   return reminders
     .map((reminder) => withDue(reminder, today))
     .filter(
@@ -53,8 +55,8 @@ export function dueReminders(reminders, { leadDays, leadKm }, today) {
     .sort(
       (a, b) =>
         Number(b.isOverdue) - Number(a.isOverdue) ||
-        a.vehicleName.localeCompare(b.vehicleName) ||
-        a.categoryKey.localeCompare(b.categoryKey),
+        collator.compare(a.vehicleName, b.vehicleName) ||
+        a.categorySortOrder - b.categorySortOrder,
     );
 }
 
@@ -65,6 +67,22 @@ export function dueReminders(reminders, { leadDays, leadKm }, today) {
  * @param {{ vehicleId: string, categoryKey: string, expenseDate: string }} entry - the new entry
  * @returns {import('./reminderApi.js').OpenReminder | undefined}
  */
+/**
+ * The newer entry of the same car and category that keeps a reminder set on this entry from ever
+ * showing: only the newest entry of a car and category counts.
+ * @param {import('../expenses/expenseApi.js').LatestExpense[]} latest - newest entry of each category
+ * @param {{ categoryKey: string, expenseDate: string, expenseId?: string }} entry - the entry
+ * @returns {import('../expenses/expenseApi.js').LatestExpense | undefined}
+ */
+export function newerEntryThan(latest, { categoryKey, expenseDate, expenseId }) {
+  return latest.find(
+    (expense) =>
+      expense.categoryKey === categoryKey &&
+      expense.id !== expenseId &&
+      expense.expenseDate > expenseDate,
+  );
+}
+
 export function reminderClearedBy(reminders, { vehicleId, categoryKey, expenseDate }) {
   return reminders.find(
     (reminder) =>

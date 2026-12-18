@@ -11,7 +11,7 @@ import {
   fetchReminderSettings,
 } from '../../lib/reminders/reminderApi.js';
 import { getA11yViolations } from '../../test/axe.js';
-import { tt } from '../../test/i18n.js';
+import { tt, ttPattern } from '../../test/i18n.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
 import ReminderList from './ReminderList.jsx';
 
@@ -30,6 +30,7 @@ const INSURANCE = {
   vehicleId: 'car-1',
   vehicleName: 'car-a',
   categoryKey: 'insurance',
+  categorySortOrder: 70,
   expenseDate: '2025-12-20',
   odometerKm: null,
   remindAfterMonths: 12,
@@ -43,6 +44,7 @@ const SERVICE = {
   vehicleId: 'car-2',
   vehicleName: 'car-b',
   categoryKey: 'maintenance',
+  categorySortOrder: 20,
   odometerKm: 100_000,
   remindAfterMonths: null,
   remindAfterKm: 10_000,
@@ -111,6 +113,44 @@ describe('ReminderList', () => {
     await waitFor(() => expect(screen.queryByRole('listitem')).not.toBeInTheDocument());
     expect(dismissReminder.mock.calls[0][0]).toBe('expense-1');
     expect(screen.getByText(tt('reminders:dismiss.done'))).toHaveFocus();
+  });
+
+  it('puts the focus back on Dismiss after Cancel', async () => {
+    const user = userEvent.setup();
+    renderList({ vehicleId: 'car-1' });
+    const dismissButton = () =>
+      screen.findByRole('button', {
+        name: tt('reminders:dismiss.label', { name: category('insurance') }),
+      });
+
+    await user.click(await dismissButton());
+    expect(screen.getByText(tt('reminders:dismiss.question'))).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: tt('common:actions.cancel') }));
+
+    expect(await dismissButton()).toHaveFocus();
+    expect(dismissReminder).not.toHaveBeenCalled();
+  });
+
+  it('clears the "dismissed" message when the next dismissal starts', async () => {
+    const user = userEvent.setup();
+    renderList();
+    const dismissButtons = () =>
+      screen.getAllByRole('button', { name: ttPattern('reminders:dismiss.label') });
+
+    await screen.findAllByRole('listitem');
+    fetchOpenReminders.mockResolvedValue([SERVICE]);
+    await user.click(
+      screen.getByRole('button', {
+        name: tt('reminders:dismiss.label', {
+          name: tt('reminders:list.item', { car: 'car-a', category: category('insurance') }),
+        }),
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: tt('reminders:dismiss.confirm') }));
+    expect(await screen.findByText(tt('reminders:dismiss.done'))).toBeInTheDocument();
+
+    await user.click(dismissButtons()[0]);
+    expect(screen.queryByText(tt('reminders:dismiss.done'))).not.toBeInTheDocument();
   });
 
   it('keeps the reminder when dismissing fails', async () => {

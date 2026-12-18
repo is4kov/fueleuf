@@ -28,12 +28,16 @@ import {
   REMINDER_MONTHS_MAX,
 } from '../../constants/limits.js';
 import { todayIsoDate } from '../../lib/date/isoDate.js';
-import { odometerNeighborsQuery, useOdometerNeighbors } from '../../lib/expenses/useExpenses.js';
+import {
+  odometerNeighborsQuery,
+  useLatestExpenses,
+  useOdometerNeighbors,
+} from '../../lib/expenses/useExpenses.js';
 import { formatDate } from '../../lib/format/formatDate.js';
 import { formatKm } from '../../lib/format/formatKm.js';
 import { currencySymbol, formatMoney } from '../../lib/format/formatMoney.js';
 import { parseDecimal, parseMoney } from '../../lib/number/decimal.js';
-import { reminderClearedBy } from '../../lib/reminders/dueReminders.js';
+import { newerEntryThan, reminderClearedBy } from '../../lib/reminders/dueReminders.js';
 import styles from './ExpenseForm.module.css';
 import { expenseSchema, toExpenseFormValues } from './expenseSchema.js';
 import {
@@ -156,6 +160,12 @@ export default function ExpenseForm({
   const isFuel = categoryKey === EXPENSE_CATEGORY_KEYS.FUEL;
   const withBonuses = isFuel && paidWithBonuses && !isFree;
   const clearedReminder = reminderClearedBy(openReminders, { vehicleId, categoryKey, expenseDate });
+  // Only the newest entry of a car and category counts: a reminder on an older one never shows.
+  const latest = useLatestExpenses(isFuel ? undefined : familyId, vehicleId);
+  const newerEntry =
+    remind && !isFuel
+      ? newerEntryThan(latest.data ?? [], { categoryKey, expenseDate, expenseId })
+      : undefined;
   const vehicle = vehicles.find((car) => car.id === vehicleId);
   const carFuels = vehicle?.fuelTypes ?? [];
   const startKm = vehicle?.initialOdometerKm ?? 0;
@@ -557,6 +567,14 @@ export default function ExpenseForm({
           />
         </>
       )}
+      {/* Always present, so screen readers announce the note when it appears. */}
+      <p className={styles.note} role="status">
+        {newerEntry &&
+          t('form.reminderHidden', {
+            category: t(`common:expenseCategories.${categoryKey}`),
+            date: formatDate(newerEntry.expenseDate, language),
+          })}
+      </p>
       {children}
 
       {isQuestionCurrent && (

@@ -16,8 +16,14 @@
   color: var(--color-text-muted);
 }
 
+/* Empty, the note is hidden from sight only: it stays a live region screen readers watch. */
 .note:empty {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .confirm {

@@ -95,6 +95,7 @@
     "remindAfterMonths": "After, months",
     "remindAfterKm": "After, km",
     "remindAfterKmHint": "Fill in months, km or both. Km are counted from this entry's odometer.",
+    "reminderHidden": "A newer {{category}} entry from {{date}} already exists, so this reminder won’t show.",
     "clearsReminder": "Saving this clears the reminder set on {{date}} ({{category}})."
   },
   "jump": {

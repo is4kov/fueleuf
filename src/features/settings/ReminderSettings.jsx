@@ -14,7 +14,8 @@ import styles from './SettingsPage.module.css';
 
 /**
  * How early reminders show, for the whole family: days before the date and km before the mileage.
- * The admin picks from two lists, saved at once; other members see the values.
+ * The admin picks from two lists, saved at once (both wait while one saves, so saves never cross);
+ * other members see the values.
  * @param {object} props
  * @param {import('../../lib/family/familyApi.js').Membership} props.membership - the user's membership
  * @returns {JSX.Element} the settings section
@@ -53,6 +54,7 @@ export default function ReminderSettings({ membership }) {
               label: daysLabel(days),
             }))}
             value={String(current.leadDays)}
+            disabled={save.isPending}
             onChange={(event) => save.mutate({ ...current, leadDays: Number(event.target.value) })}
           />
           <SelectField
@@ -62,6 +64,7 @@ export default function ReminderSettings({ membership }) {
               label: kmLabel(km),
             }))}
             value={String(current.leadKm)}
+            disabled={save.isPending}
             onChange={(event) => save.mutate({ ...current, leadKm: Number(event.target.value) })}
           />
           <p role="status">{save.isSuccess && t('settings.saved')}</p>
