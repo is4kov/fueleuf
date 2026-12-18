@@ -62,3 +62,15 @@ export const PHOTO_MAX_SIDE_PX = 2000;
 
 /** Minutes the password screen waits after too many wrong tries (`check_access_password()`). */
 export const ACCESS_PASSWORD_LOCK_MINUTES = 15;
+
+/** Longest date reminder, in months (check `expenses_remind_after_months_range`). */
+export const REMINDER_MONTHS_MAX = 120;
+
+/** Longest distance reminder, in km (check `expenses_remind_after_km_range`). */
+export const REMINDER_KM_MAX = 500_000;
+
+/** Choices for how many days before the date a reminder shows (check `families_reminder_lead_days_allowed`). */
+export const REMINDER_LEAD_DAYS_OPTIONS = Object.freeze([2, 7, 14, 30]);
+
+/** Choices for how many km before the mileage a reminder shows (check `families_reminder_lead_km_allowed`). */
+export const REMINDER_LEAD_KM_OPTIONS = Object.freeze([50, 100, 250, 500]);

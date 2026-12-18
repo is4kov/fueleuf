@@ -1,0 +1,33 @@
+{
+  "list": {
+    "title": "Reminders",
+    "item": "{{car}}: {{category}}",
+    "soon": "Soon",
+    "overdue": "Overdue",
+    "dueDate": "Due {{date}}",
+    "dueKm": "Due at {{km}}, {{left}} left",
+    "dueKmPassed": "Was due at {{km}}, {{over}} ago",
+    "loadFailed": "Couldn't load reminders. Check your connection and reload the page."
+  },
+  "dismiss": {
+    "action": "Dismiss",
+    "label": "Dismiss the reminder: {{name}}",
+    "question": "Dismiss this reminder for the whole family?",
+    "confirm": "Yes, dismiss",
+    "done": "Reminder dismissed."
+  },
+  "settings": {
+    "title": "Reminders",
+    "text": "How early reminders show, for the whole family. Whichever comes first counts.",
+    "leadDays": "Before the date",
+    "leadKm": "Before the mileage",
+    "days": {
+      "2": "2 days",
+      "7": "7 days",
+      "14": "2 weeks",
+      "30": "1 month"
+    },
+    "saved": "Saved.",
+    "adminOnly": "Only the family admin can change this."
+  }
+}
