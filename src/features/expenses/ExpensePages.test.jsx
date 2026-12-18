@@ -36,6 +36,11 @@ vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
   fetchFamilyMembers: vi.fn(),
 }));
+vi.mock('../../lib/reminders/reminderApi.js', () => ({
+  dismissReminder: vi.fn(),
+  fetchOpenReminders: vi.fn(async () => []),
+  fetchReminderSettings: vi.fn(async () => ({ leadDays: 7, leadKm: 500 })),
+}));
 vi.mock('../../lib/vehicles/vehicleApi.js', () => ({
   fetchFuelTypes: vi.fn(),
   fetchVehicles: vi.fn(),
@@ -153,7 +158,8 @@ async function renderAt(path, { role = 'member' } = {}) {
     family: FAMILY,
   });
   const result = renderWithProviders({ routes, path, session: SESSION });
-  await screen.findByRole('heading', { level: 1 });
+  // The first test pays for loading the lazy page module, which can take over a second on CI.
+  await screen.findByRole('heading', { level: 1 }, { timeout: 5000 });
   return result;
 }
 

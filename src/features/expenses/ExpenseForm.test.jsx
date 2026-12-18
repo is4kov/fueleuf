@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_LANGUAGE } from '../../constants/i18n.js';
-import { fetchOdometerNeighbors } from '../../lib/expenses/expenseApi.js';
+import { fetchLatestExpenses, fetchOdometerNeighbors } from '../../lib/expenses/expenseApi.js';
 import { formatDate } from '../../lib/format/formatDate.js';
 import { formatKm } from '../../lib/format/formatKm.js';
 import { formatMoney } from '../../lib/format/formatMoney.js';
@@ -15,7 +15,10 @@ import { SIGN } from '../../test/money.js';
 import { tt, ttPattern } from '../../test/i18n.js';
 import { DEFAULT_CURRENCY } from '../../constants/expenses.js';
 
-vi.mock('../../lib/expenses/expenseApi.js', () => ({ fetchOdometerNeighbors: vi.fn() }));
+vi.mock('../../lib/expenses/expenseApi.js', () => ({
+  fetchLatestExpenses: vi.fn(),
+  fetchOdometerNeighbors: vi.fn(),
+}));
 
 /** Field labels, read from the locale files when a test runs (they are loaded in the test setup). */
 const amountLabel = () => tt('expenses:form.amount', { currency: SIGN });
@@ -43,7 +46,7 @@ const DRIVERS = [
 const PREVIOUS = { expenseDate: '2026-12-01', odometerKm: 120_000 };
 
 /** Renders the form with a submit spy and the given starting values. */
-async function renderForm(values = {}) {
+async function renderForm(values = {}, props = {}) {
   const onSubmit = vi.fn();
   const result = renderWithProviders({
     ui: (
@@ -63,6 +66,7 @@ async function renderForm(values = {}) {
         pendingLabel={tt('expenses:new.saving')}
         isPending={false}
         onSubmit={onSubmit}
+        {...props}
       />
     ),
   });
@@ -80,6 +84,98 @@ const priceLabel = () => tt('expenses:form.pricePerUnit', { unit: liter(), curre
 
 beforeEach(() => {
   fetchOdometerNeighbors.mockResolvedValue({ previous: PREVIOUS, next: null });
+  fetchLatestExpenses.mockResolvedValue([]);
+});
+
+describe('ExpenseForm reminder', () => {
+  const REPAIR = { vehicleId: 'car-1', categoryKey: 'repair', amount: '3500' };
+  const save = (user) =>
+    user.click(screen.getByRole('button', { name: tt('expenses:new.submit') }));
+  const remindBox = () => screen.getByRole('checkbox', { name: tt('expenses:form.remind') });
+  const monthsField = () => screen.getByLabelText(tt('expenses:form.remindAfterMonths'));
+  const kmField = () => screen.getByLabelText(tt('expenses:form.remindAfterKm'));
+
+  it('saves a reminder by months and km', async () => {
+    const user = userEvent.setup();
+    const { container, onSubmit } = await renderForm({ ...REPAIR, odometerKm: '120500' });
+
+    await user.click(remindBox());
+    await user.type(monthsField(), '12');
+    await user.type(kmField(), '10 000');
+    expect(await getA11yViolations(container)).toEqual([]);
+    await save(user);
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      remindAfterMonths: 12,
+      remindAfterKm: 10_000,
+    });
+  });
+
+  it('asks for months or km, and for the odometer when km are set', async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = await renderForm(REPAIR);
+
+    await user.click(remindBox());
+    await save(user);
+    expect(
+      await screen.findByText(tt('expenses:form.errors.reminderRequired')),
+    ).toBeInTheDocument();
+
+    await user.type(kmField(), '10000');
+    await save(user);
+    expect(
+      await screen.findByText(tt('expenses:form.errors.reminderNeedsOdometer')),
+    ).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('offers no reminder on fuel', async () => {
+    await renderForm({ vehicleId: 'car-1', categoryKey: 'fuel' });
+
+    expect(
+      screen.queryByRole('checkbox', { name: tt('expenses:form.remind') }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('says when the entry clears a reminder of the same car and category', async () => {
+    const user = userEvent.setup();
+    const openReminders = [
+      { vehicleId: 'car-1', categoryKey: 'repair', expenseDate: '2026-01-10' },
+    ];
+    await renderForm(REPAIR, { openReminders });
+    const note = () =>
+      screen.queryByText(
+        tt('expenses:form.clearsReminder', {
+          category: tt('common:expenseCategories.repair'),
+          date: date('2026-01-10'),
+        }),
+      );
+
+    expect(note()).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(tt('expenses:form.category')), 'other');
+    expect(note()).not.toBeInTheDocument();
+  });
+
+  it('says when a newer entry of the same category keeps the reminder from showing', async () => {
+    const user = userEvent.setup();
+    fetchLatestExpenses.mockResolvedValue([
+      { id: 'expense-9', categoryKey: 'repair', expenseDate: '2026-12-10' },
+    ]);
+    await renderForm(REPAIR);
+    const note = () =>
+      screen.queryByText(
+        tt('expenses:form.reminderHidden', {
+          category: tt('common:expenseCategories.repair'),
+          date: date('2026-12-10'),
+        }),
+      );
+
+    expect(note()).not.toBeInTheDocument();
+    await user.click(remindBox());
+    await waitFor(() => expect(note()).toBeInTheDocument());
+    expect(fetchLatestExpenses).toHaveBeenCalledWith('car-1');
+  });
 });
 
 describe('ExpenseForm', () => {
@@ -115,6 +211,8 @@ describe('ExpenseForm', () => {
       isFullTank: true,
       description: null,
       driverMemberId: 'member-1',
+      remindAfterMonths: null,
+      remindAfterKm: null,
     });
     expect(fetchOdometerNeighbors).toHaveBeenCalledWith('car-1', '2026-12-05', undefined);
   });

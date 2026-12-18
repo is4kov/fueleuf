@@ -41,7 +41,7 @@ export function useExpense(familyId, expenseId) {
  * Query options for the odometer readings around a date, shared by {@link useOdometerNeighbors}
  * and the form's submit check (`queryClient.fetchQuery`), so both use one cache entry.
  * @param {string | undefined} familyId - the family
- * @param {string} vehicleId - the car
+ * @param {string} vehicleId - the car; the query waits until it is known
  * @param {string} date - ISO date
  * @param {string} [excludeId] - the expense being edited
  */
@@ -80,7 +80,7 @@ export function useLatestExpenses(familyId, vehicleId) {
   return useQuery({
     queryKey: QUERY_KEYS.latestExpenses(familyId, vehicleId),
     queryFn: () => fetchLatestExpenses(vehicleId),
-    enabled: Boolean(familyId),
+    enabled: Boolean(familyId && vehicleId),
   });
 }
 

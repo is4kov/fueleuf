@@ -16,11 +16,17 @@ import {
   setVehicleArchived,
   updateVehicle,
 } from '../../lib/vehicles/vehicleApi.js';
+import { fetchOpenReminders } from '../../lib/reminders/reminderApi.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
 import { shown, tt } from '../../test/i18n.js';
 import { DEFAULT_CURRENCY } from '../../constants/expenses.js';
 
+vi.mock('../../lib/reminders/reminderApi.js', () => ({
+  dismissReminder: vi.fn(),
+  fetchOpenReminders: vi.fn(async () => []),
+  fetchReminderSettings: vi.fn(async () => ({ leadDays: 7, leadKm: 500 })),
+}));
 vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
   fetchFamilyMembers: vi.fn(async () => []),
@@ -90,7 +96,8 @@ async function renderAt(path, { role = 'admin' } = {}) {
     family: FAMILY,
   });
   const result = renderWithProviders({ routes, path, session: SESSION });
-  await screen.findByRole('heading', { level: 1 });
+  // The first test pays for loading the lazy page module, which can take over a second on CI.
+  await screen.findByRole('heading', { level: 1 }, { timeout: 5000 });
   return result;
 }
 
@@ -138,6 +145,30 @@ describe('CarsPage', () => {
 });
 
 describe('CarPage', () => {
+  it("shows the car's own due reminders", async () => {
+    const reminder = {
+      expenseId: 'expense-1',
+      vehicleId: 'car-1',
+      vehicleName: 'car-a',
+      categoryKey: 'repair',
+      expenseDate: '2020-01-10',
+      odometerKm: null,
+      remindAfterMonths: 12,
+      remindAfterKm: null,
+      currentOdometerKm: null,
+    };
+    fetchOpenReminders.mockResolvedValue([
+      reminder,
+      { ...reminder, expenseId: 'expense-2', vehicleId: 'car-9' },
+    ]);
+    await renderAt('/cars/car-1');
+
+    const name = tt('common:expenseCategories.repair');
+    expect(
+      await screen.findAllByRole('button', { name: tt('reminders:dismiss.label', { name }) }),
+    ).toHaveLength(1);
+  });
+
   it('shows the details and fuels, with Edit for the admin', async () => {
     const { container } = await renderAt('/cars/car-1');
 

@@ -10,6 +10,11 @@ import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
 import { tt } from '../../test/i18n.js';
 
+vi.mock('../../lib/reminders/reminderApi.js', () => ({
+  dismissReminder: vi.fn(),
+  fetchOpenReminders: vi.fn(async () => []),
+  fetchReminderSettings: vi.fn(async () => ({ leadDays: 7, leadKm: 500 })),
+}));
 vi.mock('../../lib/family/familyApi.js', () => ({
   fetchMembership: vi.fn(),
   createFamily: vi.fn(),
@@ -122,7 +127,8 @@ describe('OnboardingPage', () => {
     fetchMembership.mockResolvedValue(MEMBERSHIP);
     const { router } = renderWithProviders({ routes, path: '/onboarding', session: SESSION });
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    // Home is a lazy page module: loading it can take over a second on CI.
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'), { timeout: 5000 });
   });
 
   it('has no accessibility violations', async () => {

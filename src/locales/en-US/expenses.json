@@ -75,7 +75,11 @@
       "amountWithBonusesInvalid": "Enter an amount from 0 to {{max}}, for example 1250.50.",
       "bonusRequired": "Enter how much the bonuses paid, or untick the box.",
       "bonusInvalid": "Enter bonuses above 0 and up to {{max}}, for example 320.",
-      "amountZeroNotFree": "Enter an amount above 0. If it was free, tick “Free”."
+      "amountZeroNotFree": "Enter an amount above 0. If it was free, tick “Free”.",
+      "reminderRequired": "Enter months, km or both, or untick “Remind me”.",
+      "reminderMonthsInvalid": "Enter whole months, from 1 to {{max}}.",
+      "reminderKmInvalid": "Enter whole kilometers, from 1 to {{maxKm}}.",
+      "reminderNeedsOdometer": "Enter the odometer above: the km are counted from it."
     },
     "fuelPickCarFirst": "Choose a car first.",
     "odometerStart": "The car's starting odometer: {{km}}.",
@@ -85,7 +89,14 @@
     "quantityApprox": "Approximately (quantity)",
     "paidPerUnitApprox": "You paid ≈ {{price}} per {{unit}}.",
     "free": "Free",
-    "freeHint": "For example, a warranty service."
+    "freeHint": "For example, a warranty service.",
+    "remind": "Remind me",
+    "remindHint": "The whole family sees the reminder in the app. The next entry of the same car and category clears it.",
+    "remindAfterMonths": "After, months",
+    "remindAfterKm": "After, km",
+    "remindAfterKmHint": "Fill in months, km or both. Km are counted from this entry's odometer.",
+    "reminderHidden": "A newer {{category}} entry from {{date}} already exists, so this reminder won’t show.",
+    "clearsReminder": "Saving this clears the reminder set on {{date}} ({{category}})."
   },
   "jump": {
     "question": "That's {{distance}} since the previous entry on {{date}}. Is that right?",
