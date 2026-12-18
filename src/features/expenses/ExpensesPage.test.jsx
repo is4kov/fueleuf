@@ -91,11 +91,7 @@ const expense = (id, overrides = {}) => ({
 async function renderAt(path = '/expenses') {
   const result = renderWithProviders({ routes, path, session: SESSION });
   // The first test pays for loading the lazy page module, which can take over a second on CI.
-  await screen.findByRole(
-    'heading',
-    { level: 1, name: tt('expenses:history.title') },
-    { timeout: 5000 },
-  );
+  await screen.findByRole('heading', { level: 1, name: tt('expenses:history.title') });
   return result;
 }
 
