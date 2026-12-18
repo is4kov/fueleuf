@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -62,15 +61,7 @@ export default defineConfig({
   ],
   test: {
     environment: 'jsdom',
-    // The plugin's virtual module cannot be loaded by Vitest on Windows (see the stand-in).
-    alias: {
-      'virtual:pwa-register/react': fileURLToPath(
-        new URL('./src/test/pwaRegister.js', import.meta.url),
-      ),
-    },
     setupFiles: ['./src/test/setup.js'],
-    // Leaves room for the longer wait for page chunks set there.
-    testTimeout: 30_000,
     // Integration tests need local Supabase: they run with `npm run test:integration`.
     exclude: [...configDefaults.exclude, 'tests/integration/**'],
     css: { modules: { classNameStrategy: 'non-scoped' } },
