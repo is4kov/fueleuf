@@ -8,6 +8,8 @@ import {
   FUEL_QUANTITY_FRACTION_DIGITS,
   FUEL_QUANTITY_MAX,
   ODOMETER_MAX_KM,
+  REMINDER_KM_MAX,
+  REMINDER_MONTHS_MAX,
 } from '../../constants/limits.js';
 import { todayIsoDate } from '../../lib/date/isoDate.js';
 import {
@@ -35,6 +37,9 @@ import {
  * @property {boolean} quantityIsApprox - the quantity is a rough number
  * @property {string} pricePerUnit - pump price, e.g. "52,99"
  * @property {boolean} isFullTank
+ * @property {boolean} remind - remind about the same work later (not on fuel)
+ * @property {string} remindAfterMonths - e.g. "12"
+ * @property {string} remindAfterKm - e.g. "10 000"
  */
 
 /** An empty form. */
@@ -55,12 +60,15 @@ export const EMPTY_EXPENSE_VALUES = Object.freeze({
   quantityIsApprox: false,
   pricePerUnit: '',
   isFullTank: false,
+  remind: false,
+  remindAfterMonths: '',
+  remindAfterKm: '',
 });
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Reads a typed whole number of km ("120 500"); null when blank, NaN when not such a number. */
-function parseKm(text) {
+/** Reads a typed whole number ("120 500"); null when blank, NaN when not such a number. */
+function parseWhole(text) {
   const value = text.replace(/\s/g, '');
   if (value === '') return null;
   return /^\d+$/.test(value) ? Number(value) : NaN;
@@ -94,6 +102,27 @@ function findPaymentErrors(form, isFuel) {
     else if (!isPositiveUpTo(bonusMinor, EXPENSE_AMOUNT_MAX_MINOR))
       errors.push(['bonus', 'form.errors.bonusInvalid']);
   }
+  return errors;
+}
+
+/**
+ * Finds what is wrong with the reminder: at least one of months and km, and km need the odometer
+ * they are counted from.
+ * @param {ExpenseFormValues} form - the typed values of an entry with a reminder
+ * @returns {Array<[keyof ExpenseFormValues, string]>} field and message key
+ */
+function findReminderErrors(form) {
+  const errors = [];
+  const months = parseWhole(form.remindAfterMonths);
+  const km = parseWhole(form.remindAfterKm);
+  if (months === null && km === null)
+    errors.push(['remindAfterMonths', 'form.errors.reminderRequired']);
+  if (months !== null && !isPositiveUpTo(months, REMINDER_MONTHS_MAX))
+    errors.push(['remindAfterMonths', 'form.errors.reminderMonthsInvalid']);
+  if (km !== null && !isPositiveUpTo(km, REMINDER_KM_MAX))
+    errors.push(['remindAfterKm', 'form.errors.reminderKmInvalid']);
+  else if (km !== null && parseWhole(form.odometerKm) === null)
+    errors.push(['remindAfterKm', 'form.errors.reminderNeedsOdometer']);
   return errors;
 }
 
@@ -133,7 +162,7 @@ export function findExpenseErrors(form, today = todayIsoDate()) {
       errors.push(['pricePerUnit', 'form.errors.priceInvalid']);
   }
 
-  const odometerKm = parseKm(form.odometerKm);
+  const odometerKm = parseWhole(form.odometerKm);
   if (odometerKm === null) {
     if (isFuel) errors.push(['odometerKm', 'form.errors.odometerRequired']);
   } else if (!(odometerKm >= 0 && odometerKm <= ODOMETER_MAX_KM)) {
@@ -143,6 +172,7 @@ export function findExpenseErrors(form, today = todayIsoDate()) {
   if (!form.driverMemberId) errors.push(['driverMemberId', 'form.errors.driverRequired']);
   if (form.description.trim().length > EXPENSE_DESCRIPTION_MAX_LENGTH)
     errors.push(['description', 'form.errors.descriptionTooLong']);
+  if (form.remind && !isFuel) errors.push(...findReminderErrors(form));
 
   return errors;
 }
@@ -156,7 +186,8 @@ export function findExpenseErrors(form, today = todayIsoDate()) {
 export function toExpenseValues(form) {
   const isFuel = form.categoryKey === EXPENSE_CATEGORY_KEYS.FUEL;
   const description = form.description.trim();
-  const odometerKm = parseKm(form.odometerKm);
+  const odometerKm = parseWhole(form.odometerKm);
+  const hasReminder = form.remind && !isFuel;
   return {
     vehicleId: form.vehicleId,
     categoryKey: form.categoryKey,
@@ -178,6 +209,8 @@ export function toExpenseValues(form) {
     isFullTank: isFuel ? form.isFullTank : null,
     description: description === '' ? null : description,
     driverMemberId: form.driverMemberId,
+    remindAfterMonths: hasReminder ? parseWhole(form.remindAfterMonths) : null,
+    remindAfterKm: hasReminder ? parseWhole(form.remindAfterKm) : null,
   };
 }
 
@@ -203,6 +236,9 @@ export const expenseSchema = z
     quantityIsApprox: z.boolean(),
     pricePerUnit: z.string(),
     isFullTank: z.boolean(),
+    remind: z.boolean(),
+    remindAfterMonths: z.string(),
+    remindAfterKm: z.string(),
   })
   .superRefine((form, ctx) => {
     for (const [path, message] of findExpenseErrors(form)) {
@@ -248,5 +284,10 @@ export function toExpenseFormValues(values, language) {
   if (has('isFullTank')) form.isFullTank = values.isFullTank;
   if (has('odometerIsApprox')) form.odometerIsApprox = values.odometerIsApprox;
   if (has('quantityIsApprox')) form.quantityIsApprox = values.quantityIsApprox;
+  for (const key of ['remindAfterMonths', 'remindAfterKm']) {
+    if (!has(key)) continue;
+    form.remind = true;
+    form[key] = String(values[key]);
+  }
   return form;
 }

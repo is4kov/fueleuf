@@ -24,6 +24,8 @@ import {
   FUEL_QUANTITY_FRACTION_DIGITS,
   FUEL_QUANTITY_MAX,
   ODOMETER_MAX_KM,
+  REMINDER_KM_MAX,
+  REMINDER_MONTHS_MAX,
 } from '../../constants/limits.js';
 import { todayIsoDate } from '../../lib/date/isoDate.js';
 import { odometerNeighborsQuery, useOdometerNeighbors } from '../../lib/expenses/useExpenses.js';
@@ -31,6 +33,7 @@ import { formatDate } from '../../lib/format/formatDate.js';
 import { formatKm } from '../../lib/format/formatKm.js';
 import { currencySymbol, formatMoney } from '../../lib/format/formatMoney.js';
 import { parseDecimal, parseMoney } from '../../lib/number/decimal.js';
+import { reminderClearedBy } from '../../lib/reminders/dueReminders.js';
 import styles from './ExpenseForm.module.css';
 import { expenseSchema, toExpenseFormValues } from './expenseSchema.js';
 import {
@@ -71,6 +74,8 @@ const BLOCKING_ODOMETER_KEYS = Object.freeze({
  * @param {import('../../lib/receipts/parseReceiptText.js').ReceiptValues | null} [props.photoValues]
  *   - values read from photos: each fills its field once, unless the user already typed there, and
  *   the field is marked "from photo" until it is changed. Saving is the confirmation.
+ * @param {import('../../lib/reminders/reminderApi.js').OpenReminder[]} [props.openReminders] -
+ *   reminders that still count: the form says when the new entry would clear one
  * @param {string} [props.error] - why saving failed (translated)
  * @param {(values: import('../../lib/expenses/expenseApi.js').ExpenseValues) => void} props.onSubmit
  *   - called with the checked values
@@ -87,6 +92,7 @@ export default function ExpenseForm({
   isBlocked = false,
   children,
   photoValues = null,
+  openReminders = [],
   submitLabel,
   pendingLabel,
   isPending,
@@ -119,6 +125,7 @@ export default function ExpenseForm({
     odometerKm,
     odometerIsApprox,
     pricePerUnit,
+    remind,
   ] = useWatch({
     control,
     name: [
@@ -135,6 +142,7 @@ export default function ExpenseForm({
       'odometerKm',
       'odometerIsApprox',
       'pricePerUnit',
+      'remind',
     ],
   });
   /**
@@ -147,6 +155,7 @@ export default function ExpenseForm({
 
   const isFuel = categoryKey === EXPENSE_CATEGORY_KEYS.FUEL;
   const withBonuses = isFuel && paidWithBonuses && !isFree;
+  const clearedReminder = reminderClearedBy(openReminders, { vehicleId, categoryKey, expenseDate });
   const vehicle = vehicles.find((car) => car.id === vehicleId);
   const carFuels = vehicle?.fuelTypes ?? [];
   const startKm = vehicle?.initialOdometerKm ?? 0;
@@ -281,6 +290,8 @@ export default function ExpenseForm({
     pricePerUnit: { max: formatMoney(FUEL_PRICE_PER_UNIT_MAX_MINOR, DEFAULT_CURRENCY, language) },
     odometerKm: { maxKm: formatKm(ODOMETER_MAX_KM, language) },
     description: { max: EXPENSE_DESCRIPTION_MAX_LENGTH },
+    remindAfterMonths: { max: REMINDER_MONTHS_MAX },
+    remindAfterKm: { maxKm: formatKm(REMINDER_KM_MAX, language) },
   };
 
   /** Translated message of a field's error. */
@@ -511,6 +522,41 @@ export default function ExpenseForm({
         error={fieldError('description')}
         {...register('description')}
       />
+      {/* Always present, so screen readers announce the note when the car or category changes. */}
+      <p className={styles.note} role="status">
+        {clearedReminder &&
+          t('form.clearsReminder', {
+            category: t(`common:expenseCategories.${categoryKey}`),
+            date: formatDate(clearedReminder.expenseDate, language),
+          })}
+      </p>
+      {/* The next fill-up would clear a fuel reminder at once, so fuel has none. */}
+      {!isFuel && (
+        <CheckboxField
+          label={t('form.remind')}
+          hint={t('form.remindHint')}
+          {...register('remind')}
+        />
+      )}
+      {!isFuel && remind && (
+        <>
+          <TextField
+            label={t('form.remindAfterMonths')}
+            inputMode="numeric"
+            autoComplete="off"
+            error={fieldError('remindAfterMonths')}
+            {...register('remindAfterMonths')}
+          />
+          <TextField
+            label={t('form.remindAfterKm')}
+            hint={t('form.remindAfterKmHint')}
+            inputMode="numeric"
+            autoComplete="off"
+            error={fieldError('remindAfterKm')}
+            {...register('remindAfterKm')}
+          />
+        </>
+      )}
       {children}
 
       {isQuestionCurrent && (

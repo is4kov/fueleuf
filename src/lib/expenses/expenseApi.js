@@ -19,6 +19,8 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @property {boolean | null} isFullTank - filled until the pump clicked off; fuel only
  * @property {string | null} description - what was done
  * @property {string} driverMemberId - member responsible for the expense
+ * @property {number | null} remindAfterMonths - remind this many months later; never on fuel
+ * @property {number | null} remindAfterKm - remind this many km later; never on fuel
  */
 
 /**
@@ -60,6 +62,7 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
 const EXPENSE_COLUMNS =
   'id, vehicle_id, category_key, expense_date, amount_minor, bonus_minor, is_free, currency, odometer_km, odometer_is_approx, ' +
   'fuel_type, quantity, quantity_is_approx, price_per_unit_minor, is_full_tank, description, driver_member_id, ' +
+  'remind_after_months, remind_after_km, ' +
   'created_at, created_by, updated_at, updated_by, ' +
   'driver:family_members!expenses_driver_fkey (display_name, is_active), ' +
   'photos:expense_photos (count)';
@@ -82,6 +85,8 @@ function toRow(values) {
     is_full_tank: values.isFullTank,
     description: values.description,
     driver_member_id: values.driverMemberId,
+    remind_after_months: values.remindAfterMonths,
+    remind_after_km: values.remindAfterKm,
   };
 }
 
@@ -108,6 +113,8 @@ function toExpense(row) {
     driverMemberId: row.driver_member_id,
     driverName: row.driver.display_name,
     isDriverActive: row.driver.is_active,
+    remindAfterMonths: row.remind_after_months,
+    remindAfterKm: row.remind_after_km,
     createdAt: row.created_at,
     createdBy: row.created_by,
     updatedAt: row.updated_at,

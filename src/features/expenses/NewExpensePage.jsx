@@ -13,6 +13,7 @@ import { STORAGE_KEYS } from '../../constants/storage.js';
 import { createExpense } from '../../lib/expenses/expenseApi.js';
 import { discardExpensePhotos } from '../../lib/photos/expensePhotoApi.js';
 import { expenseErrorKey } from '../../lib/expenses/expenseErrorKey.js';
+import { useOpenReminders } from '../../lib/reminders/useReminders.js';
 import { usePageTitle } from '../../lib/routing/usePageTitle.js';
 import ExpenseForm from './ExpenseForm.jsx';
 import styles from './ExpensePages.module.css';
@@ -42,6 +43,8 @@ export default function NewExpensePage() {
   const data = useExpenseFormData();
   const familyId = data.membership?.family.id;
   const returnTo = state?.returnTo ?? ROUTES.HOME;
+  // Only for the note that an entry clears a reminder: the form works without it.
+  const reminders = useOpenReminders(familyId);
 
   const photos = usePendingPhotos();
   const reading = usePhotoReading(photos.photos);
@@ -129,6 +132,7 @@ export default function NewExpensePage() {
           isPending={create.isPending}
           isBlocked={photos.isPreparing}
           photoValues={reading.values}
+          openReminders={reminders.data}
           error={create.error && t(expenseErrorKey(create.error))}
           onSubmit={(values) => create.mutate(values)}
         >

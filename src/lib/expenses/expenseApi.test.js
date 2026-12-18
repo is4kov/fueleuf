@@ -62,6 +62,8 @@ const values = {
   isFullTank: true,
   description: null,
   driverMemberId: 'member-1',
+  remindAfterMonths: 12,
+  remindAfterKm: 10_000,
 };
 
 const row = {
@@ -80,6 +82,8 @@ const row = {
   is_full_tank: true,
   description: null,
   driver_member_id: 'member-1',
+  remind_after_months: 12,
+  remind_after_km: 10_000,
 };
 
 describe('fetchExpenseCategories', () => {

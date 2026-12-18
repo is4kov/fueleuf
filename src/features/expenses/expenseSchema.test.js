@@ -173,6 +173,8 @@ describe('toExpenseValues', () => {
       isFullTank: true,
       description: null,
       driverMemberId: 'member-1',
+      remindAfterMonths: null,
+      remindAfterKm: null,
     });
   });
 
@@ -295,6 +297,58 @@ describe('toExpenseFormValues', () => {
     expect(toExpenseFormValues({ amountMinor: 125_000, quantity: 25 }, 'uk-UA')).toEqual({
       amount: '1250',
       quantity: '25',
+    });
+  });
+});
+
+describe('reminder', () => {
+  const withReminder = { ...repair, remind: true, odometerKm: '120 500' };
+
+  it('accepts months, km or both', () => {
+    expect(errorsOf({ ...withReminder, remindAfterMonths: '12' })).toEqual({});
+    expect(errorsOf({ ...withReminder, remindAfterKm: '10 000' })).toEqual({});
+    expect(
+      errorsOf({ ...withReminder, remindAfterMonths: '120', remindAfterKm: '500000' }),
+    ).toEqual({});
+  });
+
+  it('needs at least one of them', () => {
+    expect(errorsOf(withReminder)).toEqual({ remindAfterMonths: 'form.errors.reminderRequired' });
+  });
+
+  it.each(['0', '121', '1,5', 'junk'])('refuses months %s', (remindAfterMonths) => {
+    expect(errorsOf({ ...withReminder, remindAfterMonths })).toEqual({
+      remindAfterMonths: 'form.errors.reminderMonthsInvalid',
+    });
+  });
+
+  it.each(['0', '500001', 'junk'])('refuses km %s', (remindAfterKm) => {
+    expect(errorsOf({ ...withReminder, remindAfterKm })).toEqual({
+      remindAfterKm: 'form.errors.reminderKmInvalid',
+    });
+  });
+
+  it('km need the odometer they are counted from', () => {
+    expect(errorsOf({ ...withReminder, odometerKm: '', remindAfterKm: '5000' })).toEqual({
+      remindAfterKm: 'form.errors.reminderNeedsOdometer',
+    });
+  });
+
+  it('is neither checked nor saved when unticked or on fuel', () => {
+    const none = { remindAfterMonths: null, remindAfterKm: null };
+    const unticked = { ...repair, remindAfterMonths: 'junk' };
+    const onFuel = { ...fuel, remind: true, remindAfterMonths: '12' };
+
+    expect(errorsOf(unticked)).toEqual({});
+    expect(toExpenseValues(unticked)).toMatchObject(none);
+    expect(errorsOf(onFuel)).toEqual({});
+    expect(toExpenseValues(onFuel)).toMatchObject(none);
+  });
+
+  it('comes back into the form ticked', () => {
+    expect(toExpenseFormValues({ remindAfterMonths: 12, remindAfterKm: null }, 'uk-UA')).toEqual({
+      remind: true,
+      remindAfterMonths: '12',
     });
   });
 });

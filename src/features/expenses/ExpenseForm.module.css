@@ -12,6 +12,14 @@
   color: var(--color-text-muted);
 }
 
+.note {
+  color: var(--color-text-muted);
+}
+
+.note:empty {
+  display: none;
+}
+
 .confirm {
   display: grid;
   gap: var(--space-3);
