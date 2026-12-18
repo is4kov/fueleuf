@@ -143,23 +143,33 @@ describe('SettingsPage', () => {
       expect(await getA11yViolations(container)).toEqual([]);
     });
 
-    it('locks both lists while a choice is being saved, so saves never cross', async () => {
+    it('keeps the focus on a list after a choice and saves quick changes in order', async () => {
       asAdmin();
-      let finish;
-      updateReminderSettings.mockReturnValue(
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
+      const pending = [];
+      updateReminderSettings.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            pending.push(resolve);
+          }),
       );
       const user = userEvent.setup();
       await renderSettings();
 
       await user.selectOptions(await daysList(), '30');
-      expect(await daysList()).toBeDisabled();
-      expect(await kmList()).toBeDisabled();
+      expect(await daysList()).toHaveFocus();
+      expect(await daysList()).toBeEnabled();
+      await user.selectOptions(await kmList(), '50');
 
-      finish();
-      await waitFor(async () => expect(await kmList()).toBeEnabled());
+      // The second save waits for the first one.
+      expect(updateReminderSettings).toHaveBeenCalledTimes(1);
+      pending[0]();
+      await waitFor(() => expect(updateReminderSettings).toHaveBeenCalledTimes(2));
+      expect(updateReminderSettings).toHaveBeenLastCalledWith('family-1', {
+        leadDays: 30,
+        leadKm: 50,
+      });
+      pending[1]();
+      expect(await screen.findByText(tt('reminders:settings.saved'))).toBeInTheDocument();
     });
 
     it('goes back to the saved choice when saving fails', async () => {

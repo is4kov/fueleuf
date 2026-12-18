@@ -61,15 +61,11 @@ export function dueReminders(reminders, { leadDays, leadKm }, today, language) {
 }
 
 /**
- * The reminder a new entry would clear: the one of the same car and category, unless the entry is
- * dated before it.
- * @param {import('./reminderApi.js').OpenReminder[]} reminders - reminders that still count
- * @param {{ vehicleId: string, categoryKey: string, expenseDate: string }} entry - the new entry
- * @returns {import('./reminderApi.js').OpenReminder | undefined}
- */
-/**
  * The newer entry of the same car and category that keeps a reminder set on this entry from ever
- * showing: only the newest entry of a car and category counts.
+ * showing: only the newest entry of a car and category counts. Compares dates only, so two rare
+ * cases get no warning: another entry of the same day added later (`open_reminders()` breaks ties
+ * by when an entry was added), and the newest entry edited to a date before the second-newest one
+ * (`latest` then holds only the entry itself).
  * @param {import('../expenses/expenseApi.js').LatestExpense[]} latest - newest entry of each category
  * @param {{ categoryKey: string, expenseDate: string, expenseId?: string }} entry - the entry
  * @returns {import('../expenses/expenseApi.js').LatestExpense | undefined}
@@ -83,6 +79,13 @@ export function newerEntryThan(latest, { categoryKey, expenseDate, expenseId }) 
   );
 }
 
+/**
+ * The reminder a new entry would clear: the one of the same car and category, unless the entry is
+ * dated before it.
+ * @param {import('./reminderApi.js').OpenReminder[]} reminders - reminders that still count
+ * @param {{ vehicleId: string, categoryKey: string, expenseDate: string }} entry - the new entry
+ * @returns {import('./reminderApi.js').OpenReminder | undefined}
+ */
 export function reminderClearedBy(reminders, { vehicleId, categoryKey, expenseDate }) {
   return reminders.find(
     (reminder) =>
