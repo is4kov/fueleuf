@@ -11,11 +11,13 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ### Changed
 
+- Tests run on Windows too: the PWA plugin's virtual module has a stand-in, and page tests wait longer for their first load (#34).
 - No UI text outside the locale files, tests included: tests find and check text through translation keys (`tt()`) and the app formatters, fixtures use neutral values, and the install description of the app comes from the locale files. `npm run lint` (so CI) fails on Cyrillic outside `src/locales` and on literal wording in tests (#50).
 - Money is named in minor units of any currency (`amount_minor`, `bonus_minor`, `price_per_unit_minor`; `*Minor` in code), and the currency sign in field labels comes from the currency code. English amounts now show the currency symbol instead of its code (#45).
 
 ### Added
 
+- Service reminders: any expense except fuel can carry "Remind me" after a number of months, km or both. Due reminders show on the home screen and the car page, and are marked "Overdue" once past; the next entry of the same car and category clears them (the new expense form says so), and any member can dismiss one for the family. The admin picks in Settings how early they show: 2 days, 7 days, 2 weeks or 1 month before the date, and 50, 100, 250 or 500 km before the mileage (#34).
 - Car drivers: the admin ticks which family members drive each car on the new and edit car pages (everyone by default, at least one). Every current member drives every current active car; a member who joins drives every active car; a removed member stops being a driver, and their expenses stay as they are (#65).
 - Password screen first: a signed-out visitor sees only the access password; the email and code steps come after the right one. Family invite links skip it. After 10 wrong tries from one address within 15 minutes, that address has to wait (#63).
 - Private app: a new account needs the access password from the owner. When an email has no account yet, the sign-in page asks for it once; people coming from a family invite link and existing members are never asked. The password is checked on the server and never kept in the app's code; the owner sets or changes it in the Supabase SQL editor. This replaces the planned CAPTCHA (#29).
