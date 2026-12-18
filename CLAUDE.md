@@ -10,7 +10,7 @@ Never write a person's name anywhere: code, comments, docs, commits, branches, P
 
 ## PR review process
 
-Every PR is reviewed by a separate, fresh Claude session that marks each finding high, medium or low. The author fixes or explains each one in a reply on GitHub, resolves what it fixed and escalates human decisions to the owner. Anything above low gets a fresh re-review after the fixes. A PR is ready to merge only when nothing above low is open and the re-review has confirmed the fixes; every PR template box is ticked first. Details in [git-workflow.md](.claude/rules/git-workflow.md).
+Every PR is reviewed by a separate, fresh Claude session that marks each finding high, medium or low. The author fixes or explains each one in a reply on GitHub, resolves what it fixed and escalates human decisions to the owner. Anything above low gets a fresh re-review after the fixes. A PR is ready to merge only when the review is positive, every finding above low is fixed and confirmed by the re-review, and CI/CD is green; template checkboxes are not a readiness marker. Details in [git-workflow.md](.claude/rules/git-workflow.md).
 
 ## Project in one paragraph
 
