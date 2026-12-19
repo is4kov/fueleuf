@@ -6,8 +6,10 @@
   background: var(--color-bg);
 }
 
-/* The library's buttons meet the app's touch target size. */
-.map :global(.leaflet-control-zoom a) {
+/* The library's buttons meet the app's touch target size. The second selector beats the library's
+   own `.leaflet-touch .leaflet-bar a`, which it loads later with the same weight. */
+.map :global(.leaflet-control-zoom a),
+.map:global(.leaflet-touch) :global(.leaflet-control-zoom a) {
   width: var(--touch-target);
   height: var(--touch-target);
   line-height: var(--touch-target);

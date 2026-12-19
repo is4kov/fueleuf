@@ -9,6 +9,16 @@ export const LOCATION_TIMEOUT_MS = 15_000;
 /** Oldest location the phone may answer with from its cache, in ms. */
 export const LOCATION_MAX_AGE_MS = 60_000;
 
+/**
+ * Quicker, rougher location for where the map picker starts: it is only a starting view, so the
+ * user does not wait for a precise fix.
+ */
+export const LOCATION_START_OPTIONS = Object.freeze({
+  enableHighAccuracy: false,
+  timeout: 5_000,
+  maximumAge: 300_000,
+});
+
 /** Why the phone's location is missing: blocked by the user, or not found (no signal, no support). */
 export const LOCATION_ERRORS = Object.freeze({ DENIED: 'denied', UNAVAILABLE: 'unavailable' });
 

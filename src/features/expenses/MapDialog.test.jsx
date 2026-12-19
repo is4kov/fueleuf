@@ -2,7 +2,11 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MAP_COUNTRY_VIEW, MAP_PLACE_ZOOM } from '../../constants/location.js';
+import {
+  LOCATION_START_OPTIONS,
+  MAP_COUNTRY_VIEW,
+  MAP_PLACE_ZOOM,
+} from '../../constants/location.js';
 import { getCurrentPoint, isLocationAllowed } from '../../lib/location/geolocation.js';
 import { getA11yViolations } from '../../test/axe.js';
 import { tt } from '../../test/i18n.js';
@@ -70,9 +74,12 @@ describe('MapDialog picking', () => {
 
     await map();
     expect(mapProps).toMatchObject({ center: POINT, zoom: MAP_PLACE_ZOOM });
+    // A quick, rough fix: it is only where the map starts.
+    expect(getCurrentPoint).toHaveBeenCalledWith(LOCATION_START_OPTIONS);
+    expect(button('done')).toBeEnabled();
   });
 
-  it('starts on the whole country without a place, asking nothing', async () => {
+  it('starts on the whole country without a place, asking nothing, and waits for a move', async () => {
     const user = userEvent.setup();
     const onDone = vi.fn();
     render(<MapDialog mode="pick" point={null} onDone={onDone} onClose={vi.fn()} />);
@@ -80,9 +87,12 @@ describe('MapDialog picking', () => {
     await map();
     expect(mapProps).toMatchObject({ center: COUNTRY, zoom: COUNTRY_ZOOM });
     expect(getCurrentPoint).not.toHaveBeenCalled();
+    // The middle of the country is not a place the user chose.
+    expect(button('done')).toBeDisabled();
 
+    act(() => mapProps.onMove(MOVED));
     await user.click(button('done'));
-    expect(onDone).toHaveBeenCalledWith(COUNTRY);
+    expect(onDone).toHaveBeenCalledWith(MOVED);
   });
 
   it('closes on Cancel without a pick', async () => {

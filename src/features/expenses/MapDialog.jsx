@@ -3,7 +3,11 @@ import { useTranslation } from 'react-i18next';
 
 import Button from '../../components/button/Button.jsx';
 import { NAMESPACES } from '../../constants/i18n.js';
-import { MAP_COUNTRY_VIEW, MAP_PLACE_ZOOM } from '../../constants/location.js';
+import {
+  LOCATION_START_OPTIONS,
+  MAP_COUNTRY_VIEW,
+  MAP_PLACE_ZOOM,
+} from '../../constants/location.js';
 import { getCurrentPoint, isLocationAllowed } from '../../lib/location/geolocation.js';
 import styles from './MapDialog.module.css';
 
@@ -12,21 +16,24 @@ const MapView = lazy(() => import('../../components/map/MapView.jsx'));
 
 /**
  * Where the picker starts: the saved place, else the phone's location when the user already
- * allowed it (no prompt), else the whole country.
+ * allowed it (no prompt; a quick, rough fix), else the whole country. Only the first two are a
+ * place: the country's middle is not one, so "Done" waits until the map is moved.
  * @param {import('../../lib/location/geolocation.js').GeoPoint | null} point - the saved place
- * @returns {Promise<{ center: import('../../lib/location/geolocation.js').GeoPoint, zoom: number }>}
+ * @returns {Promise<{ center: import('../../lib/location/geolocation.js').GeoPoint, zoom: number,
+ *   isPlace: boolean }>}
  */
 async function startView(point) {
-  if (point) return { center: point, zoom: MAP_PLACE_ZOOM };
+  if (point) return { center: point, zoom: MAP_PLACE_ZOOM, isPlace: true };
   if (await isLocationAllowed()) {
     try {
-      return { center: await getCurrentPoint(), zoom: MAP_PLACE_ZOOM };
+      const center = await getCurrentPoint(LOCATION_START_OPTIONS);
+      return { center, zoom: MAP_PLACE_ZOOM, isPlace: true };
     } catch {
       // Not found now: start from the country.
     }
   }
   const { zoom, ...center } = MAP_COUNTRY_VIEW;
-  return { center, zoom };
+  return { center, zoom, isPlace: false };
 }
 
 /**
@@ -66,7 +73,7 @@ export default function MapDialog({ mode, point, onDone, onClose, children }) {
     startView(point).then((start) => {
       if (!isOpen) return;
       setView(start);
-      setPicked(start.center);
+      setPicked(start.isPlace ? start.center : null);
     });
     return () => {
       isOpen = false;
@@ -124,7 +131,7 @@ export default function MapDialog({ mode, point, onDone, onClose, children }) {
       <div className={styles.actions}>
         {isPicking ? (
           <>
-            <Button disabled={!view || hasFailed} onClick={() => onDone(picked)}>
+            <Button disabled={!picked || hasFailed} onClick={() => onDone(picked)}>
               {t('location.map.done')}
             </Button>
             <Button variant="secondary" onClick={onClose}>

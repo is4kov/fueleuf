@@ -48,10 +48,11 @@ export function toPoint(latitude, longitude) {
 
 /**
  * Asks the phone where it is. The browser asks the user's permission the first time.
+ * @param {PositionOptions} [options] - overrides of the precise default (high accuracy, 15 s)
  * @param {Geolocation | undefined} [geolocation=navigator.geolocation] - for tests
  * @returns {Promise<GeoPoint>} the rounded point; rejects with a {@link LocationError}
  */
-export function getCurrentPoint(geolocation = globalThis.navigator?.geolocation) {
+export function getCurrentPoint(options = {}, geolocation = globalThis.navigator?.geolocation) {
   return new Promise((resolve, reject) => {
     if (!geolocation) {
       reject(new LocationError(LOCATION_ERRORS.UNAVAILABLE));
@@ -67,7 +68,12 @@ export function getCurrentPoint(geolocation = globalThis.navigator?.geolocation)
               : LOCATION_ERRORS.UNAVAILABLE,
           ),
         ),
-      { enableHighAccuracy: true, timeout: LOCATION_TIMEOUT_MS, maximumAge: LOCATION_MAX_AGE_MS },
+      {
+        enableHighAccuracy: true,
+        timeout: LOCATION_TIMEOUT_MS,
+        maximumAge: LOCATION_MAX_AGE_MS,
+        ...options,
+      },
     );
   });
 }

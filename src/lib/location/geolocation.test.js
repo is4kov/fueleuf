@@ -38,7 +38,7 @@ describe('getCurrentPoint', () => {
   it('answers with the rounded point', async () => {
     const geolocation = fakeGeolocation({ coords: { latitude: 1.1234567, longitude: 2.5 } });
 
-    await expect(getCurrentPoint(geolocation)).resolves.toEqual({
+    await expect(getCurrentPoint({}, geolocation)).resolves.toEqual({
       latitude: 1.12346,
       longitude: 2.5,
     });
@@ -47,9 +47,20 @@ describe('getCurrentPoint', () => {
     });
   });
 
+  it('takes rougher options for a quick answer', async () => {
+    const geolocation = fakeGeolocation({ coords: { latitude: 1, longitude: 2 } });
+
+    await getCurrentPoint({ enableHighAccuracy: false, timeout: 5 }, geolocation);
+
+    expect(geolocation.getCurrentPosition.mock.calls[0][2]).toMatchObject({
+      enableHighAccuracy: false,
+      timeout: 5,
+    });
+  });
+
   it('tells a refusal from a location that was not found', async () => {
-    const denied = getCurrentPoint(fakeGeolocation({ code: 1 }));
-    const notFound = getCurrentPoint(fakeGeolocation({ code: 3 }));
+    const denied = getCurrentPoint({}, fakeGeolocation({ code: 1 }));
+    const notFound = getCurrentPoint({}, fakeGeolocation({ code: 3 }));
 
     await expect(denied).rejects.toBeInstanceOf(LocationError);
     await expect(denied).rejects.toMatchObject({ reason: LOCATION_ERRORS.DENIED });
@@ -57,7 +68,7 @@ describe('getCurrentPoint', () => {
   });
 
   it('reports a phone without location as not found', async () => {
-    await expect(getCurrentPoint(null)).rejects.toMatchObject({
+    await expect(getCurrentPoint({}, null)).rejects.toMatchObject({
       reason: LOCATION_ERRORS.UNAVAILABLE,
     });
   });
