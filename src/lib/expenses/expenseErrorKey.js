@@ -4,6 +4,8 @@ const HINT_KEYS = Object.freeze({
   vehicle_archived: 'expenses:errors.carArchived',
   // Trigger expenses_date_not_future: the date is after today in Kyiv (e.g. the phone's clock is off).
   expense_date_in_future: 'expenses:errors.dateInFuture',
+  // Trigger expenses_change_allowed: not the admin, and not the author within 24 hours (#39).
+  expense_change_closed: 'expenses:errors.changeClosed',
 });
 
 /** Postgres error codes raised when saving an expense, mapped to locale keys (with namespace). */

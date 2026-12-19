@@ -143,6 +143,9 @@ const REPAIR = {
   driverMemberId: 'member-2',
   driverName: 'member-b',
   isDriverActive: true,
+  // Added by the signed-in member an hour ago, so they may still change it (#39).
+  createdBy: 'user-1',
+  createdAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
 };
 
 /**

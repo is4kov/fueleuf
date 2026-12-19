@@ -11,6 +11,7 @@ import { QUERY_KEYS } from '../../constants/queryKeys.js';
 import { ROUTES } from '../../constants/routes.js';
 import { deleteExpense, updateExpense } from '../../lib/expenses/expenseApi.js';
 import { expenseErrorKey } from '../../lib/expenses/expenseErrorKey.js';
+import { useCanChangeExpense } from '../../lib/expenses/useCanChangeExpense.js';
 import { useExpense } from '../../lib/expenses/useExpenses.js';
 import { deleteExpensePhoto, discardExpensePhotos } from '../../lib/photos/expensePhotoApi.js';
 import { useExpensePhotos } from '../../lib/photos/useExpensePhotos.js';
@@ -27,8 +28,10 @@ import PhotoViewer from './PhotoViewer.jsx';
 import { uploadPendingPhotos, usePendingPhotos } from './usePendingPhotos.js';
 
 /**
- * Any member edits or deletes (soft delete) an expense. An entry of an archived car can still be
- * fixed; it cannot be moved onto another archived car. After saving or deleting, the page goes to
+ * Its author (within 24 hours of adding it) or the admin edits or deletes (soft delete) an expense
+ * (#39); anyone else gets a short note instead of the form. Whether the form shows is decided when
+ * the page opens, so it does not vanish at the deadline: a late save is refused by the database
+ * with a message. An entry of an archived car can still be fixed; it cannot be moved onto another archived car. After saving or deleting, the page goes to
  * `state.returnTo`, or to the expense's car. Stored photos are deleted at once (for good, after a
  * question); new ones upload after the expense is saved, with a retry when some fail.
  * @returns {JSX.Element} the edit expense page
@@ -43,6 +46,8 @@ export default function EditExpensePage() {
   const data = useExpenseFormData();
   const familyId = data.membership?.family.id;
   const expense = useExpense(familyId, expenseId);
+  const canChange = useCanChangeExpense();
+  const [openedAt] = useState(() => new Date());
 
   const returnTo =
     state?.returnTo ??
@@ -106,6 +111,17 @@ export default function EditExpensePage() {
   if (!expense.data) return <ExpenseNotFound />;
 
   const entry = expense.data;
+  if (!canChange(entry, openedAt)) {
+    return (
+      <main className={styles.page}>
+        <h1 className={styles.title}>{t('edit.title')}</h1>
+        <p>{t('errors.changeClosed')}</p>
+        <Link className={styles.link} to={returnTo}>
+          {t('edit.back')}
+        </Link>
+      </main>
+    );
+  }
   const car = data.vehicles.find((vehicle) => vehicle.id === entry.vehicleId);
   // Active cars, plus the entry's own car if it is archived, so the form can show it.
   const vehicles = data.vehicles.filter(

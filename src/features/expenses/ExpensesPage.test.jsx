@@ -384,6 +384,13 @@ describe('ExpensesPage', () => {
 
   it('opens an entry in place with every detail, who added and edited it, and Edit', async () => {
     const user = userEvent.setup();
+    // The admin may change any entry (#39).
+    fetchMembership.mockResolvedValue({
+      id: 'member-1',
+      displayName: 'member-a',
+      role: 'admin',
+      family: { id: 'family-1', name: 'family-a' },
+    });
     fetchExpenseHistory.mockResolvedValue({
       expenses: [
         expense('e-1', {
