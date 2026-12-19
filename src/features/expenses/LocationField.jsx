@@ -5,11 +5,13 @@ import Button from '../../components/button/Button.jsx';
 import { NAMESPACES } from '../../constants/i18n.js';
 import { getCurrentPoint, LocationError } from '../../lib/location/geolocation.js';
 import styles from './LocationField.module.css';
+import MapDialog from './MapDialog.jsx';
 
 /**
  * The optional place of an expense (#56). Empty, it offers "Use my location", which asks the
- * phone where it is (the browser asks the user's permission the first time). Set, it says so and
- * offers to remove it. Nothing is read until the user taps.
+ * phone where it is (the browser asks the user's permission the first time), and "Pick on map".
+ * Set, it says so and offers to change it on the map or remove it. Nothing is read until the user
+ * taps.
  * @param {object} props
  * @param {import('../../lib/location/geolocation.js').GeoPoint | null} props.value - the place
  * @param {(point: import('../../lib/location/geolocation.js').GeoPoint | null) => void} props.onChange
@@ -21,6 +23,7 @@ export default function LocationField({ value, onChange }) {
   const [isFinding, setIsFinding] = useState(false);
   /** Why the last location request failed: one of `LOCATION_ERRORS`, or null. */
   const [failure, setFailure] = useState(null);
+  const [isPicking, setIsPicking] = useState(false);
 
   const findMine = async () => {
     setFailure(null);
@@ -49,15 +52,37 @@ export default function LocationField({ value, onChange }) {
       </p>
       <div className={styles.actions}>
         {value ? (
-          <Button variant="secondary" onClick={remove}>
-            {t('location.remove')}
-          </Button>
+          <>
+            <Button variant="secondary" onClick={() => setIsPicking(true)}>
+              {t('location.change')}
+            </Button>
+            <Button variant="secondary" onClick={remove}>
+              {t('location.remove')}
+            </Button>
+          </>
         ) : (
-          <Button variant="secondary" disabled={isFinding} onClick={findMine}>
-            {t('location.useMine')}
-          </Button>
+          <>
+            <Button variant="secondary" disabled={isFinding} onClick={findMine}>
+              {t('location.useMine')}
+            </Button>
+            <Button variant="secondary" disabled={isFinding} onClick={() => setIsPicking(true)}>
+              {t('location.pickOnMap')}
+            </Button>
+          </>
         )}
       </div>
+      {isPicking && (
+        <MapDialog
+          mode="pick"
+          point={value}
+          onDone={(point) => {
+            setIsPicking(false);
+            setFailure(null);
+            onChange(point);
+          }}
+          onClose={() => setIsPicking(false)}
+        />
+      )}
       {failure && (
         <p className={styles.error} role="alert">
           {t(`location.errors.${failure}`)}

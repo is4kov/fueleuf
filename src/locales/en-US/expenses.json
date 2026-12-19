@@ -249,7 +249,9 @@
       "done": "Done",
       "cancel": "Cancel",
       "close": "Close",
-      "credit": "OpenStreetMap contributors"
+      "credit": "OpenStreetMap contributors",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
     },
     "errors": {
       "denied": "No access to your location. Allow it in the browser settings or pick it on the map.",

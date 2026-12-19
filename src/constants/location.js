@@ -11,3 +11,22 @@ export const LOCATION_MAX_AGE_MS = 60_000;
 
 /** Why the phone's location is missing: blocked by the user, or not found (no signal, no support). */
 export const LOCATION_ERRORS = Object.freeze({ DENIED: 'denied', UNAVAILABLE: 'unavailable' });
+
+/**
+ * Map pictures: OpenStreetMap's standard tiles, free with no account or key. Their tile policy
+ * (operations.osmfoundation.org/policies/tiles) asks for this exact address, a visible credit,
+ * light use and no offline or bulk download, so the app never stores or pre-loads tiles.
+ */
+export const MAP_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+/** Page the map's credit links to, as the OpenStreetMap licence asks. */
+export const MAP_COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
+
+/** Closest zoom the standard tiles have. */
+export const MAP_MAX_ZOOM = 19;
+
+/** Zoom that shows one place (a fuel station and its street). */
+export const MAP_PLACE_ZOOM = 17;
+
+/** What the picker shows with no place to start from: the whole country. */
+export const MAP_COUNTRY_VIEW = Object.freeze({ latitude: 48.38, longitude: 31.17, zoom: 6 });
