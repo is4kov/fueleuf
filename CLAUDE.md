@@ -60,7 +60,7 @@ src/
   test/               test setup and helpers (axe, tt() for translated text)
 docs/ROUTES.md        page map
 docs/DATABASE.md      schema overview: tables, relations, access rules
-supabase/             CLI config (config.jsonc) and SQL migrations
+supabase/             CLI config (config.jsonc), SQL migrations, Edge Functions (functions/)
 tests/integration/    integration tests against local Supabase
 ```
 

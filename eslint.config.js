@@ -112,6 +112,16 @@ export default defineConfig([
     },
   },
   {
+    // Supabase Edge Functions run on Deno.
+    files: ['supabase/functions/**/*.js'],
+    languageOptions: { ecmaVersion: 'latest', globals: { Deno: 'readonly' } },
+  },
+  {
+    // Loaded by the generated service worker (`importScripts`).
+    files: ['public/push-sw.js'],
+    languageOptions: { globals: { ...globals.serviceworker } },
+  },
+  {
     files: ['*.config.js', 'tests/**/*.js', 'scripts/**/*.js'],
     languageOptions: { globals: { ...globals.node } },
   },

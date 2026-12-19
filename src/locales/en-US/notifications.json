@@ -1,0 +1,29 @@
+{
+  "prompt": {
+    "title": "Get notified about new expenses?",
+    "text": "We'll let you know when someone else adds an expense for a car you drive. You can change this in Settings.",
+    "turnOn": "Turn on",
+    "notNow": "Not now",
+    "failed": "Couldn't turn on notifications. Please try again."
+  },
+  "settings": {
+    "title": "Notifications",
+    "toggle": "Notifications on this device",
+    "hint": "When someone else adds an expense for a car you drive.",
+    "needsInstall": "On iPhone, notifications work only in the app added to the Home Screen.",
+    "installLink": "How to add it to the Home Screen",
+    "denied": "Notifications are turned off in your phone's settings. Turn them on there for FueLeuf.",
+    "unsupported": "This browser doesn't support notifications.",
+    "failed": "Couldn't turn on notifications. Please try again.",
+    "offFailed": "Couldn't turn off notifications. Please try again."
+  },
+  "push": {
+    "new_expense": {
+      "title": "{{car}}: new expense",
+      "body": "From {{person}}: {{category}}, {{amount}}"
+    },
+    "free": "free",
+    "bonuses": "paid with bonuses",
+    "someone": "a family member"
+  }
+}

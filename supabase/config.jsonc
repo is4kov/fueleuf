@@ -478,6 +478,15 @@
     // },
   },
 
+  // Edge Functions. `notify` sends push notifications (#55): it checks the caller's sign-in
+  // itself (the platform's JWT check does not understand the new API keys), so verify_jwt is off.
+  "functions": {
+    "notify": {
+      "verify_jwt": false,
+      "entrypoint": "./functions/notify/index.js",
+    },
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

@@ -10,12 +10,13 @@ import { useAuth } from '../../lib/auth/useAuth.js';
 import { useSignOut } from '../../lib/auth/useSignOut.js';
 import { useMembership } from '../../lib/family/useMembership.js';
 import { usePageTitle } from '../../lib/routing/usePageTitle.js';
+import NotificationSettings from './NotificationSettings.jsx';
 import ReminderSettings from './ReminderSettings.jsx';
 import styles from './SettingsPage.module.css';
 
 /**
- * Settings: the account (name, email), a link to the family, how early reminders show, the
- * language, and signing out on this device.
+ * Settings: the account (name, email), a link to the family, how early reminders show,
+ * notifications on this device, the language, and signing out on this device.
  * @returns {JSX.Element} the settings page
  */
 export default function SettingsPage() {
@@ -52,6 +53,8 @@ export default function SettingsPage() {
       </section>
 
       {membership && <ReminderSettings membership={membership} />}
+
+      <NotificationSettings />
 
       <section className={styles.section} aria-labelledby="settings-language">
         <h2 className={styles.sectionTitle} id="settings-language">
