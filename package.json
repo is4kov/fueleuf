@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "vite build",
     "size": "node scripts/check-bundle-size.js",
+    "licenses:check": "node scripts/check-licenses.js",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
