@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Button from '../../components/button/Button.jsx';
@@ -11,8 +11,19 @@ import {
 import { getCurrentPoint, isLocationAllowed } from '../../lib/location/geolocation.js';
 import styles from './MapDialog.module.css';
 
-/** The map is in its own chunk, loaded when a map opens. */
-const MapView = lazy(() => import('../../components/map/MapView.jsx'));
+/** Stands in for the map when its code could not be loaded (offline, or an old app after a deploy). */
+function MapNotLoaded({ onError }) {
+  useEffect(() => onError?.(), [onError]);
+  return null;
+}
+
+/** The map is in its own chunk, loaded when a map opens; a failed load reports "map failed". */
+const MapView = lazy(() =>
+  import('../../components/map/MapView.jsx').catch(() => ({ default: MapNotLoaded })),
+);
+
+/** True when two points are the same place. */
+const isSamePoint = (a, b) => a.latitude === b.latitude && a.longitude === b.longitude;
 
 /**
  * Where the picker starts: the saved place, else the phone's location when the user already
@@ -82,6 +93,16 @@ export default function MapDialog({ mode, point, onDone, onClose, children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /**
+   * Takes the place under the pin after a move. On the country start, the map also reports its
+   * unchanged centre after a resize (phone rotation): that is not a pick.
+   */
+  const pick = (center) => {
+    if (!view.isPlace && isSamePoint(center, view.center)) return;
+    setPicked(center);
+  };
+  const onMapError = useCallback(() => setHasFailed(true), []);
+
   const loading = <p className={styles.status}>{t('location.map.loading')}</p>;
   return (
     <dialog
@@ -112,8 +133,8 @@ export default function MapDialog({ mode, point, onDone, onClose, children }) {
               center={view.center}
               zoom={view.zoom}
               marker={isPicking ? undefined : point}
-              onMove={isPicking ? setPicked : undefined}
-              onError={() => setHasFailed(true)}
+              onMove={isPicking ? pick : undefined}
+              onError={onMapError}
               labels={{
                 map: t('location.map.label'),
                 credit: t('location.map.credit'),

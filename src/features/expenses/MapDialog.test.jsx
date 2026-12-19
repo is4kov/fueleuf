@@ -90,6 +90,10 @@ describe('MapDialog picking', () => {
     // The middle of the country is not a place the user chose.
     expect(button('done')).toBeDisabled();
 
+    // A resize reports the same centre again: still nothing picked.
+    act(() => mapProps.onMove(COUNTRY));
+    expect(button('done')).toBeDisabled();
+
     act(() => mapProps.onMove(MOVED));
     await user.click(button('done'));
     expect(onDone).toHaveBeenCalledWith(MOVED);

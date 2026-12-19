@@ -50,8 +50,9 @@ export default defineConfig({
         // The text reader (about 6 MB) is never precached: it is downloaded on the first photo read,
         // then kept by the browser (cache first), so phones that never read a photo never download it.
         // The map library is not precached either: it loads when a map opens, and a map needs the
-        // internet for its pictures anyway (#56).
-        globIgnores: [`${OCR_DIR}/**`, '**/leaflet*', '**/MapView*'],
+        // internet for its pictures anyway (#56). The small MapView chunk is precached, so the map
+        // dialog always opens and can say when the map did not load.
+        globIgnores: [`${OCR_DIR}/**`, '**/leaflet*'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.startsWith(`${BASE_PATH}${OCR_DIR}/`),
