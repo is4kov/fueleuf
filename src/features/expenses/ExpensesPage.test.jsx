@@ -31,6 +31,10 @@ vi.mock('../../lib/vehicles/vehicleApi.js', () => ({
 vi.mock('../../lib/photos/expensePhotoApi.js', () => ({
   fetchExpensePhotos: vi.fn(),
 }));
+vi.mock('../../components/map/MapView.jsx', () => ({
+  // Leaflet cannot draw in jsdom: a stand-in map with the same name.
+  default: ({ labels }) => <div role="region" aria-label={labels.map} />,
+}));
 vi.mock('../../lib/expenses/expenseApi.js', () => ({
   fetchExpenseCategories: vi.fn(),
   fetchExpenseHistory: vi.fn(),
@@ -84,6 +88,8 @@ const expense = (id, overrides = {}) => ({
   updatedAt: '2026-12-05T10:00:00Z',
   updatedBy: 'user-2',
   photoCount: 0,
+  latitude: null,
+  longitude: null,
   ...overrides,
 });
 
@@ -495,5 +501,47 @@ describe('ExpensesPage', () => {
     // The edit page loads lazily: the location changes once it has loaded.
     await waitFor(() => expect(router.state.location.pathname).toBe('/expenses/e-1/edit'));
     expect(router.state.location.state).toEqual({ returnTo: '/expenses?car=car-1' });
+  });
+
+  it('shows a saved location in the details, on the map or in the maps app', async () => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute('open');
+    };
+    fetchExpenseHistory.mockResolvedValue({
+      expenses: [expense('e-1', { latitude: 10.5, longitude: 20.25 }), expense('e-2')],
+      hasMore: false,
+    });
+    const user = userEvent.setup();
+    const { container } = await renderAt('/expenses?car=car-1');
+    const [withPlace, without] = within(
+      await screen.findByRole('region', { name: tt('expenses:history.list.title') }),
+    ).getAllByRole('listitem');
+
+    await user.click(without.querySelector('summary'));
+    expect(shown(without.textContent)).not.toContain(tt('expenses:location.legend'));
+
+    await user.click(withPlace.querySelector('summary'));
+    expect(shown(withPlace.textContent)).toContain(tt('expenses:location.legend'));
+    expect(
+      within(withPlace).getByRole('link', { name: tt('expenses:location.openInMaps') }),
+    ).toHaveAttribute(
+      'href',
+      'https://www.openstreetmap.org/?mlat=10.50000&mlon=20.25000#map=17/10.50000/20.25000',
+    );
+    expect(await getA11yViolations(container)).toEqual([]);
+
+    await user.click(within(withPlace).getByRole('button', { name: tt('expenses:location.show') }));
+    const dialog = screen.getByRole('dialog', { name: tt('expenses:location.map.viewTitle') });
+    expect(
+      await within(dialog).findByRole('region', { name: tt('expenses:location.map.label') }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(dialog).getByRole('button', { name: tt('expenses:location.map.close') }),
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

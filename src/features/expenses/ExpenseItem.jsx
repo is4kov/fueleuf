@@ -11,6 +11,7 @@ import { formatDateTime } from '../../lib/format/formatDateTime.js';
 import { formatKm } from '../../lib/format/formatKm.js';
 import { formatMoney } from '../../lib/format/formatMoney.js';
 import { useCanChangeExpense } from '../../lib/expenses/useCanChangeExpense.js';
+import ExpenseLocation from './ExpenseLocation.jsx';
 import ExpensePhotoGallery from './ExpensePhotoGallery.jsx';
 import styles from './ExpensesPage.module.css';
 import { fuelValueMinor, paidPerUnitMinor } from './odometerCheck.js';
@@ -18,7 +19,7 @@ import { fuelValueMinor, paidPerUnitMinor } from './odometerCheck.js';
 /**
  * One entry of the history list: date, category, car, money paid (a free mark for a free entry; bonuses,
  * if used) and driver. Tapping it opens the rest
- * in place: fuel details, odometer, description, photos, who added it and who last edited it, and
+ * in place: fuel details, odometer, description, location, photos, who added it and who last edited it, and
  * an edit link when the user may still change it (#39). Photos load only once the entry is opened.
  * @param {object} props
  * @param {string} props.familyId - the family
@@ -86,6 +87,14 @@ export default function ExpenseItem({ familyId, expense, vehicle, members, fuelU
       rough(formatKm(expense.odometerKm, language), expense.odometerIsApprox),
     ],
     expense.description && [t('history.item.description'), expense.description],
+    expense.latitude !== null &&
+      expense.latitude !== undefined && [
+        t('location.legend'),
+        <ExpenseLocation
+          key="location"
+          point={{ latitude: expense.latitude, longitude: expense.longitude }}
+        />,
+      ],
   ].filter(Boolean);
 
   return (

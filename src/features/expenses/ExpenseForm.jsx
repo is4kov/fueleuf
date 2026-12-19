@@ -48,6 +48,7 @@ import {
 } from './odometerCheck.js';
 import { pickOdometer } from './photoReading.js';
 import { driverChoices } from './driverChoices.js';
+import LocationField from './LocationField.jsx';
 
 /** Error type of an odometer that does not fit the car's other entries; its message is ready text. */
 const ODOMETER_ORDER_ERROR = 'odometerOrder';
@@ -135,6 +136,7 @@ export default function ExpenseForm({
     odometerIsApprox,
     pricePerUnit,
     remind,
+    location,
   ] = useWatch({
     control,
     name: [
@@ -152,6 +154,7 @@ export default function ExpenseForm({
       'odometerIsApprox',
       'pricePerUnit',
       'remind',
+      'location',
     ],
   });
   /**
@@ -578,6 +581,10 @@ export default function ExpenseForm({
         maxLength={EXPENSE_DESCRIPTION_MAX_LENGTH}
         error={fieldError('description')}
         {...register('description')}
+      />
+      <LocationField
+        value={location}
+        onChange={(point) => setValue('location', point, { shouldDirty: true })}
       />
       {/* Always present, so screen readers announce the note when the car or category changes. */}
       <p className={styles.note} role="status">
