@@ -77,14 +77,15 @@ export default function MapView({ center, zoom, marker, onMove, onError, labels 
           .addTo(map);
 
         if (marker) L.circleMarker([marker.latitude, marker.longitude], { radius: 10 }).addTo(map);
-        // A resize ends a move too but never starts one: only moves that started count.
-        let isMoving = false;
+        // A resize ends a move too but never starts one: nothing counts until the user has moved
+        // the map. After that every end counts (a resize then shifts the centre by half a pixel at
+        // most, and a rotation in the middle of a drag must not hide the drag's real end).
+        let hasMoved = false;
         map.on('movestart', () => {
-          isMoving = true;
+          hasMoved = true;
         });
         map.on('moveend', () => {
-          if (!isMoving) return;
-          isMoving = false;
+          if (!hasMoved) return;
           const { lat, lng } = map.getCenter();
           onMoveRef.current?.(toPoint(lat, lng));
         });

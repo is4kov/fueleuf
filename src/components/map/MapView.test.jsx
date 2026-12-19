@@ -79,6 +79,10 @@ describe('MapView', () => {
     fake.handlers.movestart();
     fake.handlers.moveend();
     expect(onMove).toHaveBeenCalledWith({ latitude: 1.12346, longitude: 2.76543 });
+
+    // Once moved, every end counts, so a resize in the middle of a drag cannot hide its real end.
+    fake.handlers.moveend();
+    expect(onMove).toHaveBeenCalledTimes(2);
   });
 
   it('reports a failure only when no map picture loaded', async () => {
