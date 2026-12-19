@@ -49,7 +49,8 @@
     "odometerOptional": "Odometer, km (optional)",
     "odometerPrevious": "Previous entry: {{km}} on {{date}}.",
     "driver": "Driver",
-    "driverHint": "Who was responsible for this expense.",
+    "otherDriver": "Someone else's expense",
+    "driverNotYourCar": "You don't drive this car, so choose its driver.",
     "formerMember": "{{name}} (former member)",
     "description": "What was done (optional)",
     "descriptionHint": "For example: oil change and filters.",
@@ -112,7 +113,8 @@
     "carArchived": "This car was archived. Choose another car.",
     "dataChanged": "The car or the family has changed. Reload the app and try again.",
     "notSaved": "Could not save: the expense was deleted, or you are no longer in the family.",
-    "dateInFuture": "The date can't be in the future. Check the date and try again."
+    "dateInFuture": "The date can't be in the future. Check the date and try again.",
+    "driverNotOnCar": "This person doesn't drive this car. Choose another driver."
   },
   "history": {
     "title": "Expenses",
