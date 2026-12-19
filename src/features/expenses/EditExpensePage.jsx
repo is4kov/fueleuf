@@ -31,9 +31,10 @@ import { uploadPendingPhotos, usePendingPhotos } from './usePendingPhotos.js';
  * Its author (within 24 hours of adding it) or the admin edits or deletes (soft delete) an expense
  * (#39); anyone else gets a short note instead of the form. Whether the form shows is decided when
  * the page opens, so it does not vanish at the deadline: a late save is refused by the database
- * with a message. An entry of an archived car can still be fixed; it cannot be moved onto another archived car. After saving or deleting, the page goes to
- * `state.returnTo`, or to the expense's car. Stored photos are deleted at once (for good, after a
- * question); new ones upload after the expense is saved, with a retry when some fail.
+ * with a message. An entry of an archived car can still be fixed; it cannot be moved onto another
+ * archived car. After saving or deleting, the page goes to `state.returnTo`, or to the expense's
+ * car. Stored photos are deleted at once (for good, after a question); new ones upload after the
+ * expense is saved, with a retry when some fail.
  * @returns {JSX.Element} the edit expense page
  */
 export default function EditExpensePage() {

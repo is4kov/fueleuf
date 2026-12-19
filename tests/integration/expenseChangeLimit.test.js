@@ -110,6 +110,14 @@ describe('who may change an expense (#39)', () => {
     expectClosed(await edit(a.as.member, scripted));
   });
 
+  it('a member cannot change a new entry that has no author', async () => {
+    const id = await addEntry(null);
+
+    expectClosed(await edit(a.as.member, id));
+    expectClosed(await remove(a.as.member, id));
+    expect((await addPhoto(a.as.member, id)).error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
+  });
+
   it('a removed member cannot change their own new entry', async () => {
     const id = await addEntry(a.userIds.inactive);
 

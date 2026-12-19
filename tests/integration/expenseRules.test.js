@@ -32,7 +32,12 @@ describe('expenses of archived cars', () => {
       }),
     );
     oldExpenseId = must(
-      await admin.from('expenses').insert(repair(archivedCarId)).select('id').single(),
+      await admin
+        .from('expenses')
+        // Added by the member, who may still change it within 24 hours (#39).
+        .insert({ ...repair(archivedCarId), created_by: a.userIds.member })
+        .select('id')
+        .single(),
     ).id;
     must(await admin.from('vehicles').update({ is_archived: true }).eq('id', archivedCarId));
   });

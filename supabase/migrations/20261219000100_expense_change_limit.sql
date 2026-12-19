@@ -15,9 +15,12 @@ stable
 security invoker
 set search_path = ''
 as $$
+  -- Always true or false, never null: an entry with no author (added by a script, or its account
+  -- was deleted) is the admin's alone, also in its first 24 hours.
   select public.is_family_admin(p_family_id)
     or (
-      p_created_by = (select auth.uid())
+      p_created_by is not null
+      and p_created_by is not distinct from (select auth.uid())
       and p_created_at > now() - interval '24 hours'
       and public.is_family_member(p_family_id)
     );
@@ -49,15 +52,22 @@ begin
   end if;
 
   -- Only a real dismissal is let through: an update that changes nothing is still checked, as it
-  -- would stamp updated_by.
+  -- would stamp updated_by. The audit columns are left out of the comparison, so it does not
+  -- depend on whether set_audit_columns has run yet.
   rest_new.reminder_dismissed_at := null;
+  rest_new.updated_at := null;
+  rest_new.updated_by := null;
   rest_old.reminder_dismissed_at := null;
+  rest_old.updated_at := null;
+  rest_old.updated_by := null;
   if new.reminder_dismissed_at is distinct from old.reminder_dismissed_at
     and rest_new is not distinct from rest_old then
     return new;
   end if;
 
-  if not public.can_change_expense(old.family_id, old.created_by, old.created_at) then
+  if not coalesce(
+    public.can_change_expense(old.family_id, old.created_by, old.created_at), false
+  ) then
     raise exception 'This expense can no longer be changed by this user'
       using errcode = '42501', hint = 'expense_change_closed';
   end if;

@@ -49,7 +49,8 @@ export function randomTokenHash() {
 
 /**
  * A made-up family: an admin, an active member and a deactivated member (each signed in), one
- * bi-fuel car (petrol + lpg), one fuel expense added by the member and one invite. Data is created with the secret key.
+ * bi-fuel car (petrol + lpg), one fuel expense added by the member and one invite. Data is created
+ * with the secret key.
  * @param {string} label short tag used in names and emails, e.g. 'a'
  */
 export async function createFamily(label) {

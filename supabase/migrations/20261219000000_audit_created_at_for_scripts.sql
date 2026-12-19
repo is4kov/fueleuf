@@ -11,7 +11,10 @@ set search_path = ''
 as $$
 begin
   if tg_op = 'INSERT' then
-    new.created_at := case when auth.uid() is null then coalesce(new.created_at, now()) else now() end;
+    new.created_at := case
+      when auth.uid() is null then coalesce(new.created_at, now())
+      else now()
+    end;
     new.created_by := coalesce(auth.uid(), new.created_by);
   else
     new.created_at := old.created_at;
@@ -24,7 +27,7 @@ end;
 $$;
 
 comment on function public.set_audit_columns() is
-  'Trigger: fills created_at/created_by on insert and updated_at/updated_by on every write; scripts '
-  '(no signed-in user) keep the created_at/created_by they send.';
+  'Trigger: fills created_at/created_by on insert and updated_at/updated_by on every write; '
+  'scripts (no signed-in user) keep the created_at/created_by they send.';
 
 revoke execute on function public.set_audit_columns() from public;
