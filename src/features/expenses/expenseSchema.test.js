@@ -175,6 +175,8 @@ describe('toExpenseValues', () => {
       driverMemberId: 'member-1',
       remindAfterMonths: null,
       remindAfterKm: null,
+      latitude: null,
+      longitude: null,
     });
   });
 
@@ -350,5 +352,20 @@ describe('reminder', () => {
       remind: true,
       remindAfterMonths: '12',
     });
+  });
+});
+
+describe('location', () => {
+  const point = { latitude: 10.12345, longitude: -20.54321 };
+
+  it('is saved as both numbers, or neither', () => {
+    expect(errorsOf({ ...repair, location: point })).toEqual({});
+    expect(toExpenseValues({ ...repair, location: point })).toMatchObject(point);
+    expect(toExpenseValues(repair)).toMatchObject({ latitude: null, longitude: null });
+  });
+
+  it('comes back into the form as one point', () => {
+    expect(toExpenseFormValues(point, 'uk-UA')).toEqual({ location: point });
+    expect(toExpenseFormValues({ latitude: null, longitude: null }, 'uk-UA')).toEqual({});
   });
 });

@@ -40,6 +40,8 @@ import {
  * @property {boolean} remind - remind about the same work later (not on fuel)
  * @property {string} remindAfterMonths - e.g. "12"
  * @property {string} remindAfterKm - e.g. "10 000"
+ * @property {import('../../lib/location/geolocation.js').GeoPoint | null} location - where it
+ *   happened (rounded already), or null
  */
 
 /** An empty form. */
@@ -63,6 +65,7 @@ export const EMPTY_EXPENSE_VALUES = Object.freeze({
   remind: false,
   remindAfterMonths: '',
   remindAfterKm: '',
+  location: null,
 });
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -211,6 +214,8 @@ export function toExpenseValues(form) {
     driverMemberId: form.driverMemberId,
     remindAfterMonths: hasReminder ? parseWhole(form.remindAfterMonths) : null,
     remindAfterKm: hasReminder ? parseWhole(form.remindAfterKm) : null,
+    latitude: form.location?.latitude ?? null,
+    longitude: form.location?.longitude ?? null,
   };
 }
 
@@ -239,6 +244,7 @@ export const expenseSchema = z
     remind: z.boolean(),
     remindAfterMonths: z.string(),
     remindAfterKm: z.string(),
+    location: z.object({ latitude: z.number(), longitude: z.number() }).nullable(),
   })
   .superRefine((form, ctx) => {
     for (const [path, message] of findExpenseErrors(form)) {
@@ -289,5 +295,7 @@ export function toExpenseFormValues(values, language) {
     form.remind = true;
     form[key] = String(values[key]);
   }
+  if (has('latitude') && has('longitude'))
+    form.location = { latitude: values.latitude, longitude: values.longitude };
   return form;
 }

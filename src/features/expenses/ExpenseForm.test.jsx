@@ -14,6 +14,12 @@ import { EMPTY_EXPENSE_VALUES } from './expenseSchema.js';
 import { SIGN } from '../../test/money.js';
 import { tt, ttPattern } from '../../test/i18n.js';
 import { DEFAULT_CURRENCY } from '../../constants/expenses.js';
+import { getCurrentPoint } from '../../lib/location/geolocation.js';
+
+vi.mock('../../lib/location/geolocation.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getCurrentPoint: vi.fn(),
+}));
 
 vi.mock('../../lib/expenses/expenseApi.js', () => ({
   fetchLatestExpenses: vi.fn(),
@@ -237,6 +243,8 @@ describe('ExpenseForm', () => {
       driverMemberId: 'member-1',
       remindAfterMonths: null,
       remindAfterKm: null,
+      latitude: null,
+      longitude: null,
     });
     expect(fetchOdometerNeighbors).toHaveBeenCalledWith('car-1', '2026-12-05', undefined);
   });
@@ -700,5 +708,46 @@ describe('ExpenseForm driver (#57)', () => {
     await save(user);
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ driverMemberId: 'member-3' });
+  });
+});
+
+describe('ExpenseForm location', () => {
+  const REPAIR = { vehicleId: 'car-1', categoryKey: 'repair', amount: '3500' };
+  const POINT = { latitude: 10.12345, longitude: 20.54321 };
+  const save = (user) =>
+    user.click(screen.getByRole('button', { name: tt('expenses:new.submit') }));
+
+  it('saves no location by default', async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = await renderForm(REPAIR);
+
+    await save(user);
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ latitude: null, longitude: null });
+  });
+
+  it('saves the phone location when asked', async () => {
+    const user = userEvent.setup();
+    getCurrentPoint.mockResolvedValue(POINT);
+    const { onSubmit } = await renderForm(REPAIR);
+
+    await user.click(screen.getByRole('button', { name: tt('expenses:location.useMine') }));
+    await screen.findByText(tt('expenses:location.added'));
+    await save(user);
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject(POINT);
+  });
+
+  it('drops a saved location when removed', async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = await renderForm({ ...REPAIR, location: POINT });
+
+    await user.click(screen.getByRole('button', { name: tt('expenses:location.remove') }));
+    await save(user);
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ latitude: null, longitude: null });
   });
 });
