@@ -4,7 +4,9 @@ import { NavLink, Outlet } from 'react-router';
 
 import { APP_NAME } from '../../constants/app.js';
 import { ROUTES } from '../../constants/routes.js';
+import { useAuth } from '../../lib/auth/useAuth.js';
 import { useMembership } from '../../lib/family/useMembership.js';
+import { usePushRefresh } from '../../lib/notifications/usePushRefresh.js';
 import RouteNotice from '../feedback/RouteNotice.jsx';
 import styles from './AppLayout.module.css';
 
@@ -22,12 +24,15 @@ const TABS = Object.freeze([
 
 /**
  * Layout of the signed-in app: a header with the family name, a confirmation left by the previous
- * page (e.g. `expenses:notices.saved`), the page, and bottom tabs.
+ * page (e.g. `expenses:notices.saved`), the page, and bottom tabs. Keeps this phone's push
+ * subscription current (#55).
  * @returns {JSX.Element} the app shell
  */
 export default function AppLayout() {
   const { t } = useTranslation();
   const { data: membership } = useMembership();
+  const { user } = useAuth();
+  usePushRefresh(user?.id);
 
   return (
     <div className={styles.shell}>

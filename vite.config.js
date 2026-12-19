@@ -44,6 +44,8 @@ export default defineConfig({
         background_color: BACKGROUND_COLOR,
       },
       workbox: {
+        // Push notifications (#55): shows them and opens the app on a tap (public/push-sw.js).
+        importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
         // The text reader (about 6 MB) is never precached: it is downloaded on the first photo read,
         // then kept by the browser (cache first), so phones that never read a photo never download it.

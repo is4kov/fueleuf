@@ -112,6 +112,11 @@ export default defineConfig([
     },
   },
   {
+    // Loaded by the generated service worker (`importScripts`).
+    files: ['public/push-sw.js'],
+    languageOptions: { globals: { ...globals.serviceworker } },
+  },
+  {
     files: ['*.config.js', 'tests/**/*.js', 'scripts/**/*.js'],
     languageOptions: { globals: { ...globals.node } },
   },
