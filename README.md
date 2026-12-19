@@ -48,6 +48,7 @@ npx supabase stop             # stop the containers
 | --- | --- |
 | `npm run dev` | Start the Vite dev server |
 | `npm run size` | After a build: fail if the main JS chunk is over 200 KB gzipped (CI runs it) |
+| `npm run licenses:check` | After a build: fail if `dist/third-party-licenses.txt` is missing or lacks a shipped library (CI runs it) |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | ESLint, then the UI text check: fails on Cyrillic outside `src/locales` (`lint:ui-text` runs the check alone) |
@@ -77,7 +78,7 @@ It usually takes a few seconds. If it fails, the commit is stopped; fix the prob
 
 Every push and every PR to `main` runs the `CI` workflow ([.github/workflows/ci.yml](.github/workflows/ci.yml)) with two jobs, on the Node version in `.nvmrc`:
 
-- `CI`: `npm ci`, lint, format check, unit tests and build. It is a required check: a PR cannot merge into `main` while it fails.
+- `CI`: `npm ci`, lint, format check, unit tests, build, bundle size budget and licence notices check. It is a required check: a PR cannot merge into `main` while it fails.
 - `Integration`: starts local Supabase in Docker with every migration applied, and runs `npm run test:integration`.
 - On a PR, `CI` fails when `supabase/migrations/` changed but `docs/DATABASE.md` did not.
  Run the same commands locally before pushing.
