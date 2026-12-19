@@ -17,3 +17,6 @@ coverage/
 
 # Generated on demand by `npm run db:schema`; the migrations are the source of truth.
 supabase/schema.sql
+
+# Local Edge Function secrets (supabase/functions/.env): never commit
+supabase/functions/.env
