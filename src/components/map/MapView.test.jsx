@@ -72,6 +72,11 @@ describe('MapView', () => {
     await waitFor(() => expect(fake.handlers.moveend).toBeDefined());
     expect(fake.leaflet.circleMarker.mock.calls[0][0]).toEqual([10, 20]);
 
+    // A resize (phone rotation) ends a move it never started: not a move by the user.
+    fake.handlers.moveend();
+    expect(onMove).not.toHaveBeenCalled();
+
+    fake.handlers.movestart();
     fake.handlers.moveend();
     expect(onMove).toHaveBeenCalledWith({ latitude: 1.12346, longitude: 2.76543 });
   });

@@ -26,7 +26,8 @@ async function loadLeaflet() {
  * @param {number} props.zoom - zoom shown first
  * @param {import('../../lib/location/geolocation.js').GeoPoint} [props.marker] - a point to mark
  * @param {(center: import('../../lib/location/geolocation.js').GeoPoint) => void} [props.onMove] -
- *   called with the rounded centre after every move
+ *   called with the rounded centre after every move by the user (drag, zoom, keys), not after a
+ *   resize such as a phone rotation
  * @param {() => void} [props.onError] - the library or the first map pictures failed to load
  * @param {object} props.labels - translated texts
  * @param {string} props.labels.map - name of the map, for screen readers
@@ -76,7 +77,14 @@ export default function MapView({ center, zoom, marker, onMove, onError, labels 
           .addTo(map);
 
         if (marker) L.circleMarker([marker.latitude, marker.longitude], { radius: 10 }).addTo(map);
+        // A resize ends a move too but never starts one: only moves that started count.
+        let isMoving = false;
+        map.on('movestart', () => {
+          isMoving = true;
+        });
         map.on('moveend', () => {
+          if (!isMoving) return;
+          isMoving = false;
           const { lat, lng } = map.getCenter();
           onMoveRef.current?.(toPoint(lat, lng));
         });

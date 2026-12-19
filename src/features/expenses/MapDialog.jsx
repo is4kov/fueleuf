@@ -22,9 +22,6 @@ const MapView = lazy(() =>
   import('../../components/map/MapView.jsx').catch(() => ({ default: MapNotLoaded })),
 );
 
-/** True when two points are the same place. */
-const isSamePoint = (a, b) => a.latitude === b.latitude && a.longitude === b.longitude;
-
 /**
  * Where the picker starts: the saved place, else the phone's location when the user already
  * allowed it (no prompt; a quick, rough fix), else the whole country. Only the first two are a
@@ -93,14 +90,6 @@ export default function MapDialog({ mode, point, onDone, onClose, children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /**
-   * Takes the place under the pin after a move. On the country start, the map also reports its
-   * unchanged centre after a resize (phone rotation): that is not a pick.
-   */
-  const pick = (center) => {
-    if (!view.isPlace && isSamePoint(center, view.center)) return;
-    setPicked(center);
-  };
   const onMapError = useCallback(() => setHasFailed(true), []);
 
   const loading = <p className={styles.status}>{t('location.map.loading')}</p>;
@@ -133,7 +122,7 @@ export default function MapDialog({ mode, point, onDone, onClose, children }) {
               center={view.center}
               zoom={view.zoom}
               marker={isPicking ? undefined : point}
-              onMove={isPicking ? pick : undefined}
+              onMove={isPicking ? setPicked : undefined}
               onError={onMapError}
               labels={{
                 map: t('location.map.label'),
