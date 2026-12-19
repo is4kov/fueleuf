@@ -25,9 +25,10 @@ erDiagram
   expenses ||--o{ expense_photos : "has photos"
   auth_users ||--o{ family_members : "signs in as"
   invites |o--o{ family_members : "joined with"
+  auth_users ||--o{ push_subscriptions : "gets pushes on"
 ```
 
-`auth_users` is Supabase's `auth.users`. Audit columns (`created_by`, `updated_by`, `deleted_by`) also point to it and are left out of the diagram.
+`auth_users` is Supabase's `auth.users`. `sent_notifications` points to records of several tables by id only (no foreign key) and is left out of the diagram. Audit columns (`created_by`, `updated_by`, `deleted_by`) also point to it and are left out of the diagram.
 
 ## Tables
 
@@ -45,10 +46,12 @@ All tables live in `public` and have RLS on. Ids are `uuid` (`gen_random_uuid()`
 | `expenses` | Every cost of a car | `family_id`, `vehicle_id`, `category_key`, `expense_date`, `amount_minor`, `bonus_minor`, `is_free`, `currency`, `odometer_km`, `odometer_is_approx`, `fuel_type`, `quantity`, `quantity_is_approx`, `price_per_unit_minor`, `is_full_tank`, `description`, `driver_member_id`, `remind_after_months`, `remind_after_km`, `reminder_dismissed_at`, `deleted_at` | See below |
 | `expense_photos` | Photos attached to an expense (receipts, purchase papers, any paper document) | `family_id`, `expense_id`, `storage_path`, `size_bytes`, `width`, `height` | See [Expense photos](#expense-photos). Deleted for good, never soft-deleted |
 | `invites` | Invite links | `family_id`, `token_hash`, `expires_at`, `revoked_at`, `max_uses`, `use_count`, `is_used_up` | SHA-256 of the token only; created only by `create_invite()`; at most 1 day; works for `max_uses` people (default 1: one link per person), `accept_invite()` counts uses; `is_used_up` is generated |
+| `push_subscriptions` | Phones that get push notifications (#55) | `user_id`, `endpoint`, `p256dh`, `auth_secret`, `language` | See [Push notifications](#push-notifications). One row per push address; deleted for good |
+| `sent_notifications` | Notifications already sent (#55) | `kind`, `subject_id`, `sent_at` | See [Push notifications](#push-notifications). Service role only |
 | `access_password` | The access password new accounts need (#29) | `password_hash` (bcrypt), `updated_at` | One row at most; set or changed only by `set_access_password()`. No grants to any API role, `service_role` included: nobody reads it through the API |
 | `access_password_attempts` | Wrong tries at the password screen of the last 15 minutes (#63) | `ip`, `attempted_at` | Written and pruned only by `check_access_password()`. No API grants; `service_role` may read and delete (test setup, lifting a limit by hand) |
 
-Every table except the lookups, `vehicle_fuel_types` and `vehicle_drivers` has `created_at`, `created_by`, `updated_at`, `updated_by`, filled by the `set_audit_columns` trigger. `vehicle_fuel_types` and `vehicle_drivers` have `created_at` and `created_by` from column defaults.
+Every table except the lookups, `vehicle_fuel_types`, `vehicle_drivers`, `push_subscriptions` and `sent_notifications` has `created_at`, `created_by`, `updated_at`, `updated_by`, filled by the `set_audit_columns` trigger. `vehicle_fuel_types` and `vehicle_drivers` have `created_at` and `created_by` from column defaults.
 
 ### Car drivers
 
@@ -96,6 +99,13 @@ Every table except the lookups, `vehicle_fuel_types` and `vehicle_drivers` has `
 - Removing a photo deletes it for good. The app deletes the file first, then the row (the file's access rule needs the row); it adds the row first, then uploads the file. The phone makes the photo's `id` once and reuses it on every retry, so a retry finishes an earlier attempt (row already there, file already there) instead of adding a row. When the user gives up on failed uploads, the app removes their rows and any file that got through; what it cannot remove shows as "not available" on the edit page.
 - Audit columns `created_*` and `updated_*` as on the other tables; no `deleted_*`.
 
+### Push notifications
+
+- A row of `push_subscriptions` is one phone (browser) that turned notifications on: its push address (`endpoint`, from Apple's or Google's push service, `https://` only), the phone's public encryption keys (`p256dh`, `auth_secret`, made by the browser; they let the server encrypt a message only that phone can read) and the app language on that phone (`language`, e.g. `uk-UA`), in which its notifications are written.
+- A push address belongs to one person at a time (unique `endpoint`): when someone else signs in on the phone and turns notifications on, `save_push_subscription()` moves the row to them. Signing out removes the row (`delete_push_subscription()`). A deleted account takes its rows with it (cascade).
+- `sent_notifications` makes every notification go out once: `kind` names the type (`new_expense` for now; a new type widens the check), `subject_id` the record it is about. Only the `notify` Edge Function writes it, through the claim function of the type (`claim_new_expense_notification()`).
+- Who gets `new_expense`: active members who drive the expense's car (`vehicle_drivers`), except its author, on every phone they turned on. The function sends nothing unless the caller added the expense within the last hour and it is not deleted.
+
 ## Storage
 
 One private bucket, `expense-photos`: JPEG only (`image/jpeg`), at most 1 MiB per file. Created by a migration, like the rest of the schema. Policies on `storage.objects` let a user open (select), upload (insert) and delete a file of the bucket only when a row of `expense_photos` with the same `storage_path` is visible to them. So the files follow the table's access rules (active members of the expense's family) and its 20-photo limit, and nobody can upload a file that no row lists. No update: a photo is never replaced in place. The app shows a file through a signed link that works for 1 hour. The free plan holds 1 GB (about 5,000 photos).
@@ -115,6 +125,8 @@ One private bucket, `expense-photos`: JPEG only (`image/jpeg`), at most 1 MiB pe
 | `expenses` | Member | Member, for any active (not archived) car and any driver of the family | Its author within 24 hours of adding it, the admin always (trigger `expenses_change_allowed`): every field except `id`, `family_id` and `reminder_dismissed_at` (only through `dismiss_reminder()`, any member); never onto an archived car | Never (soft delete, a change) |
 | `expense_photos` | Member | Whoever may change the expense (its author within 24 hours, the admin always), for an expense that is not deleted, up to 20 per expense; the path is generated | Never | Member (for good; limits planned in #60) |
 | `storage.objects` in `expense-photos` | Member, when the photo row is visible | Member, when the photo row is visible | Never | Member, when the photo row is visible |
+| `push_subscriptions` | Own rows only | `save_push_subscription()` only | `save_push_subscription()` only | Own rows (`delete_push_subscription()`); `service_role` (phones that stopped accepting pushes) |
+| `sent_notifications` | `service_role` | `claim_new_expense_notification()` (`service_role`) | Never | Never |
 | `access_password` | Nobody (no grants) | `set_access_password()` only | `set_access_password()` only | Never |
 | `access_password_attempts` | `service_role` | `check_access_password()` only | Never | `check_access_password()` (older than 15 minutes), `service_role` |
 | `invites` | Admin | `create_invite()` only (admin) | Admin: revoke once (`revoked_at` is stamped with the server time and cannot be changed or cleared) | Never |
@@ -143,6 +155,9 @@ Every foreign key, including the audit columns to `auth.users`, has an index. Gr
 | `expense_totals(vehicle_id, from, to)` | SQL, invoker | The sum of money paid (`amount_minor`), the sum of bonuses spent (`bonus_minor`, 0 when none) and the number (`entry_count`) of non-deleted expenses per car, year, category and currency, for the Expenses tab; every argument is optional (`null` = all cars, open range), both dates are included; RLS shows only the caller's family | `authenticated`, `service_role` |
 | `open_reminders()` | SQL, invoker | Reminders that still count, due or not, of every active car: the expense (`expense_id`, `category_key`, `category_sort_order`, `expense_date`, `odometer_km`), the car (`vehicle_id`, `vehicle_name`), `remind_after_months`, `remind_after_km` and `current_odometer_km` (the car's highest reading in a non-deleted expense); RLS shows only the caller's family | `authenticated`, `service_role` |
 | `dismiss_reminder(expense_id)` | PL/pgSQL, `security definer` | Dismisses the reminder of a non-deleted expense for the whole family; any active member of the expense's family. Only `reminder_dismissed_at` changes. No such reminder for the caller (another family, deleted, no reminder): `P0002` | `authenticated`, `service_role` |
+| `save_push_subscription(endpoint, p256dh, auth_secret, language)` | PL/pgSQL, `security definer` | Saves this phone's push subscription for the caller, or updates its keys and language; a push address saved by someone else before moves to the caller. Not signed in: `42501`; an address that is not `https://` or values too long: `23514` | `authenticated` |
+| `delete_push_subscription(endpoint)` | SQL, invoker | Removes the caller's subscription with this push address (sign-out, switching off); someone else's is left alone (RLS) | `authenticated` |
+| `claim_new_expense_notification(expense_id, caller_id)` | PL/pgSQL, invoker | For the `notify` Edge Function: marks the new-expense notification as sent and returns one row per phone to notify (`endpoint`, `p256dh`, `auth_secret`, `language`) with the text values (`vehicle_id`, `vehicle_name`, `author_name`, `category_key`, `amount_minor`, `bonus_minor`, `is_free`, `currency`). Returns nothing, and marks nothing, unless `caller_id` added the expense within the last hour and it is not deleted; a second call returns nothing | `service_role` |
 | `set_access_password(password)` | PL/pgSQL, `security definer` | Sets or changes the access password, stored as a bcrypt hash. Fewer than 12 characters or spaces at either end: `22023` with hint `access_password_too_short` or `access_password_edge_spaces`. Existing accounts are not affected | `service_role` (and the owner in the SQL editor) |
 | `check_access_password(password)` | PL/pgSQL, `security definer` | The password screen before sign-in (#63): true when the access password is right, false otherwise (also when none is set). Always runs one bcrypt check (against a throwaway hash when none is set), so timing does not tell whether a password exists. A wrong try is recorded per IP address (`cf-connecting-ip`, else the last `x-forwarded-for` entry; verified on the hosted project: `cf-connecting-ip` holds the caller's real public address); after 10 wrong tries from one address within 15 minutes, that address is refused with `22023`, hint `access_password_too_many_tries`, even with the right password. No total limit, so nobody can lock everyone out. One caller per address at a time (advisory lock). Only guards the screen: `before_user_created_hook()` is not counted here (Auth's own rate limits apply) | `anon`, `authenticated`, `service_role` |
 | `before_user_created_hook(event)` | PL/pgSQL, `security definer`, Auth hook | Supabase Auth calls it before it creates an account from the app. Allows it when the user metadata holds a working invite token (`invite_token`: not used up, revoked or expired) or the right access password (`access_password`); otherwise refuses with HTTP 403 and the message `access_password_required` (none typed) or `access_password_wrong`. A working invite link lets any number of new emails in until it is used up, revoked or expires (at most 1 day), like a forwarded password. With no password set, only invite links get in. Accounts made with the secret key (admin API) skip it. Turned on in `supabase/config.jsonc` locally and in the dashboard on the hosted project (see the README) | `supabase_auth_admin` only |
@@ -165,5 +180,7 @@ Every foreign key, including the audit columns to `auth.users`, has an index. Gr
 The two `is_family_*` helpers are `security definer` so that policies can read `family_members` without going through its own policies. They only return true or false.
 
 `create_family()`, `transfer_family_admin()` and the invite functions are `security definer` because the API has no INSERT on `families`, `family_members` and `invites` and cannot write `role`. They check the caller themselves (`auth.uid()`, `is_family_admin()`), and their errors are the codes above so the app can show a matching message.
+
+`save_push_subscription()` is `security definer` because the API has no INSERT or UPDATE on `push_subscriptions`: a push address moves to whoever signed in on the phone last, which their own RLS could not do. It writes only the caller's id (`auth.uid()`).
 
 `create_vehicle()` and `update_vehicle()` are `security invoker`: the API may write cars itself, so the functions only bundle the car, its fuels and its drivers into one transaction and leave the access check to RLS.
