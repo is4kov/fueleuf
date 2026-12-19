@@ -75,6 +75,7 @@ All UI content, in any language, lives only in `src/locales`. Code, tests, comme
 - Distance in km only.
 - Number inputs accept both `45,67` and `45.67`.
 - Records keep `created_by`, `updated_by` and timestamps; delete means soft delete. Members are deactivated, never deleted.
+- An expense can be changed (edited, deleted, photos added) by its author within 24 hours of adding it and by the family admin at any time; the database enforces it (`can_change_expense()`), the app only hides what would be refused. Dismissing a reminder is not a change.
 - Wrong data blocks saving, with a message that says why: an odometer lower than the car's previous record or higher than its next one (by date), a future date, a missing total or (for fuel) quantity. Unusual but possible values ask to confirm, e.g. a jump over 2,000 km since the previous record. An odometer reading or a fuel quantity can be marked approximate (shown with ≈); an out-of-order odometer then asks to confirm instead of blocking when either of the two readings is approximate.
 - The total paid is the truth. Fuel is entered as total + quantity; the pump price per unit is optional and never compared with them (discounts are almost always applied). The app shows what was really paid per unit (total ÷ quantity).
 - Fuel may be paid partly or fully with gas station bonuses (`bonus_minor`, fuel only): the total is then the money paid (may be 0) and the bonuses are stored apart. Totals count money only and show bonuses on their own line; the price per unit counts money + bonuses.

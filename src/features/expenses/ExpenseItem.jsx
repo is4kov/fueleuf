@@ -10,6 +10,7 @@ import { formatDate } from '../../lib/format/formatDate.js';
 import { formatDateTime } from '../../lib/format/formatDateTime.js';
 import { formatKm } from '../../lib/format/formatKm.js';
 import { formatMoney } from '../../lib/format/formatMoney.js';
+import { useCanChangeExpense } from '../../lib/expenses/useCanChangeExpense.js';
 import ExpensePhotoGallery from './ExpensePhotoGallery.jsx';
 import styles from './ExpensesPage.module.css';
 import { fuelValueMinor, paidPerUnitMinor } from './odometerCheck.js';
@@ -18,7 +19,7 @@ import { fuelValueMinor, paidPerUnitMinor } from './odometerCheck.js';
  * One entry of the history list: date, category, car, money paid (a free mark for a free entry; bonuses,
  * if used) and driver. Tapping it opens the rest
  * in place: fuel details, odometer, description, photos, who added it and who last edited it, and
- * an edit link. Photos load only once the entry is opened.
+ * an edit link when the user may still change it (#39). Photos load only once the entry is opened.
  * @param {object} props
  * @param {string} props.familyId - the family
  * @param {import('../../lib/expenses/expenseApi.js').Expense} props.expense - the entry
@@ -32,6 +33,7 @@ import { fuelValueMinor, paidPerUnitMinor } from './odometerCheck.js';
 export default function ExpenseItem({ familyId, expense, vehicle, members, fuelUnits, returnTo }) {
   const { t, i18n } = useTranslation(NAMESPACES.EXPENSES);
   const [isOpen, setIsOpen] = useState(false);
+  const canChange = useCanChangeExpense();
   const language = i18n.resolvedLanguage;
   const money = (amountMinor) => formatMoney(amountMinor, expense.currency, language);
   /** A value as shown, with "≈" in front when it is a rough number. */
@@ -149,13 +151,15 @@ export default function ExpenseItem({ familyId, expense, vehicle, members, fuelU
               </>
             )}
           </p>
-          <Link
-            className={styles.secondaryLink}
-            to={generatePath(ROUTES.EXPENSE_EDIT, { expenseId: expense.id })}
-            state={{ returnTo }}
-          >
-            {t('history.item.edit')}
-          </Link>
+          {canChange(expense) && (
+            <Link
+              className={styles.secondaryLink}
+              to={generatePath(ROUTES.EXPENSE_EDIT, { expenseId: expense.id })}
+              state={{ returnTo }}
+            >
+              {t('history.item.edit')}
+            </Link>
+          )}
         </div>
       </details>
     </li>

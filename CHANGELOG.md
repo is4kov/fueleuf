@@ -17,6 +17,7 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ### Added
 
+- Who can change an expense: the person who added an entry can edit or delete it for 24 hours after adding it; the family admin can change any entry at any time. The database refuses anything else, the Expenses list shows Edit only when it is allowed, and a refused change says to ask the family admin. Adding a photo follows the same rule; dismissing a service reminder stays open to every member (#39).
 - Service reminders: any expense except fuel can carry "Remind me" after a number of months, km or both. Due reminders show on the home screen and the car page, and are marked "Overdue" once past; the next entry of the same car and category clears them (the new expense form says so), and any member can dismiss one for the family. The admin picks in Settings how early they show: 2 days, 7 days, 2 weeks or 1 month before the date, and 50, 100, 250 or 500 km before the mileage (#34).
 - Car drivers: the admin ticks which family members drive each car on the new and edit car pages (everyone by default, at least one). Every current member drives every current active car; a member who joins drives every active car; a removed member stops being a driver, and their expenses stay as they are (#65).
 - Password screen first: a signed-out visitor sees only the access password; the email and code steps come after the right one. Family invite links skip it. After 10 wrong tries from one address within 15 minutes, that address has to wait (#63).
