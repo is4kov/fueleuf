@@ -15,6 +15,7 @@ import {
   updateExpense,
 } from '../../lib/expenses/expenseApi.js';
 import { fetchFamilyMembers, fetchMembership } from '../../lib/family/familyApi.js';
+import { notifyNewExpense } from '../../lib/notifications/pushApi.js';
 import {
   addExpensePhoto,
   deleteExpensePhoto,
@@ -55,6 +56,10 @@ vi.mock('../../lib/expenses/expenseApi.js', () => ({
   updateExpense: vi.fn(),
 }));
 
+vi.mock('../../lib/notifications/pushApi.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  notifyNewExpense: vi.fn(async () => {}),
+}));
 vi.mock('../../lib/photos/expensePhotoApi.js', () => ({
   addExpensePhoto: vi.fn(),
   deleteExpensePhoto: vi.fn(),
@@ -236,6 +241,8 @@ describe('NewExpensePage', () => {
     );
     expect(await screen.findByText(tt('expenses:notices.saved'))).toHaveAttribute('role', 'status');
     expect(localStorage.getItem(STORAGE_KEYS.LAST_CAR)).toBe('car-2');
+    // The car's other drivers are told about the new entry (#55).
+    expect(notifyNewExpense).toHaveBeenCalledWith('expense-9');
   });
 
   it('pre-fills a draft passed in the navigation state', async () => {
@@ -261,6 +268,7 @@ describe('NewExpensePage', () => {
     await user.click(screen.getByRole('button', { name: tt('expenses:new.submit') }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(tt('expenses:errors.carArchived'));
+    expect(notifyNewExpense).not.toHaveBeenCalled();
   });
 
   it('uploads the picked photos after saving the expense', async () => {
@@ -554,6 +562,7 @@ describe('EditExpensePage', () => {
     await user.click(screen.getByRole('button', { name: tt('expenses:edit.submit') }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/cars/car-1'));
+    expect(notifyNewExpense).not.toHaveBeenCalled();
     expect(updateExpense).toHaveBeenCalledWith(
       'expense-1',
       expect.objectContaining({ amountMinor: 360_000, description: 'note-a' }),

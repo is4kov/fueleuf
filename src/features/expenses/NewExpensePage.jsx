@@ -11,6 +11,7 @@ import { QUERY_KEYS } from '../../constants/queryKeys.js';
 import { ROUTES } from '../../constants/routes.js';
 import { STORAGE_KEYS } from '../../constants/storage.js';
 import { createExpense } from '../../lib/expenses/expenseApi.js';
+import { notifyNewExpense } from '../../lib/notifications/pushApi.js';
 import { discardExpensePhotos } from '../../lib/photos/expensePhotoApi.js';
 import { expenseErrorKey } from '../../lib/expenses/expenseErrorKey.js';
 import { useOpenReminders } from '../../lib/reminders/useReminders.js';
@@ -71,6 +72,8 @@ export default function NewExpensePage() {
   const create = useMutation({
     mutationFn: async (values) => {
       const expenseId = await createExpense(familyId, values);
+      // Tells the car's other drivers (#55); never waited for and never fails the save.
+      notifyNewExpense(expenseId);
       localStorage.setItem(STORAGE_KEYS.LAST_CAR, values.vehicleId);
       return { expenseId, result: await uploadPendingPhotos(familyId, expenseId, photos.photos) };
     },
