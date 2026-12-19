@@ -64,6 +64,8 @@ const values = {
   driverMemberId: 'member-1',
   remindAfterMonths: 12,
   remindAfterKm: 10_000,
+  latitude: 10.12345,
+  longitude: -20.54321,
 };
 
 const row = {
@@ -84,6 +86,8 @@ const row = {
   driver_member_id: 'member-1',
   remind_after_months: 12,
   remind_after_km: 10_000,
+  latitude: 10.12345,
+  longitude: -20.54321,
 };
 
 describe('fetchExpenseCategories', () => {

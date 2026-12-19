@@ -229,5 +229,34 @@
         "odometerKm": "odometer"
       }
     }
+  },
+  "location": {
+    "legend": "Location",
+    "useMine": "Use my location",
+    "finding": "Finding your location…",
+    "pickOnMap": "Pick on map",
+    "added": "Location added",
+    "change": "Change",
+    "remove": "Remove",
+    "show": "Show on map",
+    "openInMaps": "Open in Maps",
+    "map": {
+      "pickTitle": "Where was it?",
+      "viewTitle": "Location",
+      "hint": "Move the map so the pin is on the place",
+      "label": "Map",
+      "loading": "Loading the map…",
+      "done": "Done",
+      "cancel": "Cancel",
+      "close": "Close",
+      "credit": "OpenStreetMap contributors",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
+    },
+    "errors": {
+      "denied": "No access to your location. Allow it in the browser settings or pick it on the map.",
+      "unavailable": "Couldn't find your location. Try again or pick it on the map.",
+      "mapFailed": "The map didn't load. Check your internet connection."
+    }
   }
 }
