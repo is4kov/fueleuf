@@ -49,7 +49,7 @@ export function randomTokenHash() {
 
 /**
  * A made-up family: an admin, an active member and a deactivated member (each signed in), one
- * bi-fuel car (petrol + lpg), one fuel expense and one invite. Data is created with the secret key.
+ * bi-fuel car (petrol + lpg), one fuel expense added by the member and one invite. Data is created with the secret key.
  * @param {string} label short tag used in names and emails, e.g. 'a'
  */
 export async function createFamily(label) {
@@ -123,6 +123,8 @@ export async function createFamily(label) {
         price_per_unit_minor: 3_750,
         is_full_tank: true,
         driver_member_id: memberId(users.member.userId),
+        // Added by the member just now, so they may still change it (#39).
+        created_by: users.member.userId,
       })
       .select()
       .single(),
