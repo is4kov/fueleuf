@@ -179,15 +179,19 @@ export default function ExpenseForm({
   const carFuels = vehicle?.fuelTypes ?? [];
   const startKm = vehicle?.initialOdometerKm ?? 0;
   const carFuelsKey = carFuels.join(',');
+  // An edited entry keeps its driver while its car stays, even one who no longer drives it.
+  const keptDriverId =
+    expenseId && vehicleId === defaultValues.vehicleId ? defaultValues.driverMemberId : null;
   const driverChoice = driverChoices({
     members,
     memberId,
     carDriverIds: vehicle ? vehicle.driverMemberIds : null,
-    // An edited entry keeps its driver while its car stays, even one who no longer drives it.
-    keptDriverId:
-      expenseId && vehicleId === defaultValues.vehicleId ? defaultValues.driverMemberId : null,
+    keptDriverId,
   });
-  const showDriverSelect = !driverChoice.canBeSelf || isOtherDriver;
+  // The tick box shows only when someone else can be picked; with nobody else, it does not count.
+  const canPickOther = driverChoice.canBeSelf && driverChoice.others.length > 0;
+  const isPickingOther = canPickOther && isOtherDriver;
+  const showDriverSelect = !driverChoice.canBeSelf || isPickingOther;
   const otherDriversKey = driverChoice.others.map((option) => option.value).join(',');
   const unitKey =
     fuelTypes.find((fuel) => fuel.key === (fuelType || carFuels[0]))?.unit ?? DEFAULT_FUEL_UNIT;
@@ -220,17 +224,19 @@ export default function ExpenseForm({
   }, [carFuelsKey, setValue]);
 
   // The driver follows the car and the tick box: the person adding it, or one of the car's other
-  // drivers; a pick the newly chosen car does not allow is cleared.
+  // drivers. A pick the newly chosen car does not allow is cleared; back on an edited entry's own
+  // car, its driver comes back.
   useEffect(() => {
     const current = getValues('driverMemberId');
-    if (driverChoice.canBeSelf && !isOtherDriver) {
+    const allowed = otherDriversKey.split(',');
+    if (!showDriverSelect) {
       if (current !== memberId) setValue('driverMemberId', memberId);
-    } else if (!otherDriversKey.split(',').includes(current)) {
-      setValue('driverMemberId', '');
+    } else if (!allowed.includes(current)) {
+      setValue('driverMemberId', allowed.includes(keptDriverId) ? keptDriverId : '');
     }
     // Runs when the car, its drivers or the tick box change, not on every pick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [otherDriversKey, driverChoice.canBeSelf, isOtherDriver, memberId, setValue]);
+  }, [otherDriversKey, showDriverSelect, keptDriverId, memberId, setValue]);
 
   // Ticking the free tick box clears what was paid, so unticking starts from an empty amount and no bonuses.
   useEffect(() => {
@@ -549,7 +555,7 @@ export default function ExpenseForm({
           {...register('odometerIsApprox')}
         />
       )}
-      {driverChoice.canBeSelf && driverChoice.others.length > 0 && (
+      {canPickOther && (
         <CheckboxField
           label={t('form.otherDriver')}
           checked={isOtherDriver}

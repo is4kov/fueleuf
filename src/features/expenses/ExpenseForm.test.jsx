@@ -53,6 +53,14 @@ const NEW_CAR = {
   fuelTypes: ['petrol'],
   driverMemberIds: ['member-1'],
 };
+/** A car that member-1 and member-3 drive. */
+const SHARED = {
+  id: 'car-4',
+  name: 'car-d',
+  isArchived: false,
+  fuelTypes: ['petrol'],
+  driverMemberIds: ['member-1', 'member-3'],
+};
 const MEMBERS = [
   { value: 'member-1', label: 'member-a' },
   { value: 'member-2', label: 'member-b' },
@@ -637,13 +645,47 @@ describe('ExpenseForm driver (#57)', () => {
 
   it('clears a picked driver who does not drive the newly chosen car', async () => {
     const user = userEvent.setup();
-    await renderForm({ ...REPAIR, vehicleId: 'car-2' });
+    await renderForm(
+      { ...REPAIR, vehicleId: 'car-1' },
+      { vehicles: [GREY, VOLT, NEW_CAR, SHARED] },
+    );
 
-    await user.selectOptions(driverField(), 'member-3');
-    await user.selectOptions(screen.getByLabelText(tt('expenses:form.car')), 'car-1');
     await user.click(otherBox());
+    await user.selectOptions(driverField(), 'member-2');
+    await user.selectOptions(screen.getByLabelText(tt('expenses:form.car')), SHARED.id);
 
+    expect(otherBox()).toBeChecked();
     expect(driverField()).toHaveValue('');
+  });
+
+  it('falls back to the person adding it on a car nobody else drives, even when ticked', async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = await renderForm({ ...REPAIR, vehicleId: 'car-1' });
+
+    await user.click(otherBox());
+    await user.selectOptions(driverField(), 'member-2');
+    await user.selectOptions(screen.getByLabelText(tt('expenses:form.car')), 'car-3');
+
+    expect(otherBox()).not.toBeInTheDocument();
+    expect(driverField()).not.toBeInTheDocument();
+    await save(user);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ driverMemberId: 'member-1' });
+  });
+
+  it("brings an edited entry's driver back when its own car is chosen again", async () => {
+    const user = userEvent.setup();
+    await renderForm(
+      { ...REPAIR, vehicleId: 'car-1', driverMemberId: 'member-3' },
+      { expenseId: 'expense-1' },
+    );
+    const car = screen.getByLabelText(tt('expenses:form.car'));
+
+    await user.selectOptions(car, 'car-3');
+    await user.selectOptions(car, 'car-1');
+
+    expect(otherBox()).toBeChecked();
+    expect(driverField()).toHaveValue('member-3');
   });
 
   it("keeps an edited entry's driver who no longer drives the car while the car stays", async () => {
