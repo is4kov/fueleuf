@@ -382,6 +382,26 @@ describe('ExpensesPage', () => {
     expect(fetchExpensePhotos).toHaveBeenCalledWith('e-1');
   });
 
+  it('offers Edit to a member only on their own entries added within 24 hours', async () => {
+    fetchExpenseHistory.mockResolvedValue({
+      expenses: [
+        expense('e-1', { createdBy: 'user-1', createdAt: '2026-12-11T08:00:00Z' }),
+        expense('e-2', { createdBy: 'user-1', createdAt: '2026-12-05T10:00:00Z' }),
+        expense('e-3', { createdBy: 'user-2', createdAt: '2026-12-11T08:00:00Z' }),
+      ],
+      hasMore: false,
+    });
+    await renderAt('/expenses?car=car-1');
+    const items = within(
+      await screen.findByRole('region', { name: tt('expenses:history.list.title') }),
+    ).getAllByRole('listitem');
+    const hasEdit = (item) =>
+      within(item).queryByRole('link', { name: tt('expenses:history.item.edit'), hidden: true }) !==
+      null;
+
+    expect(items.map(hasEdit)).toEqual([true, false, false]);
+  });
+
   it('opens an entry in place with every detail, who added and edited it, and Edit', async () => {
     const user = userEvent.setup();
     // The admin may change any entry (#39).

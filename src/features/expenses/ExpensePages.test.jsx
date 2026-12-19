@@ -496,6 +496,51 @@ describe('NewExpensePage', () => {
 });
 
 describe('EditExpensePage', () => {
+  it('shows a note instead of the form to a member who may no longer change the entry', async () => {
+    fetchExpense.mockResolvedValue({ ...REPAIR, createdAt: '2026-01-01T08:00:00Z' });
+    const { container } = await renderAt({
+      pathname: '/expenses/expense-1/edit',
+      state: { returnTo: '/expenses' },
+    });
+
+    expect(await screen.findByText(tt('expenses:errors.changeClosed'))).toBeInTheDocument();
+    expect(screen.queryByLabelText(amountLabel())).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: tt('expenses:delete.action') }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: tt('expenses:edit.back') })).toBeInTheDocument();
+    expect(await getA11yViolations(container)).toEqual([]);
+  });
+
+  it("shows the note for another member's entry, even a new one", async () => {
+    fetchExpense.mockResolvedValue({ ...REPAIR, createdBy: 'user-2' });
+    await renderAt('/expenses/expense-1/edit');
+    expect(await screen.findByText(tt('expenses:errors.changeClosed'))).toBeInTheDocument();
+  });
+
+  it('lets the admin edit an old entry someone else added', async () => {
+    fetchExpense.mockResolvedValue({
+      ...REPAIR,
+      createdBy: 'user-2',
+      createdAt: '2026-01-01T08:00:00Z',
+    });
+    await renderAt('/expenses/expense-1/edit', { role: 'admin' });
+
+    expect(await screen.findByLabelText(amountLabel())).toHaveValue('3500');
+    expect(screen.queryByText(tt('expenses:errors.changeClosed'))).not.toBeInTheDocument();
+  });
+
+  it('explains a save the database refuses because the time ran out', async () => {
+    updateExpense.mockRejectedValue({ code: '42501', hint: 'expense_change_closed' });
+    const user = userEvent.setup();
+    await renderAt('/expenses/expense-1/edit');
+
+    await screen.findByLabelText(amountLabel());
+    await user.click(screen.getByRole('button', { name: tt('expenses:edit.submit') }));
+
+    expect(await screen.findByText(tt('expenses:errors.changeClosed'))).toBeInTheDocument();
+  });
+
   it('saves changes and goes back to the car with a notice', async () => {
     const user = userEvent.setup();
     const { router, container } = await renderAt('/expenses/expense-1/edit');

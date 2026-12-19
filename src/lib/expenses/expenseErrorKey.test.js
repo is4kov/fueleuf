@@ -12,6 +12,12 @@ describe('expenseErrorKey', () => {
     );
   });
 
+  it('explains a change the edit limit refuses (#39)', () => {
+    expect(expenseErrorKey({ code: '42501', hint: 'expense_change_closed' })).toBe(
+      'expenses:errors.changeClosed',
+    );
+  });
+
   it('maps known codes', () => {
     expect(expenseErrorKey({ code: '23503' })).toBe('expenses:errors.dataChanged');
     expect(expenseErrorKey({ code: '42501' })).toBe('expenses:errors.notSaved');
