@@ -7,6 +7,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
 import { APP_NAME } from './src/constants/app.js';
 import { DEFAULT_LANGUAGE } from './src/constants/i18n.js';
 import { OCR_DIR, ocrAssets } from './scripts/ocrAssets.js';
+import { thirdPartyLicenses } from './scripts/thirdPartyLicenses.js';
 
 /** GitHub Pages serves the app from https://<owner>.github.io/fueleuf/ */
 const BASE_PATH = '/fueleuf/';
@@ -25,6 +26,8 @@ export default defineConfig({
   plugins: [
     react(),
     ocrAssets(),
+    // Licence notices of every shipped library in <base>/third-party-licenses.txt (#81).
+    thirdPartyLicenses(),
     VitePWA({
       // Never update silently: the app asks first, so nobody loses a half-filled form.
       registerType: 'prompt',
