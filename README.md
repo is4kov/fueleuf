@@ -145,6 +145,24 @@ FueLeuf is private. A signed-out visitor sees only the access password screen; t
 - **Give it** to the people you choose, outside the app (e.g. in a messenger).
 - **Local Supabase:** no password is set after `npx supabase start`. To create a new account locally, set one with `psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -c "select public.set_access_password('<password>');"`.
 
+## Push notifications
+
+When someone adds an expense, the car's other drivers get a push notification on every phone where they turned notifications on (home screen card or **Settings → Notifications**). On iPhone this works only in the app added to the Home Screen (iOS 16.4+). The `notify` Edge Function ([supabase/functions/notify](supabase/functions/notify)) sends them; the **Deploy functions** workflow ([.github/workflows/functions.yml](.github/workflows/functions.yml)) deploys it on every merge to `main` that changes it or the texts it uses, or by hand (**Actions → Deploy functions → Run workflow**). Apple's and Google's push services are free and need no account.
+
+One-time setup:
+
+1. **Push keys (VAPID).** A key pair that proves to the push services that messages come from FueLeuf. On your computer run `npx web-push generate-vapid-keys` and keep the window open.
+2. **Public key → GitHub.** **Settings → Secrets and variables → Actions → Variables → New repository variable**: `VITE_VAPID_PUBLIC_KEY` = the **Public Key**. It ships in the app, so it is a variable. Without it the app offers no notifications.
+3. **Keys → Supabase.** Supabase → **Edge Functions → Secrets** → add three secrets: `VAPID_PUBLIC_KEY` (the Public Key), `VAPID_PRIVATE_KEY` (the Private Key) and `VAPID_SUBJECT` (`mailto:` plus an email the push services may write to about problems). The private key goes nowhere else: not in the repo, not in a chat.
+4. **Token permission.** The `SUPABASE_ACCESS_TOKEN` repo secret must be allowed to deploy functions. Supabase → account menu → **Access Tokens**: give the token the **Edge Functions** write permission, or generate a new one with the permissions it has now plus that one and replace the secret.
+5. **Deploy.** After the merge, check that **Actions → Deploy functions** is green (re-run it after steps 3-4 if it ran earlier), and that **Actions → Deploy** ran after step 2 (re-run it otherwise, so the app gets the public key).
+
+Check: two people who drive the same car turn notifications on; one adds an expense, the other gets "<car>: new expense" within seconds, and a tap opens that car's expenses.
+
+Changing the keys later makes every phone's subscription stop working: people turn notifications off and on again in Settings.
+
+**Local:** put test keys in `supabase/functions/.env` (git-ignored) with the same three names, then run `npx supabase functions serve`; push services need a real phone and the deployed app.
+
 ## Resuming a paused Supabase project
 
 Supabase pauses free projects after about 7 days without activity. There is no keep-alive yet; the daily backup planned after the MVP (#18) will keep the project active. If it gets paused:
