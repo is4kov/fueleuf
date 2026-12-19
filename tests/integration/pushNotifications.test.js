@@ -4,7 +4,7 @@ import { createAdminClient } from './supabaseClient.js';
 
 /** A made-up push subscription; `n` keeps endpoints unique. */
 const subscription = (n, language = 'en-US') => ({
-  p_endpoint: `https://push.example.com/send/${n}-${crypto.randomUUID()}`,
+  p_endpoint: `https://fcm.googleapis.com/fcm/send/${n}-${crypto.randomUUID()}`,
   p_p256dh: `p256dh-${n}`,
   p_auth_secret: `auth-${n}`,
   p_language: language,
@@ -62,12 +62,41 @@ describe('push notifications', () => {
       expect(row.user_id).toBe(b.userIds.member);
     });
 
-    it('refuses an address that is not https', async () => {
+    it.each([
+      ['not https', 'http://fcm.googleapis.com/fcm/send/plain'],
+      ['not a known push service', 'https://push.example.com/send/a'],
+      ['a look-alike host', 'https://fcm.googleapis.com.example.com/send/a'],
+    ])('refuses an address that is %s', async (_case, endpoint) => {
       const { error } = await a.as.admin.rpc('save_push_subscription', {
         ...subscription(3),
-        p_endpoint: 'http://push.example.com/plain',
+        p_endpoint: endpoint,
       });
       expect(error?.code).toBe(PG.CHECK_VIOLATION);
+    });
+
+    it('accepts the push services of Apple, Mozilla and Microsoft', async () => {
+      for (const endpoint of [
+        'https://web.push.apple.com/a',
+        'https://updates.push.services.mozilla.com/wpush/v2/a',
+        'https://wns2-par02p.notify.windows.com/w/?token=a',
+      ]) {
+        must(
+          await b.as.inactive.rpc('save_push_subscription', {
+            ...subscription(8),
+            p_endpoint: `${endpoint}-${crypto.randomUUID()}`,
+          }),
+        );
+      }
+      expect(await rowsOf(b.userIds.inactive)).toHaveLength(3);
+    });
+
+    it('keeps the 10 most recently saved phones of a person', async () => {
+      const subs = Array.from({ length: 11 }, (_, i) => subscription(`cap-${i}`));
+      for (const sub of subs) must(await b.as.admin.rpc('save_push_subscription', sub));
+      const endpoints = (await rowsOf(b.userIds.admin)).map((row) => row.endpoint);
+      expect(endpoints).toHaveLength(10);
+      expect(endpoints).not.toContain(subs[0].p_endpoint);
+      expect(endpoints).toContain(subs[10].p_endpoint);
     });
 
     it('shows each person only their own phones', async () => {
@@ -84,7 +113,7 @@ describe('push notifications', () => {
     it('gives the API no direct insert or update', async () => {
       const insert = await a.as.admin.from('push_subscriptions').insert({
         user_id: a.userIds.admin,
-        endpoint: 'https://push.example.com/direct',
+        endpoint: 'https://fcm.googleapis.com/fcm/send/direct',
         p256dh: 'k',
         auth_secret: 'k',
         language: 'en-US',

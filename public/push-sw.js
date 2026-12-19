@@ -10,6 +10,22 @@ const ICON = 'pwa-192x192.png';
 /** Shown as the title if a message ever comes without one (the app name, as in the manifest). */
 const FALLBACK_TITLE = 'FueLeuf';
 
+/**
+ * The address a tap opens: the message's link inside the app, or the app's start page for anything
+ * else (a broken link or another site).
+ * @param {string | undefined} url - relative to the app, e.g. `#/expenses?car=...`
+ * @param {string} scope - the app's address
+ * @returns {string}
+ */
+function appUrl(url, scope) {
+  try {
+    const href = new URL(url || '', scope).href;
+    return href.startsWith(scope) ? href : scope;
+  } catch {
+    return scope;
+  }
+}
+
 self.addEventListener('push', (event) => {
   let message = {};
   try {
@@ -27,7 +43,7 @@ self.addEventListener('push', (event) => {
       tag: message.tag,
       lang: message.lang,
       icon: new URL(ICON, scope).href,
-      data: { url: new URL(message.url || '', scope).href },
+      data: { url: appUrl(message.url, scope) },
     }),
   );
 });
@@ -42,9 +58,15 @@ self.addEventListener('notificationclick', (event) => {
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       const open = windows.find((client) => client.url.startsWith(scope));
       if (open) {
-        await open.focus();
-        if ('navigate' in open) await open.navigate(url);
-        return;
+        try {
+          // navigate() refuses a window this service worker does not control yet (e.g. the first
+          // start after installing); a new window opens the page then.
+          await open.focus();
+          await open.navigate(url);
+          return;
+        } catch {
+          // Falls through to a new window.
+        }
       }
       await self.clients.openWindow(url);
     })(),

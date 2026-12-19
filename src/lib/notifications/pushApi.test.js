@@ -92,13 +92,16 @@ describe('push notifications api', () => {
     expect(subscription.unsubscribe).toHaveBeenCalled();
   });
 
-  it('keeps the browser subscription when the server refuses the removal', async () => {
+  it.each([
+    ['refuses', () => supabase.rpc.mockResolvedValue({ data: null, error: new Error('expired') })],
+    ['cannot be reached', () => supabase.rpc.mockRejectedValue(new TypeError('offline'))],
+  ])('still unsubscribes the browser when the server %s', async (_case, failServer) => {
     const subscription = fakeSubscription();
     stubServiceWorker(subscription);
-    supabase.rpc.mockResolvedValue({ data: null, error: new Error('offline') });
+    failServer();
 
-    await expect(turnOffPush()).rejects.toThrow();
-    expect(subscription.unsubscribe).not.toHaveBeenCalled();
+    await expect(turnOffPush()).resolves.toBeUndefined();
+    expect(subscription.unsubscribe).toHaveBeenCalled();
   });
 
   it('refreshes the stored phone only when notifications are on', async () => {

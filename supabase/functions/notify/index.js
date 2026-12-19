@@ -17,6 +17,7 @@ import enNotifications from '../../../src/locales/en-US/notifications.json' with
 import ukCommon from '../../../src/locales/uk-UA/common.json' with { type: 'json' };
 import ukNotifications from '../../../src/locales/uk-UA/notifications.json' with { type: 'json' };
 import { NOTIFICATION_KINDS } from '../../../src/constants/notifications.js';
+import { handleNotify } from './handler.js';
 import { newExpenseMessage } from './messages.js';
 import { vapidKeysToJwk } from './vapid.js';
 
@@ -38,28 +39,6 @@ const KINDS = Object.freeze({
     message: (row, id) => newExpenseMessage(row, id, TEXTS),
   },
 });
-
-/** How long a push service keeps trying to deliver a message to a phone that is off: one day. */
-const PUSH_TTL_SECONDS = 24 * 60 * 60;
-
-/** A push service answers 404 or 410 when the phone's subscription no longer exists. */
-const GONE_STATUSES = new Set([404, 410]);
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** CORS: the app (GitHub Pages) calls the function from another origin. */
-const CORS_HEADERS = Object.freeze({
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-});
-
-/**
- * @param {number} status
- * @param {object} body
- * @returns {Response}
- */
-const reply = (status, body) => Response.json(body, { status, headers: CORS_HEADERS });
 
 /**
  * A key of a Supabase-provided JSON dictionary of keys (`SUPABASE_SECRET_KEYS`), or the legacy key.
@@ -108,57 +87,14 @@ async function callerId(request) {
   return error ? null : (data.user?.id ?? null);
 }
 
-Deno.serve(async (request) => {
-  if (request.method === 'OPTIONS') return new Response(null, { headers: CORS_HEADERS });
-  if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' });
-
-  const userId = await callerId(request);
-  if (!userId) return reply(401, { error: 'not_signed_in' });
-
-  const { kind, id } = await request.json().catch(() => ({}));
-  const type = Object.hasOwn(KINDS, kind) ? KINDS[kind] : null;
-  if (!type || typeof id !== 'string' || !UUID.test(id)) {
-    return reply(400, { error: 'bad_request' });
-  }
-
-  // Checked before claiming, so a notification is never marked sent while it cannot be sent.
-  const appServer = await getAppServer();
-  if (!appServer) return reply(503, { error: 'push_not_set_up' });
-
-  const admin = createClient(
+/** @returns {object} a Supabase client with the secret key (bypasses RLS) */
+const createAdmin = () =>
+  createClient(
     Deno.env.get('SUPABASE_URL'),
     supabaseKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY'),
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
-  const { data: rows, error } = await type.claim(admin, id, userId);
-  if (error) {
-    console.error('claim failed', error);
-    return reply(500, { error: 'claim_failed' });
-  }
 
-  const results = await Promise.allSettled(
-    rows.map((row) =>
-      appServer
-        .subscribe({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth_secret } })
-        .pushTextMessage(JSON.stringify(type.message(row, id)), { ttl: PUSH_TTL_SECONDS }),
-    ),
-  );
-
-  const gone = [];
-  results.forEach((result, index) => {
-    if (result.status === 'fulfilled') return;
-    const status = result.reason?.response?.status;
-    if (GONE_STATUSES.has(status)) gone.push(rows[index].endpoint);
-    else console.error('push failed', status ?? String(result.reason));
-  });
-  if (gone.length > 0) {
-    const { error: deleteError } = await admin
-      .from('push_subscriptions')
-      .delete()
-      .in('endpoint', gone);
-    if (deleteError) console.error('removing gone phones failed', deleteError);
-  }
-
-  const sent = results.filter((result) => result.status === 'fulfilled').length;
-  return reply(200, { sent, gone: gone.length });
-});
+Deno.serve((request) =>
+  handleNotify(request, { getCallerId: callerId, getAppServer, createAdmin, kinds: KINDS }),
+);

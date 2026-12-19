@@ -53,15 +53,24 @@ export async function turnOnPush(language) {
 }
 
 /**
- * Turns notifications off for this phone: removes the stored subscription first (it needs the
- * sign-in), then unsubscribes the browser.
+ * Turns notifications off for this phone (the Settings switch, and sign-out). The browser is
+ * always unsubscribed, even when removing the stored subscription fails (offline, sign-in
+ * expired): a signed-out phone must never keep showing the family's expenses. A row left behind
+ * is removed by the `notify` function the next time, when the push service answers that the
+ * phone is gone.
  * @returns {Promise<void>}
+ * @throws only when the browser itself refuses to unsubscribe
  */
 export async function turnOffPush() {
   const subscription = await getPushSubscription();
   if (!subscription) return;
-  unwrap(await supabase.rpc('delete_push_subscription', { p_endpoint: subscription.endpoint }));
-  await subscription.unsubscribe();
+  try {
+    unwrap(await supabase.rpc('delete_push_subscription', { p_endpoint: subscription.endpoint }));
+  } catch {
+    // Left for `notify` to clean up (see above).
+  } finally {
+    await subscription.unsubscribe();
+  }
 }
 
 /**
