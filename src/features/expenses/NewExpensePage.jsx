@@ -118,10 +118,11 @@ export default function NewExpensePage() {
           vehicles={activeVehicles}
           categories={data.categories}
           fuelTypes={data.fuelTypes}
-          drivers={data.members.map((member) => ({
+          members={data.members.map((member) => ({
             value: member.id,
             label: member.displayName,
           }))}
+          memberId={data.membership.id}
           defaultValues={newExpenseValues({
             activeVehicles,
             carId: searchParams.get('car'),

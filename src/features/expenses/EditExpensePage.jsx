@@ -128,9 +128,9 @@ export default function EditExpensePage() {
   const vehicles = data.vehicles.filter(
     (vehicle) => !vehicle.isArchived || vehicle.id === entry.vehicleId,
   );
-  const drivers = data.members.map((member) => ({ value: member.id, label: member.displayName }));
-  if (!drivers.some((driver) => driver.value === entry.driverMemberId)) {
-    drivers.push({
+  const members = data.members.map((member) => ({ value: member.id, label: member.displayName }));
+  if (!members.some((member) => member.value === entry.driverMemberId)) {
+    members.push({
       value: entry.driverMemberId,
       label: t('form.formerMember', { name: entry.driverName }),
     });
@@ -165,7 +165,8 @@ export default function EditExpensePage() {
         vehicles={vehicles}
         categories={data.categories}
         fuelTypes={data.fuelTypes}
-        drivers={drivers}
+        members={members}
+        memberId={data.membership.id}
         defaultValues={{
           ...EMPTY_EXPENSE_VALUES,
           ...toExpenseFormValues(entry, i18n.resolvedLanguage),

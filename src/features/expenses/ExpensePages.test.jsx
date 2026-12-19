@@ -129,6 +129,7 @@ const GREY = {
   initialOdometerKm: 0,
   isArchived: false,
   fuelTypes: ['petrol', 'lpg'],
+  driverMemberIds: ['member-1', 'member-2'],
 };
 const BLUE = { ...GREY, id: 'car-2', name: 'car-e', fuelTypes: ['diesel'] };
 const OLD = { ...GREY, id: 'car-3', name: 'car-d', isArchived: true, fuelTypes: ['petrol'] };
@@ -217,7 +218,11 @@ describe('NewExpensePage', () => {
     expect(screen.getAllByRole('option').map((option) => option.textContent)).not.toContain(
       'car-d',
     );
-    expect(screen.getByLabelText(tt('expenses:form.driver'))).toHaveValue('member-1');
+    // The person adding it is the driver until "someone else's expense" is ticked (#57).
+    expect(
+      screen.getByRole('checkbox', { name: tt('expenses:form.otherDriver') }),
+    ).not.toBeChecked();
+    expect(screen.queryByLabelText(tt('expenses:form.driver'))).not.toBeInTheDocument();
     expect(await getA11yViolations(container)).toEqual([]);
 
     await user.selectOptions(screen.getByLabelText(tt('expenses:form.category')), 'fuel');

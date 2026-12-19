@@ -18,6 +18,12 @@ describe('expenseErrorKey', () => {
     );
   });
 
+  it('explains a driver who does not drive the car (#57)', () => {
+    expect(expenseErrorKey({ code: '22023', hint: 'driver_not_on_car' })).toBe(
+      'expenses:errors.driverNotOnCar',
+    );
+  });
+
   it('maps known codes', () => {
     expect(expenseErrorKey({ code: '23503' })).toBe('expenses:errors.dataChanged');
     expect(expenseErrorKey({ code: '42501' })).toBe('expenses:errors.notSaved');

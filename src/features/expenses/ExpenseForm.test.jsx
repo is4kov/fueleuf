@@ -30,18 +30,41 @@ const FUEL_TYPES = [
   { key: 'lpg', unit: 'l' },
   { key: 'electric', unit: 'kwh' },
 ];
-const GREY = { id: 'car-1', name: 'car-a', isArchived: false, fuelTypes: ['petrol', 'lpg'] };
-const VOLT = { id: 'car-2', name: 'car-b', isArchived: false, fuelTypes: ['electric'] };
+const GREY = {
+  id: 'car-1',
+  name: 'car-a',
+  isArchived: false,
+  fuelTypes: ['petrol', 'lpg'],
+  driverMemberIds: ['member-1', 'member-2'],
+};
+/** A car that member-1, who fills in the form, does not drive. */
+const VOLT = {
+  id: 'car-2',
+  name: 'car-b',
+  isArchived: false,
+  fuelTypes: ['electric'],
+  driverMemberIds: ['member-2', 'member-3'],
+};
 const NEW_CAR = {
   id: 'car-3',
   name: 'car-c',
   isArchived: false,
   initialOdometerKm: 80_000,
   fuelTypes: ['petrol'],
+  driverMemberIds: ['member-1'],
 };
-const DRIVERS = [
+/** A car that member-1 and member-3 drive. */
+const SHARED = {
+  id: 'car-4',
+  name: 'car-d',
+  isArchived: false,
+  fuelTypes: ['petrol'],
+  driverMemberIds: ['member-1', 'member-3'],
+};
+const MEMBERS = [
   { value: 'member-1', label: 'member-a' },
   { value: 'member-2', label: 'member-b' },
+  { value: 'member-3', label: 'member-c' },
 ];
 const PREVIOUS = { expenseDate: '2026-12-01', odometerKm: 120_000 };
 
@@ -55,7 +78,8 @@ async function renderForm(values = {}, props = {}) {
         vehicles={[GREY, VOLT, NEW_CAR]}
         categories={['fuel', 'repair', 'other']}
         fuelTypes={FUEL_TYPES}
-        drivers={DRIVERS}
+        members={MEMBERS}
+        memberId="member-1"
         defaultValues={{
           ...EMPTY_EXPENSE_VALUES,
           expenseDate: '2026-12-05',
@@ -555,5 +579,126 @@ describe('ExpenseForm', () => {
     expect(screen.getByLabelText(tt('expenses:form.odometerOptional'))).toHaveFocus();
     expect(screen.getByRole('button', { name: tt('expenses:new.submit') })).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+describe('ExpenseForm driver (#57)', () => {
+  const REPAIR = { categoryKey: 'repair', amount: '500' };
+  const save = (user) =>
+    user.click(screen.getByRole('button', { name: tt('expenses:new.submit') }));
+  const otherBox = () => screen.queryByRole('checkbox', { name: tt('expenses:form.otherDriver') });
+  const driverField = () => screen.queryByRole('combobox', { name: tt('expenses:form.driver') });
+
+  it('saves the person adding it as the driver while the box is not ticked', async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = await renderForm({ ...REPAIR, vehicleId: 'car-1' });
+
+    expect(otherBox()).not.toBeChecked();
+    expect(driverField()).not.toBeInTheDocument();
+    await save(user);
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ driverMemberId: 'member-1' });
+  });
+
+  it("offers only the car's other drivers once ticked, and asks to pick one", async () => {
+    const user = userEvent.setup();
+    const { container, onSubmit } = await renderForm({ ...REPAIR, vehicleId: 'car-1' });
+
+    await user.click(otherBox());
+    const options = [...driverField().querySelectorAll('option')].map((option) => option.value);
+    expect(options).toEqual(['', 'member-2']);
+    await save(user);
+    expect(await screen.findByText(tt('expenses:form.errors.driverRequired'))).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.selectOptions(driverField(), 'member-2');
+    expect(await getA11yViolations(container)).toEqual([]);
+    await save(user);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ driverMemberId: 'member-2' });
+  });
+
+  it('hides the box on a car nobody else drives', async () => {
+    await renderForm({ ...REPAIR, vehicleId: 'car-3' });
+
+    expect(otherBox()).not.toBeInTheDocument();
+    expect(driverField()).not.toBeInTheDocument();
+  });
+
+  it('asks someone who does not drive the car to pick one of its drivers', async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = await renderForm({ ...REPAIR, vehicleId: 'car-2' });
+
+    expect(otherBox()).not.toBeInTheDocument();
+    expect(driverField()).toHaveAccessibleDescription(tt('expenses:form.driverNotYourCar'));
+    const options = [...driverField().querySelectorAll('option')].map((option) => option.value);
+    expect(options).toEqual(['', 'member-2', 'member-3']);
+    await save(user);
+    expect(await screen.findByText(tt('expenses:form.errors.driverRequired'))).toBeInTheDocument();
+
+    await user.selectOptions(driverField(), 'member-3');
+    await save(user);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ driverMemberId: 'member-3' });
+  });
+
+  it('clears a picked driver who does not drive the newly chosen car', async () => {
+    const user = userEvent.setup();
+    await renderForm(
+      { ...REPAIR, vehicleId: 'car-1' },
+      { vehicles: [GREY, VOLT, NEW_CAR, SHARED] },
+    );
+
+    await user.click(otherBox());
+    await user.selectOptions(driverField(), 'member-2');
+    await user.selectOptions(screen.getByLabelText(tt('expenses:form.car')), SHARED.id);
+
+    expect(otherBox()).toBeChecked();
+    expect(driverField()).toHaveValue('');
+  });
+
+  it('falls back to the person adding it on a car nobody else drives, even when ticked', async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = await renderForm({ ...REPAIR, vehicleId: 'car-1' });
+
+    await user.click(otherBox());
+    await user.selectOptions(driverField(), 'member-2');
+    await user.selectOptions(screen.getByLabelText(tt('expenses:form.car')), 'car-3');
+
+    expect(otherBox()).not.toBeInTheDocument();
+    expect(driverField()).not.toBeInTheDocument();
+    await save(user);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ driverMemberId: 'member-1' });
+  });
+
+  it("brings an edited entry's driver back when its own car is chosen again", async () => {
+    const user = userEvent.setup();
+    await renderForm(
+      { ...REPAIR, vehicleId: 'car-1', driverMemberId: 'member-3' },
+      { expenseId: 'expense-1' },
+    );
+    const car = screen.getByLabelText(tt('expenses:form.car'));
+
+    await user.selectOptions(car, 'car-3');
+    await user.selectOptions(car, 'car-1');
+
+    expect(otherBox()).toBeChecked();
+    expect(driverField()).toHaveValue('member-3');
+  });
+
+  it("keeps an edited entry's driver who no longer drives the car while the car stays", async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = await renderForm(
+      { ...REPAIR, vehicleId: 'car-1', driverMemberId: 'member-3' },
+      { expenseId: 'expense-1' },
+    );
+
+    expect(otherBox()).toBeChecked();
+    expect(driverField()).toHaveValue('member-3');
+    await save(user);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ driverMemberId: 'member-3' });
   });
 });

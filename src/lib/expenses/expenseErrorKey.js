@@ -6,6 +6,8 @@ const HINT_KEYS = Object.freeze({
   expense_date_in_future: 'expenses:errors.dateInFuture',
   // Trigger expenses_change_allowed: not the admin, and not the author within 24 hours (#39).
   expense_change_closed: 'expenses:errors.changeClosed',
+  // Trigger expenses_driver_on_car: the driver does not drive the car (e.g. unticked meanwhile, #57).
+  driver_not_on_car: 'expenses:errors.driverNotOnCar',
 });
 
 /** Postgres error codes raised when saving an expense, mapped to locale keys (with namespace). */

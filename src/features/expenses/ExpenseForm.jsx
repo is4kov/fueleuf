@@ -47,6 +47,7 @@ import {
   paidPerUnitMinor,
 } from './odometerCheck.js';
 import { pickOdometer } from './photoReading.js';
+import { driverChoices } from './driverChoices.js';
 
 /** Error type of an odometer that does not fit the car's other entries; its message is ready text. */
 const ODOMETER_ORDER_ERROR = 'odometerOrder';
@@ -67,7 +68,9 @@ const BLOCKING_ODOMETER_KEYS = Object.freeze({
  * @param {import('../../lib/vehicles/vehicleApi.js').Vehicle[]} props.vehicles - cars to offer
  * @param {string[]} props.categories - category keys, in order
  * @param {import('../../lib/vehicles/vehicleApi.js').FuelType[]} props.fuelTypes - every fuel, for units
- * @param {Array<{ value: string, label: string }>} props.drivers - members to offer as the driver
+ * @param {Array<{ value: string, label: string }>} props.members - names of the members who may be
+ *   the driver: everyone in the family, plus an edited entry's driver who has left it
+ * @param {string} props.memberId - the signed-in member: the driver unless "someone else's" is ticked
  * @param {import('./expenseSchema.js').ExpenseFormValues} props.defaultValues - starting values
  * @param {string} [props.expenseId] - the expense being edited, left out of the odometer check
  * @param {string} props.submitLabel - text of the save button (translated)
@@ -90,7 +93,8 @@ export default function ExpenseForm({
   vehicles,
   categories,
   fuelTypes,
-  drivers,
+  members,
+  memberId,
   defaultValues,
   expenseId,
   isBlocked = false,
@@ -111,6 +115,7 @@ export default function ExpenseForm({
     control,
     handleSubmit,
     setValue,
+    getValues,
     setError,
     setFocus,
     formState: { errors, isSubmitting, dirtyFields },
@@ -155,6 +160,10 @@ export default function ExpenseForm({
    */
   const [question, setQuestion] = useState(null);
   const [checkFailed, setCheckFailed] = useState(false);
+  /** "Someone else's expense" is ticked: the driver is picked from the car's other drivers. */
+  const [isOtherDriver, setIsOtherDriver] = useState(
+    Boolean(defaultValues.driverMemberId) && defaultValues.driverMemberId !== memberId,
+  );
   const questionRef = useRef(null);
 
   const isFuel = categoryKey === EXPENSE_CATEGORY_KEYS.FUEL;
@@ -170,6 +179,20 @@ export default function ExpenseForm({
   const carFuels = vehicle?.fuelTypes ?? [];
   const startKm = vehicle?.initialOdometerKm ?? 0;
   const carFuelsKey = carFuels.join(',');
+  // An edited entry keeps its driver while its car stays, even one who no longer drives it.
+  const keptDriverId =
+    expenseId && vehicleId === defaultValues.vehicleId ? defaultValues.driverMemberId : null;
+  const driverChoice = driverChoices({
+    members,
+    memberId,
+    carDriverIds: vehicle ? vehicle.driverMemberIds : null,
+    keptDriverId,
+  });
+  // The tick box shows only when someone else can be picked; with nobody else, it does not count.
+  const canPickOther = driverChoice.canBeSelf && driverChoice.others.length > 0;
+  const isPickingOther = canPickOther && isOtherDriver;
+  const showDriverSelect = !driverChoice.canBeSelf || isPickingOther;
+  const otherDriversKey = driverChoice.others.map((option) => option.value).join(',');
   const unitKey =
     fuelTypes.find((fuel) => fuel.key === (fuelType || carFuels[0]))?.unit ?? DEFAULT_FUEL_UNIT;
   const unit = t(`common:fuelUnits.${unitKey}`);
@@ -199,6 +222,21 @@ export default function ExpenseForm({
     // Runs when the car changes, not on every fuel pick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [carFuelsKey, setValue]);
+
+  // The driver follows the car and the tick box: the person adding it, or one of the car's other
+  // drivers. A pick the newly chosen car does not allow is cleared; back on an edited entry's own
+  // car, its driver comes back.
+  useEffect(() => {
+    const current = getValues('driverMemberId');
+    const allowed = otherDriversKey.split(',');
+    if (!showDriverSelect) {
+      if (current !== memberId) setValue('driverMemberId', memberId);
+    } else if (!allowed.includes(current)) {
+      setValue('driverMemberId', allowed.includes(keptDriverId) ? keptDriverId : '');
+    }
+    // Runs when the car, its drivers or the tick box change, not on every pick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [otherDriversKey, showDriverSelect, keptDriverId, memberId, setValue]);
 
   // Ticking the free tick box clears what was paid, so unticking starts from an empty amount and no bonuses.
   useEffect(() => {
@@ -517,14 +555,23 @@ export default function ExpenseForm({
           {...register('odometerIsApprox')}
         />
       )}
-      <SelectField
-        label={t('form.driver')}
-        hint={t('form.driverHint')}
-        placeholder={t('form.choose')}
-        options={drivers}
-        error={fieldError('driverMemberId')}
-        {...register('driverMemberId')}
-      />
+      {canPickOther && (
+        <CheckboxField
+          label={t('form.otherDriver')}
+          checked={isOtherDriver}
+          onChange={(event) => setIsOtherDriver(event.target.checked)}
+        />
+      )}
+      {showDriverSelect && (
+        <SelectField
+          label={t('form.driver')}
+          hint={driverChoice.canBeSelf ? undefined : t('form.driverNotYourCar')}
+          placeholder={t('form.choose')}
+          options={driverChoice.others}
+          error={fieldError('driverMemberId')}
+          {...register('driverMemberId')}
+        />
+      )}
       <TextAreaField
         label={t('form.description')}
         hint={t('form.descriptionHint')}
