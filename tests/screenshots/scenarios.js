@@ -46,6 +46,8 @@ const HISTORY = [
   'src/features/expenses/MapDialog',
   'src/features/expenses/PhotoViewer',
   'src/features/expenses/odometerCheck',
+  // The photo gallery borrows the photo field's styles.
+  'src/features/expenses/PhotoField.module.css',
 ];
 const EXPENSE_FORM = ['src/features/expenses/'];
 const CARS = ['src/features/cars/'];
