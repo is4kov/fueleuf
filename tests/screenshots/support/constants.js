@@ -13,5 +13,5 @@ export const PREVIEW_PORT = 4180;
  */
 export const FROZEN_NOW = '2026-06-15T09:00:00.000Z';
 
-/** Where the pictures are written, as `<phone>-<language>-<scenario>.png`. */
+/** Where the pictures are written, as `<phone>-<language>-<scenario>.jpg`. */
 export const SCREENSHOTS_DIR = 'screenshots/output';

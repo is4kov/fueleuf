@@ -55,7 +55,7 @@ export async function settle(page) {
 }
 
 /**
- * Takes the full-page picture `<phone>-<language>-<name>.png`.
+ * Takes the full-page picture `<phone>-<language>-<name>.jpg`.
  * @param {import('@playwright/test').Page} page - the page
  * @param {{ phone: string, language: string, name: string }} names - parts of the file name
  */
@@ -71,7 +71,11 @@ export async function capture(page, { phone, language, name }) {
     await settle(page);
   }
   await page.screenshot({
-    path: `${SCREENSHOTS_DIR}/${phone}-${language}-${name}.png`,
+    path: `${SCREENSHOTS_DIR}/${phone}-${language}-${name}.jpg`,
+    // JPEG keeps text sharp at full phone resolution at a fraction of the PNG size, so the
+    // pictures load quickly in the PR comment.
+    type: 'jpeg',
+    quality: 80,
     fullPage: true,
     animations: 'disabled',
   });

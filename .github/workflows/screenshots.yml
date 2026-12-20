@@ -1,13 +1,15 @@
-# Screenshots of the screens a PR touches (#83), on the owner's two target phones (iPhone 17 Pro on
-# WebKit, Samsung Galaxy S26 Ultra on Chromium) in every UI language. The app runs against a fake
-# backend with made-up data inside the test: no Supabase project, account or secret is used.
-# Not a required check: it gives pictures to look at, it does not gate the merge.
-# The pictures are a zip attached to the run (link in the run summary), kept for 14 days.
+# Screenshots of the screens a PR touches (#83), shown in the PR itself: one comment (or a few, for
+# a long set) with the iPhone 17 Pro (WebKit) and Samsung Galaxy S26 Ultra (Chromium) pictures side
+# by side in every UI language, updated on every push. The app runs against a fake backend with
+# made-up data inside the test: no Supabase project, account or secret is used.
+# The pictures live on the PR's own branch `screenshots/pr-<number>`, replaced on every run and
+# deleted when the PR is closed. Not a required check: it shows pictures, it does not gate merges.
 name: Screenshots
 
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, closed]
     # Only PRs that can change what the app shows; scripts/pick-screenshots.js then narrows it down.
     paths:
       - 'src/**'
@@ -19,8 +21,9 @@ on:
       - 'package-lock.json'
       - 'tests/screenshots/**'
       - 'scripts/pick*.js'
+      - 'scripts/screenshot*.js'
       - '.github/workflows/screenshots.yml'
-  # By hand: every scenario.
+  # By hand: every scenario; the pictures are a zip attached to the run.
   workflow_dispatch:
 
 permissions:
@@ -30,11 +33,20 @@ concurrency:
   group: screenshots-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  PR: ${{ github.event.pull_request.number }}
+  BRANCH: screenshots/pr-${{ github.event.pull_request.number }}
+  MARKER: '<!-- fueleuf-screenshots'
+
 jobs:
+  # Runs the PR's code, so it gets a read-only token.
   screenshots:
     name: Screenshots
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs:
+      run: ${{ steps.pick.outputs.run }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -65,44 +77,106 @@ jobs:
         run: npx playwright install --with-deps webkit chromium
 
       - name: Take screenshots
+        id: take
         if: steps.pick.outputs.run == 'true'
         env:
           SCREENSHOT_SCENARIOS: ${{ steps.pick.outputs.scenarios }}
         run: npm run screenshots
 
-      # Uploaded even when a scenario failed: the pictures taken so far and the failure details.
+      # The comment text, written here so the job that posts it never runs the PR's code.
+      - name: Write the PR comment
+        if: always() && steps.pick.outputs.run == 'true' && github.event_name == 'pull_request'
+        env:
+          BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/refs/heads/${{ env.BRANCH }}
+          VERSION: ${{ github.run_id }}-${{ github.run_attempt }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PICKED: ${{ steps.pick.outputs.scenarios != '' }}
+          FAILED: ${{ steps.take.outcome != 'success' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/screenshot-comment.js
+
+      # Pictures, comment text and failure details, for the next job (and as a zip on manual runs).
       - name: Upload screenshots
-        id: upload
         if: always() && steps.pick.outputs.run == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: screenshots-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_number) }}
+          name: screenshots
           path: screenshots/
           retention-days: 14
           if-no-files-found: warn
 
-      - name: Summary
-        if: always()
-        env:
-          RUN: ${{ steps.pick.outputs.run }}
-          SCENARIOS: ${{ steps.pick.outputs.scenarios }}
-          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+  # Publishes the pictures in the PR. Never runs the PR's code; skipped for PRs from forks.
+  publish:
+    name: Show in the PR
+    needs: screenshots
+    if: >-
+      always() && github.event_name == 'pull_request' && needs.screenshots.outputs.run == 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: screenshots
+          path: shots
+
+      # One commit with only this run's pictures, replacing the branch: no history piles up.
+      - name: Push the pictures
+        working-directory: shots/output
         run: |
-          {
-            echo "## Screenshots"
-            if [ "$RUN" != "true" ]; then
-              echo "No screen changed in this PR, so no screenshots were taken."
-              exit 0
+          git init -q --object-format=sha256 -b "$BRANCH"
+          git add -- *.jpg
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "Screenshots of PR #$PR at $HEAD_SHA"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/$BRANCH"
+
+      # Updates this workflow's comments in place, adds any extra part and deletes leftover ones.
+      - name: Post the comment
+        run: |
+          mapfile -t existing < <(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id")
+          mapfile -t parts < <(ls shots/comments/*.md | sort -V)
+          for i in "${!parts[@]}"; do
+            if [ -n "${existing[$i]:-}" ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/${existing[$i]}" -F "body=@${parts[$i]}" --silent
+            else
+              gh api "repos/$REPO/issues/$PR/comments" -F "body=@${parts[$i]}" --silent
             fi
-            echo "Scenarios: ${SCENARIOS:-all}"
-            if [ -n "$ARTIFACT_URL" ]; then
-              echo
-              echo "**[Download the screenshots (zip)]($ARTIFACT_URL)**"
-            fi
-            if [ -d screenshots/output ]; then
-              echo
-              echo "$(ls screenshots/output | wc -l) pictures:"
-              echo
-              ls screenshots/output | sed 's/^/- /'
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
+          done
+          for id in "${existing[@]:${#parts[@]}}"; do
+            gh api -X DELETE "repos/$REPO/issues/comments/$id" --silent
+          done
+          echo "Screenshots shown in the PR: ${#parts[@]} comment(s)." >> "$GITHUB_STEP_SUMMARY"
+
+  # A closed PR's pictures are deleted; its comments say so instead of showing broken pictures.
+  cleanup:
+    name: Remove the pictures
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Delete the pictures branch and update the comments
+        run: |
+          gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH" --silent || echo "No pictures branch."
+          mapfile -t existing < <(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id")
+          for id in "${existing[@]}"; do
+            printf '%s -->\n## Screenshots\n\nThe pictures were removed when this PR was closed.\n' "$MARKER" > note.md
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@note.md" --silent
+          done
