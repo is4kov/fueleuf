@@ -85,7 +85,7 @@ jobs:
 
       # The comment text, written here so the job that posts it never runs the PR's code.
       - name: Write the PR comment
-        if: always() && steps.pick.outputs.run == 'true' && github.event_name == 'pull_request'
+        if: ${{ !cancelled() && steps.pick.outputs.run == 'true' && github.event_name == 'pull_request' }}
         env:
           BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/refs/heads/${{ env.BRANCH }}
           VERSION: ${{ github.run_id }}-${{ github.run_attempt }}
@@ -97,7 +97,7 @@ jobs:
 
       # Pictures, comment text and failure details, for the next job (and as a zip on manual runs).
       - name: Upload screenshots
-        if: always() && steps.pick.outputs.run == 'true'
+        if: ${{ !cancelled() && steps.pick.outputs.run == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: screenshots
@@ -110,8 +110,8 @@ jobs:
     name: Show in the PR
     needs: screenshots
     if: >-
-      always() && github.event_name == 'pull_request' && needs.screenshots.outputs.run == 'true' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      ${{ !cancelled() && github.event_name == 'pull_request' && needs.screenshots.outputs.run == 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -128,9 +128,15 @@ jobs:
           path: shots
 
       # One commit with only this run's pictures, replacing the branch: no history piles up.
+      # A run that took no picture (e.g. the build failed) keeps the branch; its comment says it failed.
       - name: Push the pictures
-        working-directory: shots/output
+        working-directory: shots
         run: |
+          if ! compgen -G 'output/*.jpg' > /dev/null; then
+            echo 'No pictures taken; the comment shows the failure.'
+            exit 0
+          fi
+          cd output
           git init -q --object-format=sha256 -b "$BRANCH"
           git add -- *.jpg
           git -c user.name='github-actions[bot]' \
@@ -138,10 +144,10 @@ jobs:
             commit -q -m "Screenshots of PR #$PR at $HEAD_SHA"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/$BRANCH"
 
-      # Updates this workflow's comments in place, adds any extra part and deletes leftover ones.
+      # Updates this workflow's comments in place (reading every page of comments), adds any extra part and deletes leftover ones.
       - name: Post the comment
         run: |
-          mapfile -t existing < <(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
+          mapfile -t existing < <(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" \
             --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id")
           mapfile -t parts < <(ls shots/comments/*.md | sort -V)
           for i in "${!parts[@]}"; do
@@ -174,7 +180,7 @@ jobs:
       - name: Delete the pictures branch and update the comments
         run: |
           gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH" --silent || echo "No pictures branch."
-          mapfile -t existing < <(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
+          mapfile -t existing < <(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" \
             --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id")
           for id in "${existing[@]}"; do
             printf '%s -->\n## Screenshots\n\nThe pictures were removed when this PR was closed.\n' "$MARKER" > note.md
