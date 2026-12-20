@@ -6,6 +6,7 @@
  */
 import { crc32, deflateSync } from 'node:zlib';
 
+import { NOTIFY_FUNCTION } from '../../../src/constants/notifications.js';
 import { FAKE_SUPABASE_URL, FROZEN_NOW } from './constants.js';
 import { createFakeData, IDS, SIGNED_IN } from './fixtures.js';
 import { answerTable } from './postgrest.js';
@@ -102,9 +103,6 @@ export function authError(code, status = 400) {
   return { status, body: { code, error_code: code, msg: 'fake error', message: 'fake error' } };
 }
 
-/** A request the server never answers in time, for "saving..." states. */
-export const NEVER = Symbol('never');
-
 export class FakeSupabase {
   constructor() {
     /** The made-up database; scenarios may change it before the page opens. */
@@ -124,7 +122,7 @@ export class FakeSupabase {
    * Replaces the answer to one kind of request, e.g. an error for a scenario.
    * @param {string} key - `<METHOD> <path>` after the service prefix: `POST rpc/check_access_password`,
    *   `POST expenses`, `POST auth/verify`
-   * @param {{ status: number, body: unknown } | typeof NEVER | Function} response - the answer, or a
+   * @param {{ status: number, body: unknown } | Function} response - the answer, or a
    *   function of the request that returns one
    */
   respond(key, response) {
@@ -177,7 +175,6 @@ export class FakeSupabase {
       return route.fulfill({ status: 204, headers: corsHeaders() });
     }
     const response = await this.answer(request, url);
-    if (response === NEVER) return undefined;
     // A response with its own content type (a photo) is sent as is; anything else is JSON.
     const isRaw = Boolean(response.contentType);
     return route.fulfill({
@@ -194,7 +191,7 @@ export class FakeSupabase {
    * The answer to one request to the fake Supabase.
    * @param {import('@playwright/test').Request} request - the request
    * @param {URL} url - its address
-   * @returns {Promise<{ status: number, body: unknown, contentType?: string } | typeof NEVER>}
+   * @returns {Promise<{ status: number, body: unknown, contentType?: string }>}
    */
   async answer(request, url) {
     const method = request.method();
@@ -207,25 +204,35 @@ export class FakeSupabase {
       return typeof override === 'function' ? override({ body, url }) : override;
     }
 
-    const answer =
-      service === 'auth'
-        ? this.answerAuth(method, path)
-        : service === 'rest' && path.startsWith('rpc/')
-          ? this.answerRpc(path.slice('rpc/'.length), body ?? {})
-          : service === 'rest'
-            ? answerTable(
-                { method, table: path, params: url.searchParams, headers: request.headers(), body },
-                this.data,
-                () => this.newId(),
-              )
-            : service === 'storage'
-              ? this.answerStorage(method, path, body)
-              : service === 'functions'
-                ? { status: 200, body: {} }
-                : undefined;
+    let answer;
+    try {
+      answer = this.answerKnown({ request, url, method, service, path, body });
+    } catch (error) {
+      // A query the fake database cannot read (e.g. a new kind of filter): listed, not a hang.
+      this.unknown.push(`${key} (${error.message})`);
+    }
     if (answer) return answer;
-    this.unknown.push(key);
+    if (!this.unknown.some((entry) => entry.startsWith(key))) this.unknown.push(key);
     return { status: 501, body: { code: 'fake', message: `fake: no answer for ${key}` } };
+  }
+
+  /** The built-in answer to a request, or undefined when the fake backend has none. */
+  answerKnown({ request, url, method, service, path, body }) {
+    return service === 'auth'
+      ? this.answerAuth(method, path)
+      : service === 'rest' && path.startsWith('rpc/')
+        ? this.answerRpc(path.slice('rpc/'.length), body ?? {})
+        : service === 'rest'
+          ? answerTable(
+              { method, table: path, params: url.searchParams, headers: request.headers(), body },
+              this.data,
+              () => this.newId(),
+            )
+          : service === 'storage'
+            ? this.answerStorage(method, path, body)
+            : service === 'functions' && method === 'POST' && path === NOTIFY_FUNCTION
+              ? { status: 200, body: {} }
+              : undefined;
   }
 
   /** The signed-in person becomes a member of the made-up family (onboarding, invite). */

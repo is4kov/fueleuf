@@ -6,13 +6,13 @@ import { describe, expect, it } from 'vitest';
 import { SCENARIOS } from '../tests/screenshots/scenarios.js';
 import { pickScenarios } from './pickScreenshots.js';
 
-const SCENARIO_A = { name: 'scenario-a', covers: ['src/features/cars/', 'src/lib/vehicles/'] };
+const SCENARIO_A = { name: 'scenario-a', covers: ['src/features/cars/'] };
 const SCENARIO_B = { name: 'scenario-b', covers: ['src/features/family/'] };
 const SCENARIOS_AB = [SCENARIO_A, SCENARIO_B];
 
 describe('pickScenarios', () => {
   it('takes the scenarios that cover a changed file', () => {
-    expect(pickScenarios(['src/lib/vehicles/vehicleApi.js'], SCENARIOS_AB)).toEqual({
+    expect(pickScenarios(['src/features/cars/CarPage.jsx'], SCENARIOS_AB)).toEqual({
       all: false,
       names: ['scenario-a'],
     });
@@ -23,16 +23,20 @@ describe('pickScenarios', () => {
     expect(pickScenarios(changed, SCENARIOS_AB).names).toEqual(['scenario-a']);
   });
 
-  it('takes every scenario for an app file no scenario covers', () => {
-    expect(pickScenarios(['src/components/layout/AppLayout.jsx'], SCENARIOS_AB).all).toBe(true);
+  it('takes every scenario for a feature file no scenario covers', () => {
+    expect(pickScenarios(['src/features/home/HomePage.jsx'], SCENARIOS_AB).all).toBe(true);
   });
 
-  it.each(['src/locales/en-US/cars.json', 'tests/screenshots/scenarios.js', 'package.json'])(
-    'takes every scenario for %s',
-    (file) => {
-      expect(pickScenarios([file], SCENARIOS_AB).all).toBe(true);
-    },
-  );
+  it.each([
+    'src/components/layout/AppLayout.jsx',
+    'src/lib/vehicles/vehicleApi.js',
+    'src/locales/en-US/cars.json',
+    'tests/screenshots/scenarios.js',
+    'scripts/pickScreenshots.js',
+    'package.json',
+  ])('takes every scenario for %s', (file) => {
+    expect(pickScenarios([file], SCENARIOS_AB).all).toBe(true);
+  });
 
   it('takes none for tests, docs and migrations', () => {
     const changed = [
@@ -52,9 +56,10 @@ describe('SCENARIOS', () => {
     names.forEach((name) => expect(name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/));
   });
 
-  it('each cover code that exists', () => {
+  it('cover only page code that exists', () => {
     for (const { covers } of SCENARIOS) {
       for (const prefix of covers) {
+        expect(prefix.startsWith('src/features/'), prefix).toBe(true);
         const dir = prefix.endsWith('/') ? prefix : dirname(prefix);
         const files = existsSync(dir) ? readdirSync(dir).map((file) => join(dir, file)) : [];
         expect(

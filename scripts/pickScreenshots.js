@@ -1,8 +1,9 @@
 /**
  * Which screenshot scenarios a change needs (#83), from the files it changes.
- * - A scenario is taken when a changed file starts with one of its `covers` prefixes.
- * - A changed app file that no scenario covers (layout, styles, translations, shared code) and a
- *   change to the screenshot setup itself take every scenario.
+ * - A changed file of a feature (`src/features/...`) takes the scenarios that cover it.
+ * - Any other app file (shared components and logic, layout, styles, translations), a feature file
+ *   no scenario covers, and a change to the screenshot setup itself take every scenario: shared
+ *   code shows on many screens.
  * - Tests, docs, database migrations and the rest take none.
  */
 
@@ -15,7 +16,11 @@ const TAKES_ALL = [
   /^playwright\.config\.js$/,
   /^package(-lock)?\.json$/,
   /^tests\/screenshots\//,
+  /^scripts\/pick/,
 ];
+
+/** Where page code lives; scenarios map only these files to screens. */
+const FEATURES = 'src/features/';
 
 /** App files that never change a screen: unit tests and test helpers. */
 const NOT_A_SCREEN = [/\.test\.jsx?$/, /^src\/test\//];
@@ -31,6 +36,7 @@ export function pickScenarios(changedFiles, scenarios) {
   for (const file of changedFiles) {
     if (TAKES_ALL.some((pattern) => pattern.test(file))) return { all: true, names: [] };
     if (!file.startsWith('src/') || NOT_A_SCREEN.some((pattern) => pattern.test(file))) continue;
+    if (!file.startsWith(FEATURES)) return { all: true, names: [] };
     const covering = scenarios.filter(({ covers }) =>
       covers.some((prefix) => file.startsWith(prefix)),
     );

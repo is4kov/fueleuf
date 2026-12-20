@@ -1,12 +1,12 @@
 /**
  * The screens the screenshot run takes (#83): one scenario per page and state (errors, pop-ups,
- * the result of a tap). A scenario says which code it shows (`covers`, path prefixes), so a PR
- * only gets pictures of what it changed (scripts/pick-screenshots.js). A changed app file that no
- * scenario covers (layout, styles, translations, shared code...) takes every scenario.
+ * the result of a tap). A scenario says which page code it shows (`covers`, prefixes of paths
+ * under src/features/), so a PR only gets pictures of what it changed (scripts/pick-screenshots.js).
+ * Any other app file (shared code, layout, styles, translations) takes every scenario.
  *
  * Fields:
  * - `name`: part of the file name, unique, kebab-case.
- * - `covers`: path prefixes of the code the picture shows.
+ * - `covers`: prefixes of the src/features/ paths whose code the picture shows.
  * - `route`: app route to open.
  * - `prepare(fake)`: optional, changes the fake data or answers before the page opens.
  * - `act({ page, tt })`: optional, reaches the state after the page opens (taps, typing).
@@ -31,37 +31,27 @@ const SECOND_EXPENSE = '00000000-0000-4000-8000-00000000e002';
 
 const NEW_EXPENSE_FOR_CAR_A = `${ROUTES.EXPENSE_NEW}?car=${IDS.CAR_A}`;
 
-const AUTH = ['src/features/auth/', 'src/lib/auth/', 'src/components/form/'];
-const ONBOARDING = ['src/features/onboarding/', 'src/lib/family/', 'src/components/form/'];
-const HOME = ['src/features/home/', 'src/components/reminders/', 'src/lib/reminders/'];
+// Shared code (src/lib, src/components, src/app, styles, translations) shows on many screens, so
+// a change to it takes every scenario: `covers` lists only files under src/features/.
+const AUTH = ['src/features/auth/'];
+const ONBOARDING = ['src/features/onboarding/'];
+const HOME = ['src/features/home/'];
+/** The Expenses page and everything it opens (found by following its imports). */
 const HISTORY = [
   'src/features/expenses/ExpensesPage',
   'src/features/expenses/History',
   'src/features/expenses/ExpenseItem',
   'src/features/expenses/ExpensePhotoGallery',
   'src/features/expenses/ExpenseLocation',
-  'src/lib/expenses/',
-  'src/lib/photos/',
+  'src/features/expenses/MapDialog',
+  'src/features/expenses/PhotoViewer',
+  'src/features/expenses/odometerCheck',
 ];
-const EXPENSE_FORM = [
-  'src/features/expenses/',
-  'src/lib/expenses/',
-  'src/lib/photos/',
-  'src/lib/location/',
-  'src/lib/receipts/',
-  'src/components/form/',
-];
-const MAP = ['src/features/expenses/MapDialog', 'src/components/map/', 'src/lib/location/'];
-const PHOTO_VIEWER = ['src/features/expenses/PhotoViewer', 'src/lib/photos/'];
-const CARS = ['src/features/cars/', 'src/lib/vehicles/', 'src/components/form/'];
-const FAMILY = ['src/features/family/', 'src/lib/family/', 'src/lib/share/'];
-const JOIN = ['src/features/invite/', 'src/lib/family/', 'src/components/form/'];
-const SETTINGS = [
-  'src/features/settings/',
-  'src/components/language/',
-  'src/lib/notifications/',
-  'src/lib/reminders/',
-];
+const EXPENSE_FORM = ['src/features/expenses/'];
+const CARS = ['src/features/cars/'];
+const FAMILY = ['src/features/family/'];
+const JOIN = ['src/features/invite/'];
+const SETTINGS = ['src/features/settings/'];
 const ERRORS = ['src/features/errors/'];
 
 /** Opens the app as a signed-in person who is not in a family yet. */
@@ -273,7 +263,7 @@ export const SCENARIOS = [
   },
   {
     name: 'expenses-photo-viewer',
-    covers: PHOTO_VIEWER,
+    covers: HISTORY,
     route: ROUTES.EXPENSES,
     act: async ({ page, tt }) => {
       await openFirstEntry({ page });
@@ -283,7 +273,7 @@ export const SCENARIOS = [
   },
   {
     name: 'expenses-map',
-    covers: MAP,
+    covers: HISTORY,
     route: ROUTES.EXPENSES,
     act: async ({ page, tt }) => {
       await openFirstEntry({ page });
@@ -360,7 +350,7 @@ export const SCENARIOS = [
   },
   {
     name: 'expense-edit-map',
-    covers: MAP,
+    covers: EXPENSE_FORM,
     route: route(ROUTES.EXPENSE_EDIT, { expenseId: FIRST_EXPENSE }),
     act: async ({ page, tt }) => {
       await page.getByRole('button', { name: tt('expenses:location.change') }).click();
