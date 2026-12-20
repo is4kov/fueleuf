@@ -5,7 +5,10 @@ import { SCENARIOS } from './scenarios.js';
 import { capture, expect, openApp, test } from './support/test.js';
 
 const picked = process.env.SCREENSHOT_SCENARIOS?.split(',').filter(Boolean);
-const scenarios = picked ? SCENARIOS.filter(({ name }) => picked.includes(name)) : SCENARIOS;
+// Empty or unset: every scenario.
+const scenarios = picked?.length
+  ? SCENARIOS.filter(({ name }) => picked.includes(name))
+  : SCENARIOS;
 
 for (const scenario of scenarios) {
   test(scenario.name, async ({ page, fake, tt, phone, language }) => {
