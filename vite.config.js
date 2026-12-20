@@ -71,7 +71,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.js'],
     // Integration tests need local Supabase: they run with `npm run test:integration`.
-    exclude: [...configDefaults.exclude, 'tests/integration/**'],
+    // Screenshots run in Playwright, not Vitest: `npm run screenshots`.
+    exclude: [...configDefaults.exclude, 'tests/integration/**', 'tests/screenshots/**'],
     css: { modules: { classNameStrategy: 'non-scoped' } },
     restoreMocks: true,
     // Made-up values so the Supabase client can be created; tests mock every call to it.
