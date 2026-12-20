@@ -1,0 +1,108 @@
+# Screenshots of the screens a PR touches (#83), on the owner's two target phones (iPhone 17 Pro on
+# WebKit, Samsung Galaxy S26 Ultra on Chromium) in every UI language. The app runs against a fake
+# backend with made-up data inside the test: no Supabase project, account or secret is used.
+# Not a required check: it gives pictures to look at, it does not gate the merge.
+# The pictures are a zip attached to the run (link in the run summary), kept for 14 days.
+name: Screenshots
+
+on:
+  pull_request:
+    branches: [main]
+    # Only PRs that can change what the app shows; scripts/pick-screenshots.js then narrows it down.
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'vite.config.js'
+      - 'playwright.config.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tests/screenshots/**'
+      - 'scripts/pick*.js'
+      - '.github/workflows/screenshots.yml'
+  # By hand: every scenario.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    name: Screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # Two commits: on a PR, the merge commit and its base, to see which files changed.
+          fetch-depth: 2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      # Which scenarios this PR needs: those covering its changed files, or all of them.
+      - name: Pick scenarios
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            node scripts/pick-screenshots.js
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install browsers
+        if: steps.pick.outputs.run == 'true'
+        run: npx playwright install --with-deps webkit chromium
+
+      - name: Take screenshots
+        if: steps.pick.outputs.run == 'true'
+        env:
+          SCREENSHOT_SCENARIOS: ${{ steps.pick.outputs.scenarios }}
+        run: npm run screenshots
+
+      # Uploaded even when a scenario failed: the pictures taken so far and the failure details.
+      - name: Upload screenshots
+        id: upload
+        if: always() && steps.pick.outputs.run == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_number) }}
+          path: screenshots/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Summary
+        if: always()
+        env:
+          RUN: ${{ steps.pick.outputs.run }}
+          SCENARIOS: ${{ steps.pick.outputs.scenarios }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          {
+            echo "## Screenshots"
+            if [ "$RUN" != "true" ]; then
+              echo "No screen changed in this PR, so no screenshots were taken."
+              exit 0
+            fi
+            echo "Scenarios: ${SCENARIOS:-all}"
+            if [ -n "$ARTIFACT_URL" ]; then
+              echo
+              echo "**[Download the screenshots (zip)]($ARTIFACT_URL)**"
+            fi
+            if [ -d screenshots/output ]; then
+              echo
+              echo "$(ls screenshots/output | wc -l) pictures:"
+              echo
+              ls screenshots/output | sed 's/^/- /'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
