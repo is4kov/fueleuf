@@ -4,6 +4,8 @@
  * Nothing reaches a real server and no key is needed. Any request it does not know is recorded,
  * and the test fails after taking its picture, so a new screen without fake data is noticed.
  */
+import { crc32, deflateSync } from 'node:zlib';
+
 import { FAKE_SUPABASE_URL, FROZEN_NOW } from './constants.js';
 import { createFakeData, IDS, SIGNED_IN } from './fixtures.js';
 import { answerTable } from './postgrest.js';
@@ -18,6 +20,37 @@ const SESSION_EXPIRES_AT = Math.floor(Date.parse(FROZEN_NOW) / 1000) + 10 * 365 
 const PHOTO_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 4 3">' +
   '<rect width="4" height="3" fill="#94a3b8"/><circle cx="2" cy="1.5" r="0.8" fill="#e2e8f0"/></svg>';
+
+/**
+ * A plain grey square PNG, the picture every map tile gets: the map loads and shows its pin and
+ * controls, but no OpenStreetMap tile is ever downloaded.
+ * @param {number} size - width and height in pixels
+ * @returns {Buffer} the PNG file
+ */
+function greyTile(size = 256) {
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header[8] = 8; // 8 bits per sample
+  header[9] = 0; // greyscale
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(size, 0xdd)]);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.concat(Array.from({ length: size }, () => row)))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+const MAP_TILE = greyTile();
 
 const base64url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
@@ -83,6 +116,8 @@ export class FakeSupabase {
     this.overrides = new Map();
     this.idCount = 0;
     this.signedIn = true;
+    /** App files (lazy page chunks) that fail to load, for the error page. */
+    this.brokenAppFiles = [];
   }
 
   /**
@@ -96,6 +131,14 @@ export class FakeSupabase {
     this.overrides.set(key, response);
   }
 
+  /**
+   * Makes the app's own files whose address matches fail to load, e.g. a page's code chunk.
+   * @param {RegExp} pattern - matched against the file address
+   */
+  breakAppFile(pattern) {
+    this.brokenAppFiles.push(pattern);
+  }
+
   /** Opens the app signed out (the session is not stored). */
   signOut() {
     this.signedIn = false;
@@ -103,7 +146,7 @@ export class FakeSupabase {
 
   /**
    * Intercepts the page's requests: the fake Supabase answers its own, the local app server is
-   * passed through, and everything else (map tiles, any other site) is refused.
+   * passed through, map tiles get a grey square, and any other site is refused.
    * @param {import('@playwright/test').Page} page - the page under test
    */
   async install(page) {
@@ -119,10 +162,15 @@ export class FakeSupabase {
   async route(route) {
     const request = route.request();
     const url = new URL(request.url());
-    if (url.hostname === 'localhost') return route.continue();
+    if (url.hostname === 'localhost') {
+      const isBroken = this.brokenAppFiles.some((pattern) => pattern.test(url.pathname));
+      return isBroken ? route.abort('failed') : route.continue();
+    }
+    if (url.hostname.endsWith('tile.openstreetmap.org')) {
+      return route.fulfill({ status: 200, contentType: 'image/png', body: MAP_TILE });
+    }
     if (url.host !== FAKE_HOST) {
-      // OpenStreetMap tiles are expected (the map shows grey); anything else is a surprise.
-      if (!url.hostname.endsWith('tile.openstreetmap.org')) this.outside.push(request.url());
+      this.outside.push(request.url());
       return route.abort('blockedbyclient');
     }
     if (request.method() === 'OPTIONS') {
@@ -130,14 +178,15 @@ export class FakeSupabase {
     }
     const response = await this.answer(request, url);
     if (response === NEVER) return undefined;
-    const isText = typeof response.body === 'string';
+    // A response with its own content type (a photo) is sent as is; anything else is JSON.
+    const isRaw = Boolean(response.contentType);
     return route.fulfill({
       status: response.status,
       headers: {
         ...corsHeaders(),
         'content-type': response.contentType ?? 'application/json',
       },
-      body: isText ? response.body : JSON.stringify(response.body ?? null),
+      body: isRaw ? response.body : JSON.stringify(response.body ?? null),
     });
   }
 
@@ -177,6 +226,20 @@ export class FakeSupabase {
     if (answer) return answer;
     this.unknown.push(key);
     return { status: 501, body: { code: 'fake', message: `fake: no answer for ${key}` } };
+  }
+
+  /** The signed-in person becomes a member of the made-up family (onboarding, invite). */
+  joinFamily(displayName, role) {
+    const family = this.data.families[0];
+    this.data.family_members.push({
+      id: SIGNED_IN.memberId,
+      family_id: family.id,
+      user_id: SIGNED_IN.userId,
+      display_name: displayName,
+      role,
+      is_active: true,
+      family: { id: family.id, name: family.name },
+    });
   }
 
   newId() {
@@ -237,15 +300,25 @@ export class FakeSupabase {
         return ok(this.data.open_reminders);
       case 'create_family':
       case 'accept_invite':
+        this.joinFamily(args.p_display_name, name === 'create_family' ? 'admin' : 'member');
         return ok(IDS.FAMILY);
       case 'create_vehicle':
         return ok(this.newId());
       case 'get_invite':
         return ok([{ family_name: 'family-a', status: 'valid' }]);
-      case 'create_invite':
-        return ok([
-          { id: this.newId(), token: 'invite-token-b', expires_at: '2026-06-16T09:00:00Z' },
-        ]);
+      case 'create_invite': {
+        const invite = {
+          id: this.newId(),
+          family_id: args.p_family_id,
+          token: 'invite-token-b',
+          created_at: FROZEN_NOW,
+          expires_at: '2026-06-16T09:00:00.000Z',
+          is_used_up: false,
+          revoked_at: null,
+        };
+        this.data.invites.push(invite);
+        return ok([{ id: invite.id, token: invite.token, expires_at: invite.expires_at }]);
+      }
       case 'update_vehicle':
       case 'transfer_family_admin':
       case 'dismiss_reminder':

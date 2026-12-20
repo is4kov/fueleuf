@@ -77,7 +77,9 @@ export default defineConfig({
     env: {
       VITE_SUPABASE_URL: FAKE_SUPABASE_URL,
       VITE_SUPABASE_PUBLISHABLE_KEY: 'screenshots-publishable-key',
-      VITE_VAPID_PUBLIC_KEY: '',
+      // A made-up public push key, so Settings shows notifications as the real app does.
+      VITE_VAPID_PUBLIC_KEY:
+        'BAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0-P0A',
     },
   },
 });

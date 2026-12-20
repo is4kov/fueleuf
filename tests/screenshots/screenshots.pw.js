@@ -13,11 +13,13 @@ for (const scenario of scenarios) {
     page.on('pageerror', (error) => pageErrors.push(error.message));
     await scenario.prepare?.(fake);
     await openApp({ page, fake, language }, scenario.route);
-    await scenario.act?.({ page, tt });
+    await scenario.act?.({ page, tt, language });
     await capture(page, { phone, language, name: scenario.name });
 
     expect(fake.unknown, 'requests the fake backend does not answer').toEqual([]);
     expect(fake.outside, 'requests to other sites').toEqual([]);
-    expect(pageErrors, 'errors thrown by the page').toEqual([]);
+    if (!scenario.allowPageErrors) {
+      expect(pageErrors, 'errors thrown by the page').toEqual([]);
+    }
   });
 }
