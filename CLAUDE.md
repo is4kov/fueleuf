@@ -40,6 +40,7 @@ npm run format:check      # Prettier check
 npm test                  # unit + component tests
 npm run test:integration  # integration tests (needs local Supabase: `npx supabase start`); CI runs them too
 npm run build             # production build
+npm run screenshots       # screenshots of every scenario on both phones (Playwright, made-up data)
 ```
 
 Run lint and tests before pushing. The pre-commit hook (Husky + lint-staged) already fixes and formats staged files and runs their related tests.
@@ -62,6 +63,7 @@ docs/ROUTES.md        page map
 docs/DATABASE.md      schema overview: tables, relations, access rules
 supabase/             CLI config (config.jsonc), SQL migrations, Edge Functions (functions/)
 tests/integration/    integration tests against local Supabase
+tests/screenshots/    screenshot scenarios and their fake backend (Playwright)
 ```
 
 ## Hard rule: UI text only in the locale files
