@@ -1,0 +1,325 @@
+/**
+ * The fake backend of the screenshot run: answers every request the app sends to Supabase (auth,
+ * database, file storage, Edge Functions) from in-memory made-up data, inside the browser test.
+ * Nothing reaches a real server and no key is needed. Any request it does not know is recorded,
+ * and the test fails after taking its picture, so a new screen without fake data is noticed.
+ */
+import { FAKE_SUPABASE_URL, FROZEN_NOW } from './constants.js';
+import { createFakeData, IDS, SIGNED_IN } from './fixtures.js';
+import { answerTable } from './postgrest.js';
+
+const FAKE_HOST = new URL(FAKE_SUPABASE_URL).host;
+/** supabase-js keeps the session in localStorage under `sb-<first part of the host>-auth-token`. */
+const SESSION_STORAGE_KEY = `sb-${FAKE_HOST.split('.')[0]}-auth-token`;
+/** Ten years after the frozen clock: the session never needs a refresh during a run. */
+const SESSION_EXPIRES_AT = Math.floor(Date.parse(FROZEN_NOW) / 1000) + 10 * 365 * 24 * 3600;
+
+/** A stand-in photo for expense galleries: a plain picture, no real receipt. */
+const PHOTO_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 4 3">' +
+  '<rect width="4" height="3" fill="#94a3b8"/><circle cx="2" cy="1.5" r="0.8" fill="#e2e8f0"/></svg>';
+
+const base64url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+
+/** The signed-in user, as the auth server returns it. */
+const USER = {
+  id: SIGNED_IN.userId,
+  aud: 'authenticated',
+  role: 'authenticated',
+  email: SIGNED_IN.email,
+  app_metadata: { provider: 'email' },
+  user_metadata: {},
+  created_at: '2026-01-01T00:00:00.000Z',
+};
+
+/** A session like the one the auth server returns after sign-in (the token is not signed). */
+const SESSION = {
+  access_token: [
+    base64url({ alg: 'HS256', typ: 'JWT' }),
+    base64url({
+      sub: USER.id,
+      email: USER.email,
+      role: 'authenticated',
+      aud: 'authenticated',
+      exp: SESSION_EXPIRES_AT,
+      session_id: IDS.FAMILY,
+    }),
+    'fake-signature',
+  ].join('.'),
+  refresh_token: 'fake-refresh-token',
+  token_type: 'bearer',
+  expires_in: SESSION_EXPIRES_AT - Math.floor(Date.parse(FROZEN_NOW) / 1000),
+  expires_at: SESSION_EXPIRES_AT,
+  user: USER,
+};
+
+/**
+ * A database error the way PostgREST sends it.
+ * @param {string} code - Postgres error code, e.g. `42501` (refused)
+ * @param {string} [hint] - the hint the app reads to pick its message
+ * @param {number} [status] - HTTP status
+ * @returns {{ status: number, body: object }} the response
+ */
+export function dbError(code, hint = null, status = 400) {
+  return { status, body: { code, message: 'fake error', details: null, hint } };
+}
+
+/** An auth server error, e.g. a wrong sign-in code (`otp_expired`). */
+export function authError(code, status = 400) {
+  return { status, body: { code, error_code: code, msg: 'fake error', message: 'fake error' } };
+}
+
+/** A request the server never answers in time, for "saving..." states. */
+export const NEVER = Symbol('never');
+
+export class FakeSupabase {
+  constructor() {
+    /** The made-up database; scenarios may change it before the page opens. */
+    this.data = createFakeData();
+    /** Requests nobody answered: the test fails on them. */
+    this.unknown = [];
+    /** Requests that left for the internet: the test fails on them too. */
+    this.outside = [];
+    this.overrides = new Map();
+    this.idCount = 0;
+    this.signedIn = true;
+  }
+
+  /**
+   * Replaces the answer to one kind of request, e.g. an error for a scenario.
+   * @param {string} key - `<METHOD> <path>` after the service prefix: `POST rpc/check_access_password`,
+   *   `POST expenses`, `POST auth/verify`
+   * @param {{ status: number, body: unknown } | typeof NEVER | Function} response - the answer, or a
+   *   function of the request that returns one
+   */
+  respond(key, response) {
+    this.overrides.set(key, response);
+  }
+
+  /** Opens the app signed out (the session is not stored). */
+  signOut() {
+    this.signedIn = false;
+  }
+
+  /**
+   * Intercepts the page's requests: the fake Supabase answers its own, the local app server is
+   * passed through, and everything else (map tiles, any other site) is refused.
+   * @param {import('@playwright/test').Page} page - the page under test
+   */
+  async install(page) {
+    if (this.signedIn) {
+      await page.addInitScript(
+        ([key, session]) => window.localStorage.setItem(key, session),
+        [SESSION_STORAGE_KEY, JSON.stringify(SESSION)],
+      );
+    }
+    await page.route('**/*', (route) => this.route(route));
+  }
+
+  async route(route) {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.hostname === 'localhost') return route.continue();
+    if (url.host !== FAKE_HOST) {
+      // OpenStreetMap tiles are expected (the map shows grey); anything else is a surprise.
+      if (!url.hostname.endsWith('tile.openstreetmap.org')) this.outside.push(request.url());
+      return route.abort('blockedbyclient');
+    }
+    if (request.method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: corsHeaders() });
+    }
+    const response = await this.answer(request, url);
+    if (response === NEVER) return undefined;
+    const isText = typeof response.body === 'string';
+    return route.fulfill({
+      status: response.status,
+      headers: {
+        ...corsHeaders(),
+        'content-type': response.contentType ?? 'application/json',
+      },
+      body: isText ? response.body : JSON.stringify(response.body ?? null),
+    });
+  }
+
+  /**
+   * The answer to one request to the fake Supabase.
+   * @param {import('@playwright/test').Request} request - the request
+   * @param {URL} url - its address
+   * @returns {Promise<{ status: number, body: unknown, contentType?: string } | typeof NEVER>}
+   */
+  async answer(request, url) {
+    const method = request.method();
+    const [, service, , ...rest] = url.pathname.split('/');
+    const path = rest.join('/');
+    const key = `${method} ${service === 'rest' ? path : `${service}/${path}`}`;
+    const body = parseBody(request.postData());
+    const override = this.overrides.get(key);
+    if (override !== undefined) {
+      return typeof override === 'function' ? override({ body, url }) : override;
+    }
+
+    const answer =
+      service === 'auth'
+        ? this.answerAuth(method, path)
+        : service === 'rest' && path.startsWith('rpc/')
+          ? this.answerRpc(path.slice('rpc/'.length), body ?? {})
+          : service === 'rest'
+            ? answerTable(
+                { method, table: path, params: url.searchParams, headers: request.headers(), body },
+                this.data,
+                () => this.newId(),
+              )
+            : service === 'storage'
+              ? this.answerStorage(method, path, body)
+              : service === 'functions'
+                ? { status: 200, body: {} }
+                : undefined;
+    if (answer) return answer;
+    this.unknown.push(key);
+    return { status: 501, body: { code: 'fake', message: `fake: no answer for ${key}` } };
+  }
+
+  newId() {
+    this.idCount += 1;
+    return `00000000-0000-4000-9000-${String(this.idCount).padStart(12, '0')}`;
+  }
+
+  answerAuth(method, path) {
+    if (method === 'GET' && path === 'user') {
+      return this.signedIn ? { status: 200, body: USER } : authError('no_session', 401);
+    }
+    if (method === 'POST' && (path === 'token' || path === 'verify')) {
+      return { status: 200, body: SESSION };
+    }
+    if (method === 'POST' && path === 'otp') return { status: 200, body: {} };
+    if (method === 'POST' && path === 'logout') return { status: 204, body: null };
+    return undefined;
+  }
+
+  answerStorage(method, path, body) {
+    const [kind, ...rest] = path.split('/');
+    if (kind !== 'object') return undefined;
+    if (method === 'POST' && rest[0] === 'sign') {
+      return {
+        status: 200,
+        body: body.paths.map((photoPath) => ({
+          path: photoPath,
+          error: null,
+          signedURL: `/object/sign/${rest[1]}/${photoPath}?token=fake`,
+        })),
+      };
+    }
+    if (method === 'GET') {
+      return { status: 200, body: PHOTO_SVG, contentType: 'image/svg+xml' };
+    }
+    if (method === 'POST') return { status: 200, body: { Key: rest.join('/') } };
+    if (method === 'DELETE') return { status: 200, body: [] };
+    return undefined;
+  }
+
+  /**
+   * Database functions (`supabase.rpc`), computed from the fake tables like the real ones.
+   * @param {string} name - function name
+   * @param {object} args - its arguments
+   * @returns {{ status: number, body: unknown } | undefined} the answer
+   */
+  answerRpc(name, args) {
+    const ok = (body) => ({ status: 200, body });
+    const live = this.data.expenses.filter((row) => row.deleted_at == null);
+    switch (name) {
+      case 'check_access_password':
+        return ok(true);
+      case 'expense_totals':
+        return ok(expenseTotals(live, args));
+      case 'latest_expenses_by_category':
+        return ok(latestByCategory(live, args.p_vehicle_id));
+      case 'open_reminders':
+        return ok(this.data.open_reminders);
+      case 'create_family':
+      case 'accept_invite':
+        return ok(IDS.FAMILY);
+      case 'create_vehicle':
+        return ok(this.newId());
+      case 'get_invite':
+        return ok([{ family_name: 'family-a', status: 'valid' }]);
+      case 'create_invite':
+        return ok([
+          { id: this.newId(), token: 'invite-token-b', expires_at: '2026-06-16T09:00:00Z' },
+        ]);
+      case 'update_vehicle':
+      case 'transfer_family_admin':
+      case 'dismiss_reminder':
+      case 'save_push_subscription':
+      case 'delete_push_subscription':
+        return ok(null);
+      default:
+        return undefined;
+    }
+  }
+}
+
+/** Lets the app's origin call the fake Supabase origin, as the real one does. */
+function corsHeaders() {
+  return {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': '*',
+    'access-control-allow-methods': '*',
+    'access-control-expose-headers': '*',
+  };
+}
+
+function parseBody(text) {
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+/** `expense_totals()`: money per car, year and category for the filters. */
+function expenseTotals(expenses, { p_vehicle_id: vehicleId, p_from: from, p_to: to }) {
+  const groups = new Map();
+  for (const row of expenses) {
+    if (vehicleId && row.vehicle_id !== vehicleId) continue;
+    if (from && row.expense_date < from) continue;
+    if (to && row.expense_date > to) continue;
+    const year = Number(row.expense_date.slice(0, 4));
+    const key = [row.vehicle_id, year, row.category_key, row.currency].join('|');
+    const group = groups.get(key) ?? {
+      vehicle_id: row.vehicle_id,
+      year,
+      category_key: row.category_key,
+      currency: row.currency,
+      amount_minor: 0,
+      bonus_minor: 0,
+      entry_count: 0,
+    };
+    group.amount_minor += row.amount_minor;
+    group.bonus_minor += row.bonus_minor ?? 0;
+    group.entry_count += 1;
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
+/** `latest_expenses_by_category()`: the newest entry of each category for one car. */
+function latestByCategory(expenses, vehicleId) {
+  const latest = new Map();
+  for (const row of expenses) {
+    if (row.vehicle_id !== vehicleId) continue;
+    const current = latest.get(row.category_key);
+    if (!current || row.expense_date > current.expense_date) latest.set(row.category_key, row);
+  }
+  return [...latest.values()].map((row) => ({
+    id: row.id,
+    category_key: row.category_key,
+    expense_date: row.expense_date,
+    odometer_km: row.odometer_km,
+    odometer_is_approx: row.odometer_is_approx,
+    amount_minor: row.amount_minor,
+    bonus_minor: row.bonus_minor,
+    is_free: row.is_free,
+    currency: row.currency,
+  }));
+}
