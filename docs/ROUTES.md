@@ -22,7 +22,7 @@ Access: **public** = anyone; **signed in** = any signed-in user; **no family** =
 
 | Path | Page | Access | Issue |
 | --- | --- | --- | --- |
-| `/` | Home: due reminders (#34); quick add, recent expenses, per-car summary (#37) | member | #34, #37 |
+| `/` | Home: add an expense, due reminders (#34), what each active car cost in the last 30 days (opens `/expenses?car=`), the three newest entries, opening in place (#37) | member | #34, #37 |
 | `/expenses` | Expenses tab: car (`?car=`, all by default) and period (`?period=`: `last30` (default), `month`, `year`, `all`, `custom` with `?from=` and `?to=`); totals car by car (per year when the period spans years, per category on request) and the entries, 10 at a time, each opening in place with who added and edited it; CSV export action later | member | #11, #15 |
 | `/expenses/new` | Add an expense; `?car=<id>` preselects the car; `state.returnTo` is where saving goes (home by default); `state.draft` pre-fills known values; picked photos are read and fill empty fields (#13) | member | #10 |
 | `/expenses/:expenseId/edit` | Edit or delete (soft delete); goes back to `state.returnTo` or the expense's car | member | #10 |
@@ -50,6 +50,6 @@ Bottom tabs on phones: **Home** (`/`) · **Expenses** (`/expenses`) · **Add** (
 
 ## Built so far
 
-`/`, `*` and the error page (#2); `/install` (#4); `/sign-in`, `/onboarding`, `/settings` and `/family` (#7); `/invite/:token` and `/family/invite` (#8); `/cars`, `/cars/new`, `/cars/:carId` and `/cars/:carId/edit` (#9); `/expenses/new` and `/expenses/:expenseId/edit` (#10); `/expenses` (#11). Everything else is a plan; the issue that builds a route also updates this file if the route changes.
+`/` (#37), `*` and the error page (#2); `/install` (#4); `/sign-in`, `/onboarding`, `/settings` and `/family` (#7); `/invite/:token` and `/family/invite` (#8); `/cars`, `/cars/new`, `/cars/:carId` and `/cars/:carId/edit` (#9); `/expenses/new` and `/expenses/:expenseId/edit` (#10); `/expenses` (#11). Everything else is a plan; the issue that builds a route also updates this file if the route changes.
 
 Tabs built so far: **Home**, **Expenses**, **Add**, **Cars** and **Settings**; each issue adds the tab of the page it builds.

@@ -52,6 +52,20 @@ const withoutFamily = (fake) => {
   );
 };
 
+/** A family that has added nothing yet. */
+const withoutCars = (fake) => {
+  fake.data.vehicles = [];
+  fake.data.expenses = [];
+  fake.data.open_reminders = [];
+};
+
+/** Makes the signed-in person an ordinary member; the other person becomes the admin. */
+const asMember = (fake) => {
+  for (const member of fake.data.family_members) {
+    member.role = member.user_id === SIGNED_IN.userId ? 'member' : 'admin';
+  }
+};
+
 /** Signs out and passes the access password screen. */
 const toEmailStep = async ({ page, tt }) => {
   await page.getByLabel(tt('auth:form.accessPassword')).fill('password-a');
@@ -198,6 +212,38 @@ export const SCENARIOS = [
     route: ROUTES.HOME,
     prepare: (fake) => {
       fake.data.open_reminders = [];
+    },
+  },
+  { name: 'home-entry-open', covers: HOME, route: ROUTES.HOME, act: openFirstEntry },
+  {
+    name: 'home-no-expenses',
+    covers: HOME,
+    route: ROUTES.HOME,
+    prepare: (fake) => {
+      fake.data.expenses = [];
+      fake.data.open_reminders = [];
+    },
+  },
+  { name: 'home-no-cars', covers: HOME, route: ROUTES.HOME, prepare: withoutCars },
+  {
+    name: 'home-no-cars-member',
+    covers: HOME,
+    route: ROUTES.HOME,
+    prepare: (fake) => {
+      withoutCars(fake);
+      asMember(fake);
+    },
+  },
+  {
+    name: 'home-load-failed',
+    covers: HOME,
+    route: ROUTES.HOME,
+    prepare: (fake) => {
+      fake.respond('POST rpc/expense_totals', dbError('XX000', null, 500));
+    },
+    // The app tries again a few times before it gives up and shows the message.
+    act: async ({ page, tt }) => {
+      await page.getByRole('button', { name: tt('expenses:history.retry') }).waitFor();
     },
   },
 
