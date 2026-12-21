@@ -36,19 +36,8 @@ const NEW_EXPENSE_FOR_CAR_A = `${ROUTES.EXPENSE_NEW}?car=${IDS.CAR_A}`;
 const AUTH = ['src/features/auth/'];
 const ONBOARDING = ['src/features/onboarding/'];
 const HOME = ['src/features/home/'];
-/** The Expenses page and everything it opens (found by following its imports). */
-const HISTORY = [
-  'src/features/expenses/ExpensesPage',
-  'src/features/expenses/History',
-  'src/features/expenses/ExpenseItem',
-  'src/features/expenses/ExpensePhotoGallery',
-  'src/features/expenses/ExpenseLocation',
-  'src/features/expenses/MapDialog',
-  'src/features/expenses/PhotoViewer',
-  'src/features/expenses/odometerCheck',
-  // The photo gallery borrows the photo field's styles.
-  'src/features/expenses/PhotoField.module.css',
-];
+/** The Expenses page; the entries themselves are shared code (src/components/expenses/). */
+const HISTORY = ['src/features/expenses/ExpensesPage', 'src/features/expenses/History'];
 const EXPENSE_FORM = ['src/features/expenses/'];
 const CARS = ['src/features/cars/'];
 const FAMILY = ['src/features/family/'];

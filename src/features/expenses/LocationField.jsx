@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Button from '../../components/button/Button.jsx';
+import MapDialog from '../../components/expenses/MapDialog.jsx';
 import { NAMESPACES } from '../../constants/i18n.js';
 import { getCurrentPoint, LocationError } from '../../lib/location/geolocation.js';
 import styles from './LocationField.module.css';
-import MapDialog from './MapDialog.jsx';
 
 /**
  * The optional place of an expense (#56). Empty, it offers "Use my location", which asks the

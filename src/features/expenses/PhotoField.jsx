@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Button from '../../components/button/Button.jsx';
+import gridStyles from '../../components/expenses/PhotoGrid.module.css';
 import FormAlert from '../../components/form/FormAlert.jsx';
 import { NAMESPACES } from '../../constants/i18n.js';
 import { EXPENSE_PHOTOS_MAX } from '../../constants/limits.js';
@@ -76,26 +77,26 @@ export default function PhotoField({
       )}
 
       {count > 0 && (
-        <ul className={styles.grid}>
+        <ul className={gridStyles.grid}>
           {stored.map((photo, index) => {
             const number = index + 1;
             const image = photo.url ? (
               <img
-                className={styles.image}
+                className={gridStyles.image}
                 src={photo.url}
                 alt={t('photos.photo', { number })}
                 width={photo.width}
                 height={photo.height}
               />
             ) : (
-              <span className={styles.placeholder}>{t('photos.missing')}</span>
+              <span className={gridStyles.placeholder}>{t('photos.missing')}</span>
             );
             return (
-              <li key={photo.id} className={styles.item}>
+              <li key={photo.id} className={gridStyles.item}>
                 {onOpenStored && photo.url ? (
                   <button
                     type="button"
-                    className={styles.open}
+                    className={gridStyles.open}
                     aria-label={t('photos.open', { number })}
                     onClick={() => onOpenStored(index)}
                   >
@@ -121,17 +122,17 @@ export default function PhotoField({
           {pending.map((item, index) => {
             const number = stored.length + index + 1;
             return (
-              <li key={item.key} className={styles.item}>
+              <li key={item.key} className={gridStyles.item}>
                 {item.isReady ? (
                   <img
-                    className={styles.image}
+                    className={gridStyles.image}
                     src={item.previewUrl}
                     alt={t('photos.photo', { number })}
                     width={item.photo.width}
                     height={item.photo.height}
                   />
                 ) : (
-                  <span className={styles.placeholder} role="status">
+                  <span className={gridStyles.placeholder} role="status">
                     {t('photos.preparing')}
                   </span>
                 )}

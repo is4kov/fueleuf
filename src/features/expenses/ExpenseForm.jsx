@@ -28,6 +28,7 @@ import {
   REMINDER_MONTHS_MAX,
 } from '../../constants/limits.js';
 import { todayIsoDate } from '../../lib/date/isoDate.js';
+import { fuelValueMinor, paidPerUnitMinor } from '../../lib/expenses/fuelPrice.js';
 import {
   odometerNeighborsQuery,
   useLatestExpenses,
@@ -40,12 +41,7 @@ import { parseDecimal, parseMoney } from '../../lib/number/decimal.js';
 import { newerEntryThan, reminderClearedBy } from '../../lib/reminders/dueReminders.js';
 import styles from './ExpenseForm.module.css';
 import { expenseSchema, toExpenseFormValues } from './expenseSchema.js';
-import {
-  checkOdometer,
-  fuelValueMinor,
-  ODOMETER_ISSUES,
-  paidPerUnitMinor,
-} from './odometerCheck.js';
+import { checkOdometer, ODOMETER_ISSUES } from './odometerCheck.js';
 import { pickOdometer } from './photoReading.js';
 import { driverChoices } from './driverChoices.js';
 import LocationField from './LocationField.jsx';

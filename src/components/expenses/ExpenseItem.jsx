@@ -6,6 +6,7 @@ import { generatePath, Link } from 'react-router';
 import { DEFAULT_FUEL_UNIT, EXPENSE_CATEGORY_KEYS } from '../../constants/expenses.js';
 import { NAMESPACES } from '../../constants/i18n.js';
 import { ROUTES } from '../../constants/routes.js';
+import { fuelValueMinor, paidPerUnitMinor } from '../../lib/expenses/fuelPrice.js';
 import { formatDate } from '../../lib/format/formatDate.js';
 import { formatDateTime } from '../../lib/format/formatDateTime.js';
 import { formatKm } from '../../lib/format/formatKm.js';
@@ -13,11 +14,10 @@ import { formatMoney } from '../../lib/format/formatMoney.js';
 import { useCanChangeExpense } from '../../lib/expenses/useCanChangeExpense.js';
 import ExpenseLocation from './ExpenseLocation.jsx';
 import ExpensePhotoGallery from './ExpensePhotoGallery.jsx';
-import styles from './ExpensesPage.module.css';
-import { fuelValueMinor, paidPerUnitMinor } from './odometerCheck.js';
+import styles from './ExpenseItem.module.css';
 
 /**
- * One entry of the history list: date, category, car, money paid (a free mark for a free entry; bonuses,
+ * One entry of a list of expenses (Expenses tab, home screen): date, category, car, money paid (a free mark for a free entry; bonuses,
  * if used) and driver. Tapping it opens the rest
  * in place: fuel details, odometer, description, location, photos, who added it and who last edited it, and
  * an edit link when the user may still change it (#39). Photos load only once the entry is opened.

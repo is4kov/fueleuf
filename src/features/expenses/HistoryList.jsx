@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Button from '../../components/button/Button.jsx';
+import ExpenseItem from '../../components/expenses/ExpenseItem.jsx';
 import { NAMESPACES } from '../../constants/i18n.js';
-import ExpenseItem from './ExpenseItem.jsx';
 import styles from './ExpensesPage.module.css';
 
 /**

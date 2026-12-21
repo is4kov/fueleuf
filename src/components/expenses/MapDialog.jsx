@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Button from '../../components/button/Button.jsx';
+import Button from '../button/Button.jsx';
 import { NAMESPACES } from '../../constants/i18n.js';
 import {
   LOCATION_START_OPTIONS,
@@ -18,9 +18,7 @@ function MapNotLoaded({ onError }) {
 }
 
 /** The map is in its own chunk, loaded when a map opens; a failed load reports "map failed". */
-const MapView = lazy(() =>
-  import('../../components/map/MapView.jsx').catch(() => ({ default: MapNotLoaded })),
-);
+const MapView = lazy(() => import('../map/MapView.jsx').catch(() => ({ default: MapNotLoaded })));
 
 /**
  * Where the picker starts: the saved place, else the phone's location when the user already
