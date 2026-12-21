@@ -31,6 +31,7 @@ export const PHONES = [
  * @param {boolean} options.picked - true when only the scenarios of the changed files were taken
  * @param {boolean} options.failed - true when some scenarios failed
  * @param {string} options.runUrl - link to the workflow run
+ * @param {string} [options.a11y] - the accessibility part (scripts/a11yComment.js), shown first
  * @param {number} [options.limit] - most characters in one comment
  * @returns {string[]} the comments, in order
  */
@@ -44,6 +45,7 @@ export function buildComments({
   picked,
   failed,
   runUrl,
+  a11y = '',
   limit = COMMENT_LIMIT,
 }) {
   const shown = scenarios.filter((name) =>
@@ -79,14 +81,15 @@ export function buildComments({
       ? [
           '',
           '> [!WARNING]',
-          `> Some scenarios failed and are missing. Details: [workflow run](${runUrl}).`,
+          `> Some scenarios failed: accessibility problems are listed below, other errors are in ` +
+            `the [workflow run](${runUrl}). A scenario that failed before its picture is missing.`,
         ]
       : []),
   ].join('\n');
 
   const parts = [];
   let current = intro;
-  for (const section of sections) {
+  for (const section of a11y ? [`${a11y}\n\n## Pictures`, ...sections] : sections) {
     if (current.length + section.length + 2 > limit - 100) {
       parts.push(current);
       current = section;
