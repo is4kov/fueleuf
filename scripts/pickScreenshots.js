@@ -17,6 +17,8 @@ const TAKES_ALL = [
   /^package(-lock)?\.json$/,
   /^tests\/screenshots\//,
   /^scripts\/pick/,
+  // The comment the run writes (pictures, accessibility): only a run shows it works.
+  /^scripts\/(screenshot|a11y|aria)/,
 ];
 
 /** Where page code lives; scenarios map only these files to screens. */

@@ -66,4 +66,15 @@ describe('buildComments', () => {
     });
     expect(comments.join('').match(/<details>/g)).toHaveLength(20);
   });
+
+  it('shows the accessibility part first, before the pictures', () => {
+    const [comment] = build({ a11y: '## Accessibility\n\npart-a' });
+    expect(comment.indexOf('part-a')).toBeLessThan(comment.indexOf('<img '));
+    expect(comment).toContain('## Pictures');
+  });
+
+  it('has no accessibility part or pictures heading without results', () => {
+    const [comment] = build();
+    expect(comment).not.toContain('## Pictures');
+  });
 });

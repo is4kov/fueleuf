@@ -15,3 +15,12 @@ export const FROZEN_NOW = '2026-06-15T09:00:00.000Z';
 
 /** Where the pictures are written, as `<phone>-<language>-<scenario>.jpg`. */
 export const SCREENSHOTS_DIR = 'screenshots/output';
+
+/** Where the accessibility results are written, one JSON file per picture (#88). */
+export const A11Y_DIR = 'screenshots/a11y';
+
+/**
+ * Where the screen reader view of each screen is written (#88): Playwright's aria snapshot, what a
+ * screen reader announces. Galaxy (Chromium) only.
+ */
+export const ARIA_DIR = 'screenshots/aria';

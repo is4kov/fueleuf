@@ -33,6 +33,9 @@ describe('pickScenarios', () => {
     'src/locales/en-US/cars.json',
     'tests/screenshots/scenarios.js',
     'scripts/pickScreenshots.js',
+    'scripts/screenshotComment.js',
+    'scripts/a11yComment.js',
+    'scripts/ariaDiff.js',
     'package.json',
   ])('takes every scenario for %s', (file) => {
     expect(pickScenarios([file], SCENARIOS_AB).all).toBe(true);
