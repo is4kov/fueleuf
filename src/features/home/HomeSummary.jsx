@@ -24,7 +24,8 @@ const EVERYTHING = Object.freeze({ vehicleId: null, from: null, to: null });
 
 /**
  * The home summary (#37): what each active car cost lately and the newest entries. A family
- * without active cars sees how to get one instead of the car list. When something fails to load,
+ * without cars sees how to get one instead of the car list; with archived cars only, the admin sees
+ * just the add-car button. When something fails to load,
  * a message with a retry button takes its place, so the rest of the home screen keeps working.
  * @param {object} props
  * @param {import('../../lib/family/familyApi.js').Membership} props.membership - the user's membership
@@ -63,11 +64,13 @@ export default function HomeSummary({ membership }) {
 
   return (
     <>
-      {activeCars.length > 0 ? (
-        <HomeCars vehicles={activeCars} totals={totals.data} />
-      ) : (
+      {activeCars.length > 0 && <HomeCars vehicles={activeCars} totals={totals.data} />}
+      {activeCars.length === 0 && (isAdmin || vehicles.data.length === 0) && (
         <div className={styles.section}>
-          <p>{t(isAdmin ? 'cars:list.emptyAdmin' : 'cars:list.emptyMember')}</p>
+          {/* Not true for a family whose cars are all archived: its entries below say enough. */}
+          {vehicles.data.length === 0 && (
+            <p>{t(isAdmin ? 'cars:list.emptyAdmin' : 'cars:list.emptyMember')}</p>
+          )}
           {isAdmin && (
             <Link className={styles.primaryLink} to={ROUTES.CAR_NEW}>
               {t('cars:list.add')}

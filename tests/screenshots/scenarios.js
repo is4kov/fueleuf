@@ -235,6 +235,15 @@ export const SCENARIOS = [
     },
   },
   {
+    name: 'home-cars-archived',
+    covers: HOME,
+    route: ROUTES.HOME,
+    prepare: (fake) => {
+      for (const car of fake.data.vehicles) car.is_archived = true;
+      fake.data.open_reminders = [];
+    },
+  },
+  {
     name: 'home-load-failed',
     covers: HOME,
     route: ROUTES.HOME,

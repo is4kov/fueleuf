@@ -205,13 +205,21 @@ describe('HomePage', () => {
     expect(screen.queryByRole('link', { name: tt('cars:list.add') })).not.toBeInTheDocument();
   });
 
-  it('keeps the entries of a family whose cars are all archived', async () => {
-    fetchVehicles.mockResolvedValue([car('car-1', 'car-a', true)]);
-    renderHome();
+  it.each(['admin', 'member'])(
+    'keeps the entries when all cars are archived, without saying there are no cars (%s)',
+    async (role) => {
+      fetchMembership.mockResolvedValue(membership(role));
+      fetchVehicles.mockResolvedValue([car('car-1', 'car-a', true)]);
+      renderHome();
 
-    expect(await screen.findByText(tt('cars:list.emptyMember'))).toBeInTheDocument();
-    expect(within(await findEntries()).getAllByText('car-a')).toHaveLength(HOME_LATEST_EXPENSES);
-  });
+      expect(within(await findEntries()).getAllByText('car-a')).toHaveLength(HOME_LATEST_EXPENSES);
+      expect(screen.queryByText(tt('cars:list.emptyAdmin'))).not.toBeInTheDocument();
+      expect(screen.queryByText(tt('cars:list.emptyMember'))).not.toBeInTheDocument();
+      expect(screen.queryAllByRole('link', { name: tt('cars:list.add') })).toHaveLength(
+        role === 'admin' ? 1 : 0,
+      );
+    },
+  );
 
   it('offers to try again when the summary does not load', async () => {
     fetchExpenseTotals.mockRejectedValueOnce(new Error('offline'));
