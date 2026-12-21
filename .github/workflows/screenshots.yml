@@ -42,6 +42,11 @@ env:
   ARCHIVE: ${{ github.repository }}-screenshots
   BRANCH: pr-${{ github.event.pull_request.number }}
   MARKER: '<!-- fueleuf-screenshots'
+  # Who the archive commits are by (also needed when a rebase re-creates a commit).
+  GIT_AUTHOR_NAME: github-actions[bot]
+  GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+  GIT_COMMITTER_NAME: github-actions[bot]
+  GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
 
 jobs:
   # Runs the PR's code, so it gets a read-only token.
@@ -88,6 +93,11 @@ jobs:
           SCREENSHOT_SCENARIOS: ${{ steps.pick.outputs.scenarios }}
         run: npm run screenshots
 
+      - name: Say why Dependabot PRs get no pictures in the PR
+        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        run: |
+          echo "::notice::Dependabot PR: pictures are taken (see the run's files) but not shown in the PR, because Dependabot runs get no Actions secrets."
+
       # The comment text, written here so the job that posts it never runs the PR's code.
       - name: Write the PR comment
         if: ${{ !cancelled() && steps.pick.outputs.run == 'true' && github.event_name == 'pull_request' }}
@@ -110,13 +120,15 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
-  # Publishes the pictures in the PR. Never runs the PR's code; skipped for PRs from forks.
+  # Publishes the pictures in the PR. Never runs the PR's code. Skipped for PRs from forks and for
+  # Dependabot's PRs: their runs get no Actions secrets and a read-only token.
   publish:
     name: Show in the PR
     needs: screenshots
     if: >-
       ${{ !cancelled() && github.event_name == 'pull_request' && needs.screenshots.outputs.run == 'true' &&
-      github.event.pull_request.head.repo.full_name == github.repository }}
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -150,19 +162,18 @@ jobs:
             exit 0
           fi
           url="https://x-access-token:${ARCHIVE_TOKEN}@github.com/${ARCHIVE}.git"
-          bot=(-c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com')
           if ! git ls-remote --exit-code --heads "$url" main > /dev/null; then
             # A new, empty archive: start `main` first so it stays the default branch.
             git init -q -b main start && cd start
             printf '# Screenshots\n\nPictures of merged PRs, one folder per PR (pr-<number>/). Written by the Screenshots workflow; made-up data only.\n' > README.md
-            git add README.md && git "${bot[@]}" commit -q -m 'Start the screenshots archive'
+            git add README.md && git commit -q -m 'Start the screenshots archive'
             git push -q "$url" HEAD:refs/heads/main && cd ..
           fi
           git clone -q --depth 1 --branch main "$url" archive && cd archive
           git checkout -q --orphan "$BRANCH" && git rm -rqf .
           cp ../output/*.jpg .
           git add -- *.jpg
-          git "${bot[@]}" commit -q -m "Screenshots of ${REPO}#${PR} at ${HEAD_SHA}"
+          git commit -q -m "Screenshots of ${REPO}#${PR} at ${HEAD_SHA}"
           git push -q -f origin "HEAD:refs/heads/$BRANCH"
 
       # Updates this workflow's comments in place (reading every page of comments), adds any extra
@@ -190,7 +201,8 @@ jobs:
     name: Keep or remove the pictures
     if: >-
       github.event.action == 'closed' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -218,9 +230,10 @@ jobs:
             rm -rf "$BRANCH" && mkdir "$BRANCH"
             git archive FETCH_HEAD | tar -x -C "$BRANCH"
             git add -A -- "$BRANCH"
-            git -c user.name='github-actions[bot]' \
-              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -q -m "Screenshots of merged ${REPO}#${PR}"
+            # A re-run after the copy already reached `main` has nothing new to commit or push.
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Screenshots of merged ${REPO}#${PR}"
+            fi
             for attempt in 1 2 3 4; do
               git push -q origin HEAD:main && break
               [ "$attempt" = 4 ] && exit 1
