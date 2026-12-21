@@ -247,6 +247,13 @@ export class FakeSupabase {
       is_active: true,
       family: { id: family.id, name: family.name },
     });
+    // Like the trigger family_members_sync_vehicle_drivers (20261214220100_vehicle_driver_rules.sql):
+    // a new member drives every active car of the family.
+    for (const car of this.data.vehicles) {
+      if (car.family_id === family.id && !car.is_archived) {
+        car.vehicle_drivers.push({ member_id: SIGNED_IN.memberId });
+      }
+    }
   }
 
   newId() {
@@ -310,7 +317,8 @@ export class FakeSupabase {
       // 20261218200200_open_reminders_function.sql (fixed rows from fixtures.js)
       case 'open_reminders':
         return ok(this.data.open_reminders);
-      // 20261210020000_create_family_function.sql, 20261211120100_invite_functions.sql
+      // 20261210020000_create_family_function.sql (create_family), 20261211120100_invite_functions.sql
+      // (accept_invite); joinFamily() also copies the driver trigger of 20261214220100_vehicle_driver_rules.sql
       case 'create_family':
       case 'accept_invite':
         this.joinFamily(args.p_display_name, name === 'create_family' ? 'admin' : 'member');
@@ -334,14 +342,12 @@ export class FakeSupabase {
         this.data.invites.push(invite);
         return ok([{ id: invite.id, token: invite.token, expires_at: invite.expires_at }]);
       }
-      // Answer only, data unchanged: 20261214220200_vehicle_functions_drivers.sql,
-      // 20261210020100_transfer_family_admin_function.sql, 20261218200300_dismiss_reminder_function.sql,
-      // 20261219100100_push_subscription_functions.sql, 20261219100400_push_subscription_limits.sql
-      case 'update_vehicle':
-      case 'transfer_family_admin':
-      case 'dismiss_reminder':
-      case 'save_push_subscription':
-      case 'delete_push_subscription':
+      // These answer only and leave the data unchanged.
+      case 'update_vehicle': // 20261214220200_vehicle_functions_drivers.sql
+      case 'transfer_family_admin': // 20261210020100_transfer_family_admin_function.sql
+      case 'dismiss_reminder': // 20261218200300_dismiss_reminder_function.sql
+      case 'save_push_subscription': // 20261219100400_push_subscription_limits.sql
+      case 'delete_push_subscription': // 20261219100100_push_subscription_functions.sql
         return ok(null);
       default:
         return undefined;
