@@ -29,6 +29,8 @@ on:
       - 'tests/screenshots/**'
       - 'scripts/pick*.js'
       - 'scripts/screenshot*.js'
+      - 'scripts/a11y*.js'
+      - 'scripts/aria*.js'
       - '.github/workflows/screenshots.yml'
   # By hand: every scenario; the pictures are a zip attached to the run.
   workflow_dispatch:
@@ -265,7 +267,8 @@ jobs:
             for attempt in 1 2 3 4; do
               git push -q origin HEAD:main && break
               [ "$attempt" = 4 ] && exit 1
-              sleep $((attempt * 5)) && git pull -q --rebase origin main
+              # Another merge may have changed the same views in `aria/`: this PR's win.
+              sleep $((attempt * 5)) && git pull -q --rebase -X theirs origin main
             done
             cd ..
           fi

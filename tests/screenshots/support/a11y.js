@@ -142,7 +142,10 @@ export async function smallTargetFindings(page) {
  */
 export async function installPageHelpers(page) {
   await page.evaluate(() => {
-    /** A short CSS selector: tag, then id, or type, name and the first two classes. */
+    /**
+     * A short CSS selector: tag, then id, or type, name and the first two classes, plus which one
+     * it is when the page has several that match.
+     */
     const describe = (element) => {
       const tag = element.tagName.toLowerCase();
       if (element.id) return `${tag}#${element.id}`;
@@ -152,7 +155,12 @@ export async function installPageHelpers(page) {
         .slice(0, 2)
         .map((item) => `.${item}`)
         .join('');
-      return `${tag}${type ? `[type="${type}"]` : ''}${name ? `[name="${name}"]` : ''}${classes}`;
+      const selector = `${tag}${type ? `[type="${type}"]` : ''}${name ? `[name="${name}"]` : ''}${classes}`;
+      // Several elements alike (e.g. the bottom tabs): say which one, so each is its own finding.
+      const alike = [...document.querySelectorAll(selector)];
+      return alike.length > 1
+        ? `${selector} (${alike.indexOf(element) + 1} of ${alike.length})`
+        : selector;
     };
     /** Drawn on the page and not made inert (e.g. behind a modal dialog). */
     const isShown = (element) =>
