@@ -20,6 +20,29 @@ export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 /** axe impacts that block the PR; `moderate` and `minor` are only listed. */
 export const BLOCKING_IMPACTS = new Set(['serious', 'critical']);
 
+/** Touch target size the app aims for (a11y.md); smaller ones down to axe's 24 px are warnings. */
+export const RECOMMENDED_TARGET = 44;
+
+/**
+ * Everything a person can tap or reach with Tab. Shared by the target size and keyboard checks;
+ * passed into the page, so it is a plain string.
+ */
+export const INTERACTIVE = [
+  'a[href]',
+  'button',
+  'input:not([type="hidden"])',
+  'select',
+  'textarea',
+  'summary',
+  '[role="button"]',
+  '[role="link"]',
+  '[role="checkbox"]',
+  '[role="radio"]',
+  '[role="switch"]',
+  '[role="tab"]',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
 /** Most elements listed for one axe rule on one screen; the rest are counted. */
 const MAX_NODES = 10;
 
@@ -63,6 +86,64 @@ export async function axeFindings(page) {
         ]
       : listed;
   });
+}
+
+/**
+ * Lists tap targets smaller than 44 x 44 px (warnings: axe already blocks those under 24 px).
+ * A check box or radio button counts with its label, which takes the tap too; a link inside a
+ * sentence is left out, as WCAG does.
+ * @param {import('@playwright/test').Page} page - the page, in the scenario's state
+ * @returns {Promise<A11yFinding[]>} one warning per small target
+ */
+export async function smallTargetFindings(page) {
+  const small = await page.evaluate(
+    ([selector, minimum]) => {
+      const box = (element) => element.getBoundingClientRect();
+      return [...document.querySelectorAll(selector)]
+        .filter((element) => !element.disabled && element.checkVisibility?.() !== false)
+        .filter((element) => {
+          const { display } = getComputedStyle(element);
+          // A link inside running text: WCAG's inline exception.
+          return !(element.tagName === 'A' && display === 'inline');
+        })
+        .map((element) => {
+          let { width, height } = box(element);
+          for (const label of element.labels ?? []) {
+            width = Math.max(width, box(label).width);
+            height = Math.max(height, box(label).height);
+          }
+          return { element, width: Math.round(width), height: Math.round(height) };
+        })
+        .filter(({ width, height }) => width > 0 && height > 0)
+        .filter(({ width, height }) => Math.min(width, height) < minimum)
+        .map(({ element, width, height }) => ({
+          target: describe(element),
+          size: `${width} x ${height} px`,
+        }));
+
+      /** A short CSS selector: tag, id or name, and classes. */
+      function describe(element) {
+        const tag = element.tagName.toLowerCase();
+        if (element.id) return `${tag}#${element.id}`;
+        const name = element.getAttribute('name');
+        const type = element.getAttribute('type');
+        const classes = [...element.classList]
+          .slice(0, 2)
+          .map((name) => `.${name}`)
+          .join('');
+        return `${tag}${type ? `[type="${type}"]` : ''}${name ? `[name="${name}"]` : ''}${classes}`;
+      }
+    },
+    [INTERACTIVE, RECOMMENDED_TARGET],
+  );
+  return small.map(({ target, size }) => ({
+    kind: 'target',
+    id: 'target-size-44',
+    blocking: false,
+    help: `Touch targets should be at least ${RECOMMENDED_TARGET} x ${RECOMMENDED_TARGET} px`,
+    target,
+    detail: size,
+  }));
 }
 
 /** The first line of axe's "Fix any of the following" text, which names what is wrong. */

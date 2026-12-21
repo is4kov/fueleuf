@@ -2,7 +2,7 @@
 // `SCREENSHOT_SCENARIOS` (comma-separated names) limits the run to some of them; CI sets it from
 // the PR's changed files (scripts/pick-screenshots.js).
 import { SCENARIOS } from './scenarios.js';
-import { axeFindings, blockingLines, saveFindings } from './support/a11y.js';
+import { axeFindings, blockingLines, saveFindings, smallTargetFindings } from './support/a11y.js';
 import { atFullHeight, capture, expect, openApp, test } from './support/test.js';
 
 const picked = process.env.SCREENSHOT_SCENARIOS?.split(',').filter(Boolean);
@@ -23,7 +23,10 @@ for (const scenario of scenarios) {
 
     // Accessibility (#88): checked after the picture, so focus rings and pressed keys never show
     // in it. Results are saved before anything can fail, for the PR comment.
-    const findings = await atFullHeight(page, () => axeFindings(page));
+    const findings = await atFullHeight(page, async () => [
+      ...(await axeFindings(page)),
+      ...(await smallTargetFindings(page)),
+    ]);
     await saveFindings(names, findings);
 
     expect(fake.unknown, 'requests the fake backend does not answer').toEqual([]);
