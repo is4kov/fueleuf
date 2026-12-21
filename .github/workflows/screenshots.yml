@@ -94,7 +94,7 @@ jobs:
         run: npm run screenshots
 
       - name: Say why Dependabot PRs get no pictures in the PR
-        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        if: steps.pick.outputs.run == 'true' && github.event.pull_request.user.login == 'dependabot[bot]'
         run: |
           echo "::notice::Dependabot PR: pictures are taken (see the run's files) but not shown in the PR, because Dependabot runs get no Actions secrets."
 
