@@ -91,6 +91,22 @@ const openFirstEntry = async ({ page }) => {
 
 /** @type {Array<{ name: string, covers: string[], route: string, prepare?: Function, act?: Function, allowPageErrors?: boolean }>} */
 export const SCENARIOS = [
+  // THROWAWAY (#88): broken on purpose to prove the accessibility checks fail the run.
+  {
+    name: 'broken-on-purpose',
+    covers: HOME,
+    route: ROUTES.HOME,
+    act: async ({ page }) => {
+      await page.evaluate(() => {
+        document.querySelector('main').insertAdjacentHTML(
+          'afterbegin',
+          '<style>.no-ring:focus{outline:none!important;box-shadow:none!important}</style>' +
+            '<button class="no-ring" style="width:30px;height:30px"></button>' +
+            '<div tabindex="3">x</div>',
+        );
+      });
+    },
+  },
   // Sign-in: the access password first, then email and code.
   {
     name: 'sign-in-password',
