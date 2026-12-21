@@ -1,3 +1,10 @@
 {
-  "placeholder": "Your car expense log will live here."
+  "cars": {
+    "title": "Spent in 30 days",
+    "none": "No expenses"
+  },
+  "entries": {
+    "title": "Latest entries",
+    "all": "All expenses"
+  }
 }
