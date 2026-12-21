@@ -6,7 +6,11 @@
 # SCREENSHOTS_ARCHIVE_TOKEN): on its branch `pr-<number>` while the PR is open, replaced on every
 # run; when the PR is merged they are kept for good in the folder `pr-<number>/` of its `main`
 # branch, and the comment points there; a PR closed without merging has them deleted.
-# Not a required check: it shows pictures, it does not gate merges.
+# Each scenario is also checked for accessibility (#88): axe, touch target size, keyboard and focus,
+# and the screen reader view, compared with the one kept from `main` in the archive's `aria/`.
+# Results are in the comment; a blocking problem fails the check.
+# Not a required check unless the owner makes it one in the branch rules (then a blocking
+# accessibility problem stops the merge).
 name: Screenshots
 
 on:
@@ -93,6 +97,22 @@ jobs:
           SCREENSHOT_SCENARIOS: ${{ steps.pick.outputs.scenarios }}
         run: npm run screenshots
 
+      # The screen reader views of `main` (#88): the archive keeps them in `aria/` when a PR merges,
+      # so the comment can show what this PR changes. None kept yet: every view counts as new.
+      - name: Get the screen reader views kept from main
+        if: ${{ !cancelled() && steps.pick.outputs.run == 'true' && github.event_name == 'pull_request' }}
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+          KEPT: ${{ runner.temp }}/kept
+        run: |
+          if git clone -q --depth 1 --filter=blob:none --sparse "https://github.com/${ARCHIVE}.git" "$KEPT" \
+            && git -C "$KEPT" sparse-checkout set aria && [ -d "$KEPT/aria" ]; then
+            mkdir -p screenshots && cp -r "$KEPT/aria" screenshots/aria-main
+            echo "$(ls screenshots/aria-main | wc -l) screen reader views kept from main."
+          else
+            echo 'No screen reader views kept from main yet.'
+          fi
+
       - name: Say why Dependabot PRs get no pictures in the PR
         if: steps.pick.outputs.run == 'true' && github.event.pull_request.user.login == 'dependabot[bot]'
         run: |
@@ -173,6 +193,10 @@ jobs:
           git checkout -q --orphan "$BRANCH" && git rm -rqf .
           cp ../output/*.jpg .
           git add -- *.jpg
+          # Screen reader views (#88), kept on `main` when the PR merges.
+          if compgen -G '../aria/*.yml' > /dev/null; then
+            mkdir aria && cp ../aria/*.yml aria/ && git add -- aria
+          fi
           git commit -q -m "Screenshots of ${REPO}#${PR} at ${HEAD_SHA}"
           git push -q -f origin "HEAD:refs/heads/$BRANCH"
 
@@ -230,6 +254,10 @@ jobs:
             rm -rf "$BRANCH" && mkdir "$BRANCH"
             git archive FETCH_HEAD | tar -x -C "$BRANCH"
             git add -A -- "$BRANCH"
+            # Its screen reader views become what later PRs are compared with (#88).
+            if [ -d "$BRANCH/aria" ]; then
+              mkdir -p aria && cp "$BRANCH"/aria/*.yml aria/ && git add -A -- aria
+            fi
             # A re-run after the copy already reached `main` has nothing new to commit or push.
             if ! git diff --cached --quiet; then
               git commit -q -m "Screenshots of merged ${REPO}#${PR}"

@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 
 import AxeBuilder from '@axe-core/playwright';
 
-import { A11Y_DIR } from './constants.js';
+import { A11Y_DIR, ARIA_DIR } from './constants.js';
 
 /**
  * Accessibility checks of each screenshot scenario (#88), run on the real phone browsers after the
@@ -190,3 +190,15 @@ export const blockingLines = (findings) =>
   findings
     .filter(({ blocking }) => blocking)
     .map(({ id, target, detail }) => `${id}: ${target}${detail ? ` (${detail})` : ''}`);
+
+/**
+ * Saves the screen reader view of the page (Playwright's aria snapshot: roles, names, states and
+ * their nesting), compared in the PR comment with the one kept from `main`.
+ * @param {import('@playwright/test').Page} page - the page, in the scenario's state
+ * @param {{ phone: string, language: string, name: string }} names - parts of the file name
+ */
+export async function saveAriaSnapshot(page, { phone, language, name }) {
+  const snapshot = await page.locator('body').ariaSnapshot();
+  await mkdir(ARIA_DIR, { recursive: true });
+  await writeFile(`${ARIA_DIR}/${phone}-${language}-${name}.yml`, `${snapshot}\n`);
+}

@@ -2,7 +2,13 @@
 // `SCREENSHOT_SCENARIOS` (comma-separated names) limits the run to some of them; CI sets it from
 // the PR's changed files (scripts/pick-screenshots.js).
 import { SCENARIOS } from './scenarios.js';
-import { axeFindings, blockingLines, saveFindings, smallTargetFindings } from './support/a11y.js';
+import {
+  axeFindings,
+  blockingLines,
+  saveAriaSnapshot,
+  saveFindings,
+  smallTargetFindings,
+} from './support/a11y.js';
 import { keyboardFindings, trackOpener } from './support/keyboard.js';
 import { atFullHeight, capture, expect, openApp, test } from './support/test.js';
 
@@ -29,8 +35,12 @@ for (const scenario of scenarios) {
       ...(await axeFindings(page)),
       ...(await smallTargetFindings(page)),
     ]);
-    // Last: it moves focus and closes dialogs. WebKit skips links on Tab (see keyboard.js).
-    if (browserName === 'chromium') findings.push(...(await keyboardFindings(page)));
+    if (browserName === 'chromium') {
+      // One screen reader view per language is enough: both phones show the same page.
+      await saveAriaSnapshot(page, names);
+      // Last: it moves focus and closes dialogs. WebKit skips links on Tab (see keyboard.js).
+      findings.push(...(await keyboardFindings(page)));
+    }
     await saveFindings(names, findings);
 
     expect(fake.unknown, 'requests the fake backend does not answer').toEqual([]);
