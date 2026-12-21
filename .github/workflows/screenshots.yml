@@ -241,7 +241,8 @@ jobs:
             done
             cd ..
           fi
-          git push -q "$url" --delete "$BRANCH"
+          # The runner has no repo here (nothing is checked out): push from an empty one.
+          git init -q delete && git -C delete push -q "$url" --delete "$BRANCH"
 
       - name: Point the comment to the kept pictures, or say they were removed
         run: |
