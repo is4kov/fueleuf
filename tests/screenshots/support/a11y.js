@@ -96,11 +96,13 @@ export async function axeFindings(page) {
  * @returns {Promise<A11yFinding[]>} one warning per small target
  */
 export async function smallTargetFindings(page) {
+  await installPageHelpers(page);
   const small = await page.evaluate(
     ([selector, minimum]) => {
+      const { describe, isShown } = window.a11yHelpers;
       const box = (element) => element.getBoundingClientRect();
       return [...document.querySelectorAll(selector)]
-        .filter((element) => !element.disabled && element.checkVisibility?.() !== false)
+        .filter((element) => !element.disabled && isShown(element))
         .filter((element) => {
           const { display } = getComputedStyle(element);
           // A link inside running text: WCAG's inline exception.
@@ -120,19 +122,6 @@ export async function smallTargetFindings(page) {
           target: describe(element),
           size: `${width} x ${height} px`,
         }));
-
-      /** A short CSS selector: tag, id or name, and classes. */
-      function describe(element) {
-        const tag = element.tagName.toLowerCase();
-        if (element.id) return `${tag}#${element.id}`;
-        const name = element.getAttribute('name');
-        const type = element.getAttribute('type');
-        const classes = [...element.classList]
-          .slice(0, 2)
-          .map((name) => `.${name}`)
-          .join('');
-        return `${tag}${type ? `[type="${type}"]` : ''}${name ? `[name="${name}"]` : ''}${classes}`;
-      }
     },
     [INTERACTIVE, RECOMMENDED_TARGET],
   );
@@ -144,6 +133,32 @@ export async function smallTargetFindings(page) {
     target,
     detail: size,
   }));
+}
+
+/**
+ * Helpers the in-page checks share, put on `window.a11yHelpers` (the page runs in the browser, so
+ * it cannot import them).
+ * @param {import('@playwright/test').Page} page - the page
+ */
+export async function installPageHelpers(page) {
+  await page.evaluate(() => {
+    /** A short CSS selector: tag, then id, or type, name and the first two classes. */
+    const describe = (element) => {
+      const tag = element.tagName.toLowerCase();
+      if (element.id) return `${tag}#${element.id}`;
+      const type = element.getAttribute('type');
+      const name = element.getAttribute('name');
+      const classes = [...element.classList]
+        .slice(0, 2)
+        .map((item) => `.${item}`)
+        .join('');
+      return `${tag}${type ? `[type="${type}"]` : ''}${name ? `[name="${name}"]` : ''}${classes}`;
+    };
+    /** Drawn on the page and not made inert (e.g. behind a modal dialog). */
+    const isShown = (element) =>
+      element.checkVisibility({ visibilityProperty: true }) && !element.closest('[inert]');
+    window.a11yHelpers = { describe, isShown };
+  });
 }
 
 /** The first line of axe's "Fix any of the following" text, which names what is wrong. */
