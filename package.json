@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:integration": "vitest run --config vitest.integration.config.js",
+    "screenshots": "playwright test",
     "db:schema": "supabase db dump --schema public -f supabase/schema.sql",
     "lint": "eslint . && node scripts/check-no-ui-text.js",
     "lint:ui-text": "node scripts/check-no-ui-text.js",
@@ -43,6 +44,7 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
+    "@playwright/test": "1.66.1",
     "@tesseract.js-data/ukr": "1.0.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",

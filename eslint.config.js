@@ -63,7 +63,7 @@ const TEST_TEXT_SELECTORS = [
 ];
 
 export default defineConfig([
-  globalIgnores(['dist', 'dev-dist', 'coverage']),
+  globalIgnores(['dist', 'dev-dist', 'coverage', 'dist-screenshots', 'screenshots']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -110,6 +110,11 @@ export default defineConfig([
         ...TEST_TEXT_SELECTORS.map((selector) => ({ selector, message: KEYS_MESSAGE })),
       ],
     },
+  },
+  {
+    // Playwright fixtures declare what they need by destructuring, so `{}` means "nothing".
+    files: ['tests/screenshots/**/*.js'],
+    rules: { 'no-empty-pattern': 'off' },
   },
   {
     // Supabase Edge Functions run on Deno.

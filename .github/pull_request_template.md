@@ -14,6 +14,7 @@ Closes #
 - [ ] No UI text outside the locale files (code, tests, comments): every string is in `src/locales`, for every language; tests use `tt()` keys
 - [ ] Accessibility checked (labels, keyboard, contrast)
 - [ ] Migration added in `supabase/migrations/` if the schema changed (with RLS tests and `docs/DATABASE.md` updated)
+- [ ] Screenshot scenarios, made-up data and fakes updated if a page, state or database function changed
 - [ ] Tested on a phone (iPhone or Android), if UI changed
 - [ ] Screenshots below, if UI changed (made-up data only)
 - [ ] CHANGELOG updated

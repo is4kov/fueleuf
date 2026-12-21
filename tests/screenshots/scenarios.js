@@ -1,0 +1,469 @@
+/**
+ * The screens the screenshot run takes (#83): one scenario per page and state (errors, pop-ups,
+ * the result of a tap). A scenario says which page code it shows (`covers`, prefixes of paths
+ * under src/features/), so a PR only gets pictures of what it changed (scripts/pick-screenshots.js).
+ * Any other app file (shared code, layout, styles, translations) takes every scenario.
+ *
+ * Fields:
+ * - `name`: part of the file name, unique, kebab-case.
+ * - `covers`: prefixes of the src/features/ paths whose code the picture shows.
+ * - `route`: app route to open.
+ * - `prepare(fake)`: optional, changes the fake data or answers before the page opens.
+ * - `act({ page, tt })`: optional, reaches the state after the page opens (taps, typing).
+ * - `allowPageErrors`: optional, the scenario breaks the page on purpose.
+ *
+ * Buttons and fields are found by role and translation key (`tt`), never by typed text, and typed
+ * values are neutral made-up values. A new page, state, error or pop-up adds its scenario here in
+ * the same PR.
+ */
+import { HISTORY_PERIODS } from '../../src/constants/expenses.js';
+import { ROUTES } from '../../src/constants/routes.js';
+import { authError, dbError } from './support/fakeSupabase.js';
+import { IDS, SIGNED_IN } from './support/fixtures.js';
+
+const route = (path, params) =>
+  Object.entries(params).reduce((result, [key, value]) => result.replace(`:${key}`, value), path);
+
+/** The newest expense of the made-up data: fuel, with two photos and a location. */
+const FIRST_EXPENSE = '00000000-0000-4000-8000-00000000e001';
+/** The fuel entry before it, paid partly with bonuses. */
+const SECOND_EXPENSE = '00000000-0000-4000-8000-00000000e002';
+
+const NEW_EXPENSE_FOR_CAR_A = `${ROUTES.EXPENSE_NEW}?car=${IDS.CAR_A}`;
+
+// Shared code (src/lib, src/components, src/app, styles, translations) shows on many screens, so
+// a change to it takes every scenario: `covers` lists only files under src/features/.
+const AUTH = ['src/features/auth/'];
+const ONBOARDING = ['src/features/onboarding/'];
+const HOME = ['src/features/home/'];
+/** The Expenses page and everything it opens (found by following its imports). */
+const HISTORY = [
+  'src/features/expenses/ExpensesPage',
+  'src/features/expenses/History',
+  'src/features/expenses/ExpenseItem',
+  'src/features/expenses/ExpensePhotoGallery',
+  'src/features/expenses/ExpenseLocation',
+  'src/features/expenses/MapDialog',
+  'src/features/expenses/PhotoViewer',
+  'src/features/expenses/odometerCheck',
+  // The photo gallery borrows the photo field's styles.
+  'src/features/expenses/PhotoField.module.css',
+];
+const EXPENSE_FORM = ['src/features/expenses/'];
+const CARS = ['src/features/cars/'];
+const FAMILY = ['src/features/family/'];
+const JOIN = ['src/features/invite/'];
+const SETTINGS = ['src/features/settings/'];
+const ERRORS = ['src/features/errors/'];
+
+/** Opens the app as a signed-in person who is not in a family yet. */
+const withoutFamily = (fake) => {
+  fake.data.family_members = fake.data.family_members.filter(
+    (member) => member.user_id !== SIGNED_IN.userId,
+  );
+};
+
+/** Signs out and passes the access password screen. */
+const toEmailStep = async ({ page, tt }) => {
+  await page.getByLabel(tt('auth:form.accessPassword')).fill('password-a');
+  await page.getByRole('button', { name: tt('auth:password.submit') }).click();
+  await page.getByLabel(tt('auth:form.email')).waitFor();
+};
+
+/** From the email step, asks for a code. */
+const toCodeStep = async ({ page, tt }) => {
+  await toEmailStep({ page, tt });
+  await page.getByLabel(tt('auth:form.email')).fill(SIGNED_IN.email);
+  await page.getByRole('button', { name: tt('auth:email.submit') }).click();
+  await page.getByLabel(tt('auth:form.code')).waitFor();
+};
+
+/** Waits until the map in the open map dialog has loaded (its tiles stay grey). */
+const mapLoaded = async ({ page, tt }) => {
+  await page.getByRole('dialog').waitFor();
+  await page.getByText(tt('expenses:location.map.loading')).waitFor({ state: 'hidden' });
+};
+
+/** Opens the first entry of the Expenses list. */
+const openFirstEntry = async ({ page }) => {
+  await page.locator('main details > summary').first().click();
+};
+
+/** @type {Array<{ name: string, covers: string[], route: string, prepare?: Function, act?: Function, allowPageErrors?: boolean }>} */
+export const SCENARIOS = [
+  // Sign-in: the access password first, then email and code.
+  {
+    name: 'sign-in-password',
+    covers: AUTH,
+    route: ROUTES.SIGN_IN,
+    prepare: (fake) => fake.signOut(),
+  },
+  {
+    name: 'sign-in-password-wrong',
+    covers: AUTH,
+    route: ROUTES.SIGN_IN,
+    prepare: (fake) => {
+      fake.signOut();
+      fake.respond('POST rpc/check_access_password', { status: 200, body: false });
+    },
+    act: async ({ page, tt }) => {
+      await page.getByLabel(tt('auth:form.accessPassword')).fill('password-a');
+      await page.getByRole('button', { name: tt('auth:password.submit') }).click();
+      await page.getByRole('alert').or(page.locator('[aria-invalid="true"]')).first().waitFor();
+    },
+  },
+  {
+    name: 'sign-in-password-too-many-tries',
+    covers: AUTH,
+    route: ROUTES.SIGN_IN,
+    prepare: (fake) => {
+      fake.signOut();
+      fake.respond(
+        'POST rpc/check_access_password',
+        dbError('22023', 'access_password_too_many_tries'),
+      );
+    },
+    act: async ({ page, tt }) => {
+      await page.getByLabel(tt('auth:form.accessPassword')).fill('password-a');
+      await page.getByRole('button', { name: tt('auth:password.submit') }).click();
+      await page.getByRole('alert').first().waitFor();
+    },
+  },
+  {
+    name: 'sign-in-email',
+    covers: AUTH,
+    route: ROUTES.SIGN_IN,
+    prepare: (fake) => fake.signOut(),
+    act: toEmailStep,
+  },
+  {
+    name: 'sign-in-email-errors',
+    covers: AUTH,
+    route: ROUTES.SIGN_IN,
+    prepare: (fake) => fake.signOut(),
+    act: async ({ page, tt }) => {
+      await toEmailStep({ page, tt });
+      await page.getByLabel(tt('auth:form.email')).fill('member-a');
+      await page.getByRole('button', { name: tt('auth:email.submit') }).click();
+      await page.locator('[aria-invalid="true"]').first().waitFor();
+    },
+  },
+  {
+    name: 'sign-in-code',
+    covers: AUTH,
+    route: ROUTES.SIGN_IN,
+    prepare: (fake) => fake.signOut(),
+    act: toCodeStep,
+  },
+  {
+    name: 'sign-in-code-wrong',
+    covers: AUTH,
+    route: ROUTES.SIGN_IN,
+    prepare: (fake) => {
+      fake.signOut();
+      fake.respond('POST auth/verify', authError('otp_expired', 403));
+    },
+    act: async ({ page, tt }) => {
+      await toCodeStep({ page, tt });
+      await page.getByLabel(tt('auth:form.code')).fill('123456');
+      await page.getByRole('button', { name: tt('auth:code.submit') }).click();
+      await page.locator('[aria-invalid="true"]').first().waitFor();
+    },
+  },
+
+  // Onboarding: signed in, no family yet.
+  {
+    name: 'onboarding',
+    covers: ONBOARDING,
+    route: ROUTES.ONBOARDING,
+    prepare: withoutFamily,
+  },
+  {
+    name: 'onboarding-errors',
+    covers: ONBOARDING,
+    route: ROUTES.ONBOARDING,
+    prepare: withoutFamily,
+    act: async ({ page, tt }) => {
+      await page.getByRole('button', { name: tt('onboarding:form.submit') }).click();
+      await page.locator('[aria-invalid="true"]').first().waitFor();
+    },
+  },
+  {
+    name: 'onboarding-first-car',
+    covers: [...ONBOARDING, ...CARS],
+    route: ROUTES.ONBOARDING,
+    prepare: withoutFamily,
+    act: async ({ page, tt }) => {
+      await page.getByLabel(tt('onboarding:form.displayName')).fill('member-a');
+      await page.getByLabel(tt('onboarding:form.familyName')).fill('family-a');
+      await page.getByRole('button', { name: tt('onboarding:form.submit') }).click();
+      await page.getByRole('heading', { name: tt('cars:onboarding.title') }).waitFor();
+    },
+  },
+
+  // Home.
+  { name: 'home', covers: HOME, route: ROUTES.HOME },
+  {
+    name: 'home-no-reminders',
+    covers: HOME,
+    route: ROUTES.HOME,
+    prepare: (fake) => {
+      fake.data.open_reminders = [];
+    },
+  },
+
+  // Expenses list.
+  { name: 'expenses-list', covers: HISTORY, route: ROUTES.EXPENSES },
+  {
+    name: 'expenses-entry-open',
+    covers: HISTORY,
+    route: ROUTES.EXPENSES,
+    act: openFirstEntry,
+  },
+  {
+    name: 'expenses-entry-bonuses-open',
+    covers: HISTORY,
+    route: ROUTES.EXPENSES,
+    act: async ({ page }) => {
+      await page.locator('main details > summary').nth(1).click();
+    },
+  },
+  {
+    name: 'expenses-by-category',
+    covers: HISTORY,
+    route: `${ROUTES.EXPENSES}?period=${HISTORY_PERIODS.ALL}`,
+    act: async ({ page, tt }) => {
+      await page
+        .getByRole('button', { name: tt('expenses:history.totals.showCategories') })
+        .click();
+    },
+  },
+  {
+    name: 'expenses-custom-period',
+    covers: HISTORY,
+    route: `${ROUTES.EXPENSES}?period=${HISTORY_PERIODS.CUSTOM}&from=2026-06-10&to=2026-01-01`,
+  },
+  {
+    name: 'expenses-empty',
+    covers: HISTORY,
+    route: ROUTES.EXPENSES,
+    prepare: (fake) => {
+      fake.data.expenses = [];
+    },
+  },
+  {
+    name: 'expenses-load-failed',
+    covers: HISTORY,
+    route: ROUTES.EXPENSES,
+    prepare: (fake) => {
+      fake.respond('GET expenses', dbError('XX000', null, 500));
+    },
+    // The app tries again a few times before it gives up and shows the message.
+    act: async ({ page, tt }) => {
+      await page.getByRole('button', { name: tt('expenses:history.retry') }).waitFor();
+    },
+  },
+  {
+    name: 'expenses-photo-viewer',
+    covers: HISTORY,
+    route: ROUTES.EXPENSES,
+    act: async ({ page, tt }) => {
+      await openFirstEntry({ page });
+      await page.getByRole('button', { name: tt('expenses:photos.open', { number: 1 }) }).click();
+      await page.getByRole('dialog').waitFor();
+    },
+  },
+  {
+    name: 'expenses-map',
+    covers: HISTORY,
+    route: ROUTES.EXPENSES,
+    act: async ({ page, tt }) => {
+      await openFirstEntry({ page });
+      await page.getByRole('button', { name: tt('expenses:location.show') }).click();
+      await mapLoaded({ page, tt });
+    },
+  },
+
+  // New and edit expense.
+  { name: 'expense-new', covers: EXPENSE_FORM, route: NEW_EXPENSE_FOR_CAR_A },
+  {
+    name: 'expense-new-errors',
+    covers: EXPENSE_FORM,
+    route: NEW_EXPENSE_FOR_CAR_A,
+    act: async ({ page, tt }) => {
+      await page.getByLabel(tt('expenses:form.category')).selectOption('fuel');
+      await page.getByRole('button', { name: tt('expenses:new.submit') }).click();
+      await page.locator('[aria-invalid="true"]').first().waitFor();
+    },
+  },
+  {
+    name: 'expense-new-odometer-jump',
+    covers: EXPENSE_FORM,
+    route: NEW_EXPENSE_FOR_CAR_A,
+    act: async ({ page, tt }) => {
+      await page.getByLabel(tt('expenses:form.category')).selectOption('maintenance');
+      await page.getByLabel(tt('expenses:form.amount')).fill('1500');
+      await page.getByLabel(tt('expenses:form.odometerOptional')).fill('140000');
+      await page.getByRole('button', { name: tt('expenses:new.submit') }).click();
+      await page.getByRole('button', { name: tt('expenses:jump.confirm') }).waitFor();
+    },
+  },
+  {
+    name: 'expense-new-save-failed',
+    covers: EXPENSE_FORM,
+    route: NEW_EXPENSE_FOR_CAR_A,
+    prepare: (fake) => {
+      fake.respond('POST expenses', dbError('XX000', null, 500));
+    },
+    act: async ({ page, tt }) => {
+      await page.getByLabel(tt('expenses:form.category')).selectOption('wash');
+      await page.getByLabel(tt('expenses:form.amount')).fill('350');
+      await page.getByRole('button', { name: tt('expenses:new.submit') }).click();
+      await page.getByRole('alert').first().waitFor();
+    },
+  },
+  {
+    name: 'expense-new-reminder-other-driver',
+    covers: EXPENSE_FORM,
+    route: NEW_EXPENSE_FOR_CAR_A,
+    act: async ({ page, tt }) => {
+      await page.getByLabel(tt('expenses:form.category')).selectOption('maintenance');
+      await page.getByLabel(tt('expenses:form.otherDriver')).check();
+      await page.getByLabel(tt('expenses:form.remind')).check();
+    },
+  },
+  {
+    name: 'expense-edit',
+    covers: EXPENSE_FORM,
+    route: route(ROUTES.EXPENSE_EDIT, { expenseId: FIRST_EXPENSE }),
+  },
+  {
+    name: 'expense-edit-bonuses',
+    covers: EXPENSE_FORM,
+    route: route(ROUTES.EXPENSE_EDIT, { expenseId: SECOND_EXPENSE }),
+  },
+  {
+    name: 'expense-edit-delete-confirm',
+    covers: EXPENSE_FORM,
+    route: route(ROUTES.EXPENSE_EDIT, { expenseId: FIRST_EXPENSE }),
+    act: async ({ page, tt }) => {
+      await page.getByRole('button', { name: tt('expenses:delete.action') }).click();
+    },
+  },
+  {
+    name: 'expense-edit-map',
+    covers: EXPENSE_FORM,
+    route: route(ROUTES.EXPENSE_EDIT, { expenseId: FIRST_EXPENSE }),
+    act: async ({ page, tt }) => {
+      await page.getByRole('button', { name: tt('expenses:location.change') }).click();
+      await mapLoaded({ page, tt });
+    },
+  },
+  {
+    name: 'expense-not-found',
+    covers: EXPENSE_FORM,
+    route: route(ROUTES.EXPENSE_EDIT, { expenseId: IDS.INVITE }),
+  },
+
+  // Cars.
+  { name: 'cars', covers: CARS, route: ROUTES.CARS },
+  {
+    name: 'cars-archived-open',
+    covers: CARS,
+    route: ROUTES.CARS,
+    act: async ({ page }) => {
+      await page.locator('main details > summary').first().click();
+    },
+  },
+  { name: 'car', covers: CARS, route: route(ROUTES.CAR, { carId: IDS.CAR_A }) },
+  { name: 'car-archived', covers: CARS, route: route(ROUTES.CAR, { carId: IDS.CAR_C }) },
+  { name: 'car-new', covers: CARS, route: ROUTES.CAR_NEW },
+  {
+    name: 'car-new-errors',
+    covers: CARS,
+    route: ROUTES.CAR_NEW,
+    act: async ({ page, tt }) => {
+      await page.getByRole('button', { name: tt('cars:new.submit') }).click();
+      await page.locator('[aria-invalid="true"]').first().waitFor();
+    },
+  },
+  { name: 'car-edit', covers: CARS, route: route(ROUTES.CAR_EDIT, { carId: IDS.CAR_A }) },
+  {
+    name: 'car-edit-archive-confirm',
+    covers: CARS,
+    route: route(ROUTES.CAR_EDIT, { carId: IDS.CAR_A }),
+    act: async ({ page, tt }) => {
+      await page.getByRole('button', { name: tt('cars:archive.action') }).click();
+    },
+  },
+
+  // Family and invites.
+  { name: 'family', covers: FAMILY, route: ROUTES.FAMILY },
+  {
+    name: 'family-remove-confirm',
+    covers: FAMILY,
+    route: ROUTES.FAMILY,
+    act: async ({ page, tt }) => {
+      await page
+        .getByRole('button', { name: tt('family:deactivate.action') })
+        .first()
+        .click();
+    },
+  },
+  {
+    name: 'family-hand-over-confirm',
+    covers: FAMILY,
+    route: ROUTES.FAMILY,
+    act: async ({ page, tt }) => {
+      await page
+        .getByRole('button', { name: tt('family:handOver.action') })
+        .first()
+        .click();
+    },
+  },
+  { name: 'family-invite', covers: FAMILY, route: ROUTES.FAMILY_INVITE },
+  {
+    name: 'family-invite-link',
+    covers: FAMILY,
+    route: ROUTES.FAMILY_INVITE,
+    act: async ({ page, tt }) => {
+      await page.getByRole('button', { name: tt('family:invite.create') }).click();
+      await page.getByLabel(tt('family:invite.link.label')).waitFor();
+    },
+  },
+  {
+    name: 'invite-join',
+    covers: JOIN,
+    route: route(ROUTES.INVITE, { token: 'invite-token-a' }),
+    prepare: withoutFamily,
+  },
+  {
+    name: 'invite-expired',
+    covers: JOIN,
+    route: route(ROUTES.INVITE, { token: 'invite-token-a' }),
+    prepare: (fake) => {
+      withoutFamily(fake);
+      fake.respond('POST rpc/get_invite', {
+        status: 200,
+        body: [{ family_name: 'family-a', status: 'expired' }],
+      });
+    },
+  },
+  {
+    name: 'invite-already-in-family',
+    covers: JOIN,
+    route: route(ROUTES.INVITE, { token: 'invite-token-a' }),
+  },
+
+  // Settings, install, errors.
+  { name: 'settings', covers: SETTINGS, route: ROUTES.SETTINGS },
+  { name: 'install', covers: ['src/features/install/'], route: ROUTES.INSTALL },
+  { name: 'not-found', covers: ERRORS, route: '/no-such-page' },
+  {
+    name: 'error-page',
+    covers: ERRORS,
+    route: ROUTES.SETTINGS,
+    prepare: (fake) => fake.breakAppFile(/SettingsPage/),
+    allowPageErrors: true,
+  },
+];

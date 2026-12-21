@@ -56,6 +56,7 @@ npx supabase stop             # stop the containers
 | `npm test` | Unit and component tests (Vitest + React Testing Library) |
 | `npm run test:watch` | Tests in watch mode while you code |
 | `npm run test:integration` | Integration tests against local Supabase (`tests/integration/`) |
+| `npm run screenshots` | Screenshots of every scenario on both phones in both languages, into `screenshots/output/` (see [Screenshots](#screenshots)) |
 | `npm run db:schema` | Dump the full schema of the local database to `supabase/schema.sql` (git-ignored, for reading) |
 
 The dev server prints a local URL; the app lives under `/fueleuf/` with hash routes, e.g. `http://localhost:5173/fueleuf/#/`.
@@ -83,7 +84,23 @@ Every push and every PR to `main` runs the `CI` workflow ([.github/workflows/ci.
 - On a PR, `CI` fails when `supabase/migrations/` changed but `docs/DATABASE.md` did not.
  Run the same commands locally before pushing.
 
+The `Screenshots` workflow takes pictures of the screens a PR changes (see [Screenshots](#screenshots)).
+
 Dependabot opens weekly update PRs for npm packages and GitHub Actions ([.github/dependabot.yml](.github/dependabot.yml)), minor and patch grouped. Secret scanning with push protection blocks pushes that contain known secret formats.
+
+## Screenshots
+
+A PR that changes app code gets screenshots of the screens it touches: the `Screenshots` workflow ([.github/workflows/screenshots.yml](.github/workflows/screenshots.yml)) takes them on an iPhone 17 Pro (WebKit, Safari's engine) and a Samsung Galaxy S26 Ultra (Chromium) as installed apps, in Ukrainian and English. The pictures show right in the PR: one comment, grouped by screen, with both phones in both languages side by side, updated on every push. They use made-up data only: a fake backend answers every Supabase call, so the real database is never touched.
+
+The JPEGs are kept in the separate public repo [fueleuf-screenshots](https://github.com/is4kov/fueleuf-screenshots): on its branch `pr-<number>` while the PR is open (replaced on every run), then, once the PR is merged, for good in the folder `pr-<number>/` of its `main` branch, as a record of what each merged PR looked like; the comment keeps working. A PR closed without merging has its pictures deleted. Dependabot's PRs are not shown in the PR (their runs get no Actions secrets); their pictures are only in the run's files for 14 days.
+
+Setup (once): a fine-grained personal access token with **Contents: Read and write** on `fueleuf-screenshots` only, saved in this repo as the Actions secret `SCREENSHOTS_ARCHIVE_TOKEN`. When it is missing or expired, the run fails with a message that says so; make a new token and replace the secret. It is not a required check. **Actions → Screenshots → Run workflow** takes every scenario by hand.
+
+- The app runs against a fake backend inside the test (`tests/screenshots/support/fakeSupabase.js`) with made-up data (`tests/screenshots/support/fixtures.js`): no Supabase project, account or secret. The clock is frozen at 15 June 2026 and map tiles are plain grey.
+- Each scenario in [tests/screenshots/scenarios.js](tests/screenshots/scenarios.js) is a page plus a state (an error, a pop-up, the result of a tap) and lists the code it shows. A PR runs only the scenarios covering its changed files, or all of them when it changes shared code, translations or the screenshot setup (`scripts/pick-screenshots.js`).
+- A new page, state, error or pop-up adds its scenario in the same PR.
+- Run locally: `npx playwright install webkit chromium` once, then `npm run screenshots` (pictures in `screenshots/output/`, git-ignored). `SCREENSHOT_SCENARIOS=home,cars npm run screenshots` takes only those; `--project 'galaxy*'` only one phone. Without Playwright's browsers, `SCREENSHOTS_CHROME_CHANNEL=chrome` uses an installed Google Chrome for the Samsung.
+- A browser engine on a computer is not a phone: fonts, the notch and the system bars differ. "Tested on a phone" still means a real phone.
 
 ## Deploy
 

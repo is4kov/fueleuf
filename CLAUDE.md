@@ -12,6 +12,10 @@ Never write a person's name anywhere: code, comments, docs, commits, branches, P
 
 Every PR is reviewed by a separate, fresh Claude session that marks each finding high, medium or low. The author fixes or explains each one in a reply on GitHub, resolves what it fixed and escalates human decisions to the owner. Anything above low gets a fresh re-review after the fixes. A PR is ready to merge only when the review is positive, every finding above low is fixed and confirmed by the re-review, and CI/CD is green; template checkboxes are not a readiness marker. Details in [git-workflow.md](.claude/rules/git-workflow.md).
 
+## Screenshots are part of every task
+
+Every task that adds or changes a page, state, error, pop-up or what a database function returns also updates the screenshot setup in the same PR, planned from the start (not after the Screenshots run fails): its scenario in `tests/screenshots/scenarios.js`, its made-up data in `tests/screenshots/support/fixtures.js`, and the fake of every new or changed table or database function in `tests/screenshots/support/fakeSupabase.js` (each fake names the migration it copies). The plan for a ticket lists these changes. Details in [testing.md](.claude/rules/testing.md).
+
 ## Project in one paragraph
 
 FueLeuf is a PWA where a family logs car expenses (fuel, repairs, other) with date, amount, category, description, odometer and driver. React + Vite in plain JavaScript, pure CSS, Supabase free tier, hosted on GitHub Pages. UI in Ukrainian (default) and English, built for more languages; UAH and km only. The repo is **public**.
@@ -40,6 +44,7 @@ npm run format:check      # Prettier check
 npm test                  # unit + component tests
 npm run test:integration  # integration tests (needs local Supabase: `npx supabase start`); CI runs them too
 npm run build             # production build
+npm run screenshots       # screenshots of every scenario on both phones (Playwright, made-up data)
 ```
 
 Run lint and tests before pushing. The pre-commit hook (Husky + lint-staged) already fixes and formats staged files and runs their related tests.
@@ -62,6 +67,7 @@ docs/ROUTES.md        page map
 docs/DATABASE.md      schema overview: tables, relations, access rules
 supabase/             CLI config (config.jsonc), SQL migrations, Edge Functions (functions/)
 tests/integration/    integration tests against local Supabase
+tests/screenshots/    screenshot scenarios and their fake backend (Playwright)
 ```
 
 ## Hard rule: UI text only in the locale files

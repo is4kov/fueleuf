@@ -20,6 +20,7 @@ All database changes for FueLeuf are SQL migrations in `supabase/migrations/`, m
 8. **Prefer additive changes.** Add columns as nullable or with a default; rename or drop in a separate, later migration once the app no longer uses the old shape.
 9. **Structure is documented in the repo.** Every PR that changes `supabase/migrations/` updates [docs/DATABASE.md](../../docs/DATABASE.md) (tables, the ER diagram, access rules and functions) to match. The `CI` job fails on a PR that changes migrations without it. For the full schema, `npm run db:schema` dumps the local database into `supabase/schema.sql`: git-ignored, for reading only.
 10. **No schema changes through tools.** Not through the Supabase dashboard, the SQL editor or an AI connector (such as the Supabase MCP server); reading through them is fine. The only exception is the emergency in rule 1, turned into a migration right after.
+11. **Screenshot fakes follow the database.** A migration that adds a function, or changes what a function returns or which columns the app reads, updates its fake in `tests/screenshots/support/fakeSupabase.js` (and the made-up data in `fixtures.js`) in the same PR; the fake's note names the migration it now copies.
 
 ## Workflow
 

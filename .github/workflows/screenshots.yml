@@ -1,0 +1,258 @@
+# Screenshots of the screens a PR touches (#83), shown in the PR itself: one comment (or a few, for
+# a long set) with the iPhone 17 Pro (WebKit) and Samsung Galaxy S26 Ultra (Chromium) pictures side
+# by side in every UI language, updated on every push. The app runs against a fake backend with
+# made-up data inside the test: no Supabase project, account or secret is used.
+# The pictures live in the separate public repo `<this repo>-screenshots` (written with the secret
+# SCREENSHOTS_ARCHIVE_TOKEN): on its branch `pr-<number>` while the PR is open, replaced on every
+# run; when the PR is merged they are kept for good in the folder `pr-<number>/` of its `main`
+# branch, and the comment points there; a PR closed without merging has them deleted.
+# Not a required check: it shows pictures, it does not gate merges.
+name: Screenshots
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+    # Only PRs that can change what the app shows; scripts/pick-screenshots.js then narrows it down.
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'vite.config.js'
+      - 'playwright.config.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tests/screenshots/**'
+      - 'scripts/pick*.js'
+      - 'scripts/screenshot*.js'
+      - '.github/workflows/screenshots.yml'
+  # By hand: every scenario; the pictures are a zip attached to the run.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PR: ${{ github.event.pull_request.number }}
+  # The archive repo, its branch for this open PR, and the folder kept after the merge.
+  ARCHIVE: ${{ github.repository }}-screenshots
+  BRANCH: pr-${{ github.event.pull_request.number }}
+  MARKER: '<!-- fueleuf-screenshots'
+  # Who the archive commits are by (also needed when a rebase re-creates a commit).
+  GIT_AUTHOR_NAME: github-actions[bot]
+  GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+  GIT_COMMITTER_NAME: github-actions[bot]
+  GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+
+jobs:
+  # Runs the PR's code, so it gets a read-only token.
+  screenshots:
+    name: Screenshots
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      run: ${{ steps.pick.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # Two commits: on a PR, the merge commit and its base, to see which files changed.
+          fetch-depth: 2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      # Which scenarios this PR needs: those covering its changed files, or all of them.
+      - name: Pick scenarios
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            node scripts/pick-screenshots.js
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install browsers
+        if: steps.pick.outputs.run == 'true'
+        run: npx playwright install --with-deps webkit chromium
+
+      - name: Take screenshots
+        id: take
+        if: steps.pick.outputs.run == 'true'
+        env:
+          SCREENSHOT_SCENARIOS: ${{ steps.pick.outputs.scenarios }}
+        run: npm run screenshots
+
+      - name: Say why Dependabot PRs get no pictures in the PR
+        if: steps.pick.outputs.run == 'true' && github.event.pull_request.user.login == 'dependabot[bot]'
+        run: |
+          echo "::notice::Dependabot PR: pictures are taken (see the run's files) but not shown in the PR, because Dependabot runs get no Actions secrets."
+
+      # The comment text, written here so the job that posts it never runs the PR's code.
+      - name: Write the PR comment
+        if: ${{ !cancelled() && steps.pick.outputs.run == 'true' && github.event_name == 'pull_request' }}
+        env:
+          BASE_URL: https://raw.githubusercontent.com/${{ env.ARCHIVE }}/refs/heads/${{ env.BRANCH }}
+          VERSION: ${{ github.run_id }}-${{ github.run_attempt }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PICKED: ${{ steps.pick.outputs.scenarios != '' }}
+          FAILED: ${{ steps.take.outcome != 'success' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/screenshot-comment.js
+
+      # Pictures, comment text and failure details, for the next job (and as a zip on manual runs).
+      - name: Upload screenshots
+        if: ${{ !cancelled() && steps.pick.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: screenshots/
+          retention-days: 14
+          if-no-files-found: warn
+
+  # Publishes the pictures in the PR. Never runs the PR's code. Skipped for PRs from forks and for
+  # Dependabot's PRs: their runs get no Actions secrets and a read-only token.
+  publish:
+    name: Show in the PR
+    needs: screenshots
+    if: >-
+      ${{ !cancelled() && github.event_name == 'pull_request' && needs.screenshots.outputs.run == 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARCHIVE_TOKEN: ${{ secrets.SCREENSHOTS_ARCHIVE_TOKEN }}
+      REPO: ${{ github.repository }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Check the archive token
+        run: |
+          if [ -z "$ARCHIVE_TOKEN" ]; then
+            echo "::error::Secret SCREENSHOTS_ARCHIVE_TOKEN is missing or expired: the pictures can't be saved to $ARCHIVE. See README, Screenshots."
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: screenshots
+          path: shots
+
+      # The PR's branch in the archive holds one commit with only this run's pictures, replaced each
+      # run: no history piles up. A run that took no picture (e.g. the build failed) keeps the old
+      # ones; its comment says it failed.
+      - name: Push the pictures to the archive
+        working-directory: shots
+        run: |
+          if ! compgen -G 'output/*.jpg' > /dev/null; then
+            echo 'No pictures taken; the comment shows the failure.'
+            exit 0
+          fi
+          url="https://x-access-token:${ARCHIVE_TOKEN}@github.com/${ARCHIVE}.git"
+          if ! git ls-remote --exit-code --heads "$url" main > /dev/null; then
+            # A new, empty archive: start `main` first so it stays the default branch.
+            git init -q -b main start && cd start
+            printf '# Screenshots\n\nPictures of merged PRs, one folder per PR (pr-<number>/). Written by the Screenshots workflow; made-up data only.\n' > README.md
+            git add README.md && git commit -q -m 'Start the screenshots archive'
+            git push -q "$url" HEAD:refs/heads/main && cd ..
+          fi
+          git clone -q --depth 1 --branch main "$url" archive && cd archive
+          git checkout -q --orphan "$BRANCH" && git rm -rqf .
+          cp ../output/*.jpg .
+          git add -- *.jpg
+          git commit -q -m "Screenshots of ${REPO}#${PR} at ${HEAD_SHA}"
+          git push -q -f origin "HEAD:refs/heads/$BRANCH"
+
+      # Updates this workflow's comments in place (reading every page of comments), adds any extra
+      # part and deletes leftover ones.
+      - name: Post the comment
+        run: |
+          mapfile -t existing < <(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id")
+          mapfile -t parts < <(ls shots/comments/*.md | sort -V)
+          for i in "${!parts[@]}"; do
+            if [ -n "${existing[$i]:-}" ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/${existing[$i]}" -F "body=@${parts[$i]}" --silent
+            else
+              gh api "repos/$REPO/issues/$PR/comments" -F "body=@${parts[$i]}" --silent
+            fi
+          done
+          for id in "${existing[@]:${#parts[@]}}"; do
+            gh api -X DELETE "repos/$REPO/issues/comments/$id" --silent
+          done
+          echo "Screenshots shown in the PR: ${#parts[@]} comment(s)." >> "$GITHUB_STEP_SUMMARY"
+
+  # Merged: the pictures are kept for good in `pr-<number>/` on the archive's `main` (one commit per
+  # merged PR) and the comment points there. Closed without merging: they are deleted.
+  archive:
+    name: Keep or remove the pictures
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARCHIVE_TOKEN: ${{ secrets.SCREENSHOTS_ARCHIVE_TOKEN }}
+      REPO: ${{ github.repository }}
+      MERGED: ${{ github.event.pull_request.merged }}
+    steps:
+      - name: Keep or delete the pictures in the archive
+        run: |
+          if [ -z "$ARCHIVE_TOKEN" ]; then
+            echo "::error::Secret SCREENSHOTS_ARCHIVE_TOKEN is missing or expired: the pictures in $ARCHIVE were not kept or removed. See README, Screenshots."
+            exit 1
+          fi
+          url="https://x-access-token:${ARCHIVE_TOKEN}@github.com/${ARCHIVE}.git"
+          if ! git ls-remote --exit-code --heads "$url" "$BRANCH" > /dev/null; then
+            echo "No pictures for this PR in $ARCHIVE."
+            exit 0
+          fi
+          if [ "$MERGED" = 'true' ]; then
+            git clone -q --depth 1 --branch main "$url" archive && cd archive
+            git fetch -q --depth 1 origin "$BRANCH"
+            rm -rf "$BRANCH" && mkdir "$BRANCH"
+            git archive FETCH_HEAD | tar -x -C "$BRANCH"
+            git add -A -- "$BRANCH"
+            # A re-run after the copy already reached `main` has nothing new to commit or push.
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Screenshots of merged ${REPO}#${PR}"
+            fi
+            for attempt in 1 2 3 4; do
+              git push -q origin HEAD:main && break
+              [ "$attempt" = 4 ] && exit 1
+              sleep $((attempt * 5)) && git pull -q --rebase origin main
+            done
+            cd ..
+          fi
+          git push -q "$url" --delete "$BRANCH"
+
+      - name: Point the comment to the kept pictures, or say they were removed
+        run: |
+          mapfile -t existing < <(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id")
+          for id in "${existing[@]}"; do
+            if [ "$MERGED" = 'true' ]; then
+              gh api "repos/$REPO/issues/comments/$id" --jq .body \
+                | sed "s#/${ARCHIVE}/refs/heads/${BRANCH}/#/${ARCHIVE}/refs/heads/main/${BRANCH}/#g" > body.md
+            else
+              printf '%s -->\n## Screenshots\n\nThe pictures were removed when this PR was closed without merging.\n' "$MARKER" > body.md
+            fi
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@body.md" --silent
+          done

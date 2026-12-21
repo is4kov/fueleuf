@@ -20,3 +20,7 @@ supabase/schema.sql
 
 # Local Edge Function secrets (supabase/functions/.env): never commit
 supabase/functions/.env
+
+# Screenshot build and pictures (`npm run screenshots`, #83)
+/dist-screenshots/
+/screenshots/
