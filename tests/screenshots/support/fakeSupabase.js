@@ -297,20 +297,28 @@ export class FakeSupabase {
     const ok = (body) => ({ status: 200, body });
     const live = this.data.expenses.filter((row) => row.deleted_at == null);
     switch (name) {
+      // Each fake names the migration it copies; update both together (migrations.md rule 11).
+      // 20261214000000_check_access_password.sql
       case 'check_access_password':
         return ok(true);
+      // 20261212000000_money_minor_units_names.sql
       case 'expense_totals':
         return ok(expenseTotals(live, args));
+      // 20261212000000_money_minor_units_names.sql
       case 'latest_expenses_by_category':
         return ok(latestByCategory(live, args.p_vehicle_id));
+      // 20261218200200_open_reminders_function.sql (fixed rows from fixtures.js)
       case 'open_reminders':
         return ok(this.data.open_reminders);
+      // 20261210020000_create_family_function.sql, 20261211120100_invite_functions.sql
       case 'create_family':
       case 'accept_invite':
         this.joinFamily(args.p_display_name, name === 'create_family' ? 'admin' : 'member');
         return ok(IDS.FAMILY);
+      // 20261214220200_vehicle_functions_drivers.sql (no rows added)
       case 'create_vehicle':
         return ok(this.newId());
+      // 20261211120100_invite_functions.sql (get_invite, create_invite)
       case 'get_invite':
         return ok([{ family_name: 'family-a', status: 'valid' }]);
       case 'create_invite': {
@@ -326,6 +334,9 @@ export class FakeSupabase {
         this.data.invites.push(invite);
         return ok([{ id: invite.id, token: invite.token, expires_at: invite.expires_at }]);
       }
+      // Answer only, data unchanged: 20261214220200_vehicle_functions_drivers.sql,
+      // 20261210020100_transfer_family_admin_function.sql, 20261218200300_dismiss_reminder_function.sql,
+      // 20261219100100_push_subscription_functions.sql, 20261219100400_push_subscription_limits.sql
       case 'update_vehicle':
       case 'transfer_family_admin':
       case 'dismiss_reminder':
