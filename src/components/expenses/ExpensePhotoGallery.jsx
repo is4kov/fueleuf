@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { NAMESPACES } from '../../constants/i18n.js';
 import { useExpensePhotos } from '../../lib/photos/useExpensePhotos.js';
-import styles from './PhotoField.module.css';
+import styles from './PhotoGrid.module.css';
 import PhotoViewer from './PhotoViewer.jsx';
 
 /**
@@ -19,8 +19,8 @@ export default function ExpensePhotoGallery({ familyId, expenseId }) {
   const photos = useExpensePhotos(familyId, expenseId);
   const [openIndex, setOpenIndex] = useState(null);
 
-  if (photos.isPending) return <p className={styles.hint}>{t('common:loading')}</p>;
-  if (photos.error) return <p className={styles.hint}>{t('photos.errors.loadFailed')}</p>;
+  if (photos.isPending) return <p className={styles.note}>{t('common:loading')}</p>;
+  if (photos.error) return <p className={styles.note}>{t('photos.errors.loadFailed')}</p>;
   return (
     <>
       <ul className={styles.grid}>

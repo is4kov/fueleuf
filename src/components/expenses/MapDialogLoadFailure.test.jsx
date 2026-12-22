@@ -5,7 +5,7 @@ import { tt } from '../../test/i18n.js';
 import MapDialog from './MapDialog.jsx';
 
 // The map's code cannot be fetched: offline, or an old app version after a deploy.
-vi.mock('../../components/map/MapView.jsx', () => {
+vi.mock('../map/MapView.jsx', () => {
   throw new Error('chunk-not-found');
 });
 

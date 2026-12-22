@@ -36,19 +36,8 @@ const NEW_EXPENSE_FOR_CAR_A = `${ROUTES.EXPENSE_NEW}?car=${IDS.CAR_A}`;
 const AUTH = ['src/features/auth/'];
 const ONBOARDING = ['src/features/onboarding/'];
 const HOME = ['src/features/home/'];
-/** The Expenses page and everything it opens (found by following its imports). */
-const HISTORY = [
-  'src/features/expenses/ExpensesPage',
-  'src/features/expenses/History',
-  'src/features/expenses/ExpenseItem',
-  'src/features/expenses/ExpensePhotoGallery',
-  'src/features/expenses/ExpenseLocation',
-  'src/features/expenses/MapDialog',
-  'src/features/expenses/PhotoViewer',
-  'src/features/expenses/odometerCheck',
-  // The photo gallery borrows the photo field's styles.
-  'src/features/expenses/PhotoField.module.css',
-];
+/** The Expenses page; the entries themselves are shared code (src/components/expenses/). */
+const HISTORY = ['src/features/expenses/ExpensesPage', 'src/features/expenses/History'];
 const EXPENSE_FORM = ['src/features/expenses/'];
 const CARS = ['src/features/cars/'];
 const FAMILY = ['src/features/family/'];
@@ -61,6 +50,20 @@ const withoutFamily = (fake) => {
   fake.data.family_members = fake.data.family_members.filter(
     (member) => member.user_id !== SIGNED_IN.userId,
   );
+};
+
+/** A family that has added nothing yet. */
+const withoutCars = (fake) => {
+  fake.data.vehicles = [];
+  fake.data.expenses = [];
+  fake.data.open_reminders = [];
+};
+
+/** Makes the signed-in person an ordinary member; the other person becomes the admin. */
+const asMember = (fake) => {
+  for (const member of fake.data.family_members) {
+    member.role = member.user_id === SIGNED_IN.userId ? 'member' : 'admin';
+  }
 };
 
 /** Signs out and passes the access password screen. */
@@ -209,6 +212,47 @@ export const SCENARIOS = [
     route: ROUTES.HOME,
     prepare: (fake) => {
       fake.data.open_reminders = [];
+    },
+  },
+  { name: 'home-entry-open', covers: HOME, route: ROUTES.HOME, act: openFirstEntry },
+  {
+    name: 'home-no-expenses',
+    covers: HOME,
+    route: ROUTES.HOME,
+    prepare: (fake) => {
+      fake.data.expenses = [];
+      fake.data.open_reminders = [];
+    },
+  },
+  { name: 'home-no-cars', covers: HOME, route: ROUTES.HOME, prepare: withoutCars },
+  {
+    name: 'home-no-cars-member',
+    covers: HOME,
+    route: ROUTES.HOME,
+    prepare: (fake) => {
+      withoutCars(fake);
+      asMember(fake);
+    },
+  },
+  {
+    name: 'home-cars-archived',
+    covers: HOME,
+    route: ROUTES.HOME,
+    prepare: (fake) => {
+      for (const car of fake.data.vehicles) car.is_archived = true;
+      fake.data.open_reminders = [];
+    },
+  },
+  {
+    name: 'home-load-failed',
+    covers: HOME,
+    route: ROUTES.HOME,
+    prepare: (fake) => {
+      fake.respond('POST rpc/expense_totals', dbError('XX000', null, 500));
+    },
+    // The app tries again a few times before it gives up and shows the message.
+    act: async ({ page, tt }) => {
+      await page.getByRole('button', { name: tt('expenses:history.retry') }).waitFor();
     },
   },
 

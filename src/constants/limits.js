@@ -54,6 +54,9 @@ export const ODOMETER_JUMP_CONFIRM_KM = 2_000;
 /** Expenses the history list loads at a time ("Show more" loads the next ones). */
 export const EXPENSE_HISTORY_PAGE_SIZE = 10;
 
+/** Newest expenses the home screen shows; the rest is on the Expenses tab. */
+export const HOME_LATEST_EXPENSES = 3;
+
 /** Length of the default history period "Last N days", today included. */
 export const HISTORY_RECENT_DAYS = 30;
 

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generatePath, Link, useLocation, useNavigate, useParams } from 'react-router';
 
+import PhotoViewer from '../../components/expenses/PhotoViewer.jsx';
 import LoadingScreen from '../../components/feedback/LoadingScreen.jsx';
 import FormAlert from '../../components/form/FormAlert.jsx';
 import { NAMESPACES } from '../../constants/i18n.js';
@@ -24,7 +25,6 @@ import { EMPTY_EXPENSE_VALUES, toExpenseFormValues } from './expenseSchema.js';
 import { useExpenseFormData } from './useExpenseFormData.js';
 import PhotoField from './PhotoField.jsx';
 import PhotoUploadRetry from './PhotoUploadRetry.jsx';
-import PhotoViewer from './PhotoViewer.jsx';
 import { uploadPendingPhotos, usePendingPhotos } from './usePendingPhotos.js';
 
 /**

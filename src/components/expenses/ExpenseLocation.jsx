@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Button from '../../components/button/Button.jsx';
+import Button from '../button/Button.jsx';
 import { NAMESPACES } from '../../constants/i18n.js';
 import { mapsAppLink } from '../../lib/location/mapsLink.js';
 import { detectPlatform, PLATFORMS } from '../../lib/pwa/platform.js';

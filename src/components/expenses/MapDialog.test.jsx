@@ -20,7 +20,7 @@ vi.mock('../../lib/location/geolocation.js', async (importOriginal) => ({
 
 /** Props the map got last: the fake map stands in for Leaflet, which jsdom cannot draw. */
 let mapProps;
-vi.mock('../../components/map/MapView.jsx', () => ({
+vi.mock('../map/MapView.jsx', () => ({
   default: (props) => {
     mapProps = props;
     return <div role="region" aria-label={props.labels.map} />;
