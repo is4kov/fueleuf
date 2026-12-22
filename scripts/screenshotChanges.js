@@ -11,8 +11,8 @@ const CLEAR_DIFFERENCE = 30;
 const MIN_CLEAR_PIXELS = 20;
 /** A pixel differs faintly above this: JPEG noise on a flat area stays under it. */
 const FAINT_DIFFERENCE = 2;
-/** Share of faintly different pixels that makes a picture changed (e.g. a new background shade). */
-const MIN_FAINT_SHARE = 0.01;
+/** Faintly different pixels that make a picture changed, e.g. a slightly lighter border. */
+const MIN_FAINT_PIXELS = 200;
 
 /**
  * Compares two pictures the way a person would: noise nobody can see does not count.
@@ -25,7 +25,6 @@ export async function looksDifferent(before, after) {
   const [a, b] = await Promise.all([pixels(before), pixels(after)]);
   if (a.info.width !== b.info.width || a.info.height !== b.info.height) return true;
   const { channels } = a.info;
-  const faintLimit = a.info.width * a.info.height * MIN_FAINT_SHARE;
   let clear = 0;
   let faint = 0;
   for (let index = 0; index < a.data.length; index += channels) {
@@ -38,7 +37,7 @@ export async function looksDifferent(before, after) {
     }
     if (difference > CLEAR_DIFFERENCE) clear += 1;
     if (difference > FAINT_DIFFERENCE) faint += 1;
-    if (clear >= MIN_CLEAR_PIXELS || faint >= faintLimit) return true;
+    if (clear >= MIN_CLEAR_PIXELS || faint >= MIN_FAINT_PIXELS) return true;
   }
   return false;
 }

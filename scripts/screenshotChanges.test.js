@@ -33,8 +33,14 @@ const picture = ({ shade = 240, square = 0, squareShade = 0, height = HEIGHT } =
 describe('looksDifferent', () => {
   it('is false for the same picture and for noise nobody can see', async () => {
     expect(await looksDifferent(await picture(), await picture())).toBe(false);
-    const faintDot = await picture({ square: 8, squareShade: 230 });
+    const faintDot = await picture({ square: 8, squareShade: 236 });
     expect(await looksDifferent(await picture(), faintDot)).toBe(false);
+  });
+
+  it('is true for a faint change on a small part of a large page', async () => {
+    const plain = await picture({ height: 4000 });
+    const faint = await picture({ height: 4000, square: 24, squareShade: 230 });
+    expect(await looksDifferent(plain, faint)).toBe(true);
   });
 
   it('is true for a small clear change, a new shade and another size', async () => {
