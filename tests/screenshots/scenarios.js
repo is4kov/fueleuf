@@ -29,6 +29,9 @@ const FIRST_EXPENSE = '00000000-0000-4000-8000-00000000e001';
 /** The fuel entry before it, paid partly with bonuses. */
 const SECOND_EXPENSE = '00000000-0000-4000-8000-00000000e002';
 
+/** The tick of the countdown on the code step (src/features/auth/useCountdown.js). */
+const COUNTDOWN_TICK_MS = 1000;
+
 const NEW_EXPENSE_FOR_CAR_A = `${ROUTES.EXPENSE_NEW}?car=${IDS.CAR_A}`;
 
 // Shared code (src/lib, src/components, src/app, styles, translations) shows on many screens, so
@@ -73,10 +76,22 @@ const toEmailStep = async ({ page, tt }) => {
   await page.getByLabel(tt('auth:form.email')).waitFor();
 };
 
+/**
+ * Stops the one-second tick of the "send again" countdown, so it always shows its first number:
+ * how many seconds pass before the picture is not up to the app. Timers of other lengths run on.
+ */
+const stopCountdown = (page) =>
+  page.evaluate((tick) => {
+    const { setTimeout: original } = window;
+    window.setTimeout = (callback, delay, ...rest) =>
+      delay === tick ? 0 : original(callback, delay, ...rest);
+  }, COUNTDOWN_TICK_MS);
+
 /** From the email step, asks for a code. */
 const toCodeStep = async ({ page, tt }) => {
   await toEmailStep({ page, tt });
   await page.getByLabel(tt('auth:form.email')).fill(SIGNED_IN.email);
+  await stopCountdown(page);
   await page.getByRole('button', { name: tt('auth:email.submit') }).click();
   await page.getByLabel(tt('auth:form.code')).waitFor();
 };
