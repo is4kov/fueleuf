@@ -52,7 +52,7 @@ export function buildA11ySection({
   const blockingScreens = new Set(blocking.map(({ scenario }) => scenario)).size;
 
   const summary = blocking.length
-    ? `❌ **${blocking.length} blocking ${plural(blocking.length, 'problem')}** on ${blockingScreens} of ${screens} screens: the Screenshots check fails until they are fixed.`
+    ? `❌ **${blocking.length} blocking ${plural(blocking.length, 'problem')}** on ${blockingScreens} of ${screens} screens: the check fails until they are fixed.`
     : `✅ No blocking problems on ${screens} screens.`;
   const head = [
     '## Accessibility',

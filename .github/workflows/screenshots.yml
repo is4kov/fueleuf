@@ -1,6 +1,7 @@
 # Screenshots of the screens a PR touches (#83), shown in the PR itself: one comment (or a few, for
 # a long set) with the iPhone 17 Pro (WebKit) and Samsung Galaxy S26 Ultra (Chromium) pictures side
-# by side in every UI language, updated on every push. The app runs against a fake backend with
+# by side in every UI language. It runs once the PR is ready for review, then on every push; a
+# draft PR skips it. The app runs against a fake backend with
 # made-up data inside the test: no Supabase project, account or secret is used.
 # The pictures live in the separate public repo `<this repo>-screenshots` (written with the secret
 # SCREENSHOTS_ARCHIVE_TOKEN): on its branch `pr-<number>` while the PR is open, replaced on every
@@ -16,7 +17,8 @@ name: Screenshots
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, closed]
+    # `ready_for_review`: the run a draft skipped starts when the PR is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review, closed]
     # Only PRs that can change what the app shows; scripts/pick-screenshots.js then narrows it down.
     paths:
       - 'src/**'
@@ -57,8 +59,9 @@ env:
 jobs:
   # Runs the PR's code, so it gets a read-only token.
   screenshots:
-    name: Screenshots
-    if: github.event.action != 'closed'
+    name: Screenshots and accessibility
+    # Never on a draft PR. Run by hand there is no PR, so `draft` is empty.
+    if: github.event.action != 'closed' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
