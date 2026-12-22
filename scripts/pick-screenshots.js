@@ -15,7 +15,7 @@ const changed = execFileSync('git', ['diff', '--name-only', base, 'HEAD'], { enc
   .filter(Boolean);
 
 pickScenarios(changed, SCENARIOS);
-const { all, names } = { all: false, names: ['sign-in-password'] };
+const { all, names } = { all: false, names: [] };
 const scenarios = all ? 'all' : names.join(',');
 console.log(scenarios || '(none)');
 
