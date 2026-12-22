@@ -288,7 +288,14 @@ jobs:
             exit 1
           fi
           url="https://x-access-token:${ARCHIVE_TOKEN}@github.com/${ARCHIVE}.git"
-          if git ls-remote --exit-code --heads "$url" "$BRANCH" > /dev/null; then
+          # Code 2 means the branch is not there; anything else is a refused token or no connection.
+          found=0
+          git ls-remote --exit-code --heads "$url" "$BRANCH" > /dev/null || found=$?
+          if [ "$found" != 0 ] && [ "$found" != 2 ]; then
+            echo "::error::Could not read $ARCHIVE, so the outdated pictures were not removed. Check that SCREENSHOTS_ARCHIVE_TOKEN is still valid, then run the job again."
+            exit 1
+          fi
+          if [ "$found" = 0 ]; then
             # The runner has no repo here (nothing is checked out): push from an empty one.
             git init -q delete && git -C delete push -q "$url" --delete "$BRANCH"
           else
@@ -335,7 +342,14 @@ jobs:
             exit 1
           fi
           url="https://x-access-token:${ARCHIVE_TOKEN}@github.com/${ARCHIVE}.git"
-          if ! git ls-remote --exit-code --heads "$url" "$BRANCH" > /dev/null; then
+          # Code 2 means the branch is not there; anything else is a refused token or no connection.
+          found=0
+          git ls-remote --exit-code --heads "$url" "$BRANCH" > /dev/null || found=$?
+          if [ "$found" != 0 ] && [ "$found" != 2 ]; then
+            echo "::error::Could not read $ARCHIVE, so the pictures were not kept or removed. Check that SCREENSHOTS_ARCHIVE_TOKEN is still valid, then run the job again."
+            exit 1
+          fi
+          if [ "$found" = 2 ]; then
             echo "No pictures for this PR in $ARCHIVE."
             exit 0
           fi
@@ -428,6 +442,13 @@ jobs:
           fi
           git clone -q --depth 1 --branch main "https://x-access-token:${ARCHIVE_TOKEN}@github.com/${ARCHIVE}.git" archive && cd archive
           for attempt in 1 2 3 4; do
+            # A PR merged since these pictures were taken has newer ones: never put the older ones back.
+            # Checked on every try, because a failed push means that a merge got there first.
+            latest="$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | cut -f1)"
+            if [ "$latest" != "$GITHUB_SHA" ]; then
+              echo "::error::main has changed since these pictures were taken, so nothing was replaced. Run the refresh again, and don't merge while it runs."
+              exit 1
+            fi
             while IFS= read -r file; do
               if [ -f "../shots/output/$file" ]; then cp "../shots/output/$file" current/; fi
             done < <(jq -r 'keys[]' current/index.json)

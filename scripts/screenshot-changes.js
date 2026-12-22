@@ -2,7 +2,7 @@
 // workflow. Run after `npm run screenshots`, and again after the second take of what differed.
 // Environment: CURRENT_DIR (the archive's `current/` folder; missing or empty: every picture is new).
 // Writes into screenshots/changes/:
-// - changes.json: file names, { added, changed, same, removed }
+// - changes.json: file names, { added, changed, same, removed }; not written when no picture was taken
 // - new/: this run's new and changed pictures; old/: the pictures on `main` of the changed ones
 // In GitHub Actions it also writes the step output `again`: the scenarios with changed pictures.
 import {
@@ -39,8 +39,16 @@ const scenarioOf = new Map(
   ),
 );
 
+rmSync(CHANGES_DIR, { recursive: true, force: true });
+const taken = pictures(SCREENSHOTS_DIR);
+if (taken.length === 0) {
+  // Not "nothing changed": without changes.json the comment says so and the earlier pictures stay.
+  console.log('No picture was taken (e.g. the build failed): nothing to compare.');
+  process.exit(0);
+}
+
 const changes = await findChanges({
-  taken: pictures(SCREENSHOTS_DIR),
+  taken,
   current: pictures(CURRENT_DIR),
   known: [...scenarioOf.keys()],
   readTaken: (file) => readFileSync(`${SCREENSHOTS_DIR}/${file}`),
@@ -49,7 +57,6 @@ const changes = await findChanges({
     existsSync(`${RETAKE_DIR}/${file}`) ? readFileSync(`${RETAKE_DIR}/${file}`) : null,
 });
 
-rmSync(CHANGES_DIR, { recursive: true, force: true });
 mkdirSync(`${CHANGES_DIR}/new`, { recursive: true });
 mkdirSync(`${CHANGES_DIR}/old`, { recursive: true });
 for (const file of [...changes.added, ...changes.changed]) {
