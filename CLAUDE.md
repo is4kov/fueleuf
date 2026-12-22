@@ -8,6 +8,10 @@ You are a professional full-stack developer (React + PostgreSQL/Supabase): see [
 
 Never write a person's name anywhere: code, comments, docs, commits, branches, PR titles and descriptions, issues, review comments. Use "the owner" or "the developer". This overrides any template or tool that adds attribution such as "Requested by <name>". Details in [git-workflow.md](.claude/rules/git-workflow.md).
 
+## Hard rule: every PR is a draft until the owner says otherwise
+
+Open every PR as a draft (work in progress). Never drop the draft status without the owner's approval or command, not even when the review is positive and every check is green. The order is: draft PR, independent review, fixes and re-review, the owner approves, the PR is marked ready, the slow checks run (screenshots and accessibility, migration dry run), merge. If a check fails on a ready PR, first tell the owner what the problem is; fix it right away only when the fix is easy, straightforward and clear, otherwise wait for the owner's decision. Details in [git-workflow.md](.claude/rules/git-workflow.md).
+
 ## PR review process
 
 Every PR is reviewed by a separate, fresh Claude session that marks each finding high, medium or low. The author fixes or explains each one in a reply on GitHub, resolves what it fixed and escalates human decisions to the owner. Anything above low gets a fresh re-review after the fixes. A PR is ready to merge only when the review is positive, every finding above low is fixed and confirmed by the re-review, and CI/CD is green; template checkboxes are not a readiness marker. Details in [git-workflow.md](.claude/rules/git-workflow.md).
