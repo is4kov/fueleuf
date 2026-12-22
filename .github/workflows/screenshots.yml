@@ -378,18 +378,6 @@ jobs:
           fi
           git clone -q --depth 1 --branch main "https://x-access-token:${ARCHIVE_TOKEN}@github.com/${ARCHIVE}.git" archive && cd archive
           for attempt in 1 2 3 4; do
-            # One time (#92): `current/` starts from the first pictures (#83, PR 84), with the home
-            # screens #37 (PR 91) changed or added on top.
-            if [ ! -f current/index.json ]; then
-              mkdir -p current && cp pr-84/*.jpg current/
-              home='-(home|home-no-reminders|home-cars-archived|home-entry-open|home-load-failed|home-no-cars|home-no-cars-member|home-no-expenses)[.]jpg$'
-              ls pr-91 | grep -E -e "$home" | while IFS= read -r file; do cp "pr-91/$file" current/; done
-              ls current | grep '[.]jpg$' | jq -R . | jq -s --sort-keys --arg home "$home" '
-                map({ key: ., value: (if test($home)
-                  then { issue: 37, pr: 91, title: "Add home summary screen" }
-                  else { issue: 83, pr: 84, title: "Take app screenshots automatically in CI" } end) })
-                | from_entries' > current/index.json
-            fi
             while IFS= read -r file; do
               if [ -f "../shots/output/$file" ]; then cp "../shots/output/$file" current/; fi
             done < <(jq -r 'keys[]' current/index.json)
