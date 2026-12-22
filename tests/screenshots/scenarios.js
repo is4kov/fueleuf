@@ -206,6 +206,7 @@ export const SCENARIOS = [
 
   // Home.
   { name: 'home', covers: HOME, route: ROUTES.HOME },
+  { name: 'home-throwaway-test', covers: HOME, route: ROUTES.HOME },
   {
     name: 'home-no-reminders',
     covers: HOME,
