@@ -9,6 +9,7 @@ import {
   saveFindings,
   smallTargetFindings,
 } from './support/a11y.js';
+import { IS_RETAKE } from './support/constants.js';
 import { keyboardFindings, trackOpener } from './support/keyboard.js';
 import { atFullHeight, capture, expect, openApp, test } from './support/test.js';
 
@@ -28,6 +29,8 @@ for (const scenario of scenarios) {
     await scenario.act?.({ page, tt, language });
     const names = { phone, language, name: scenario.name };
     await capture(page, names);
+    // A second take only compares pictures: the first one has checked the rest.
+    if (IS_RETAKE) return;
 
     // Accessibility (#88): checked after the picture, so focus rings and pressed keys never show
     // in it. Results are saved before anything can fail, for the PR comment.
