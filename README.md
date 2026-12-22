@@ -77,28 +77,61 @@ It usually takes a few seconds. If it fails, the commit is stopped; fix the prob
 
 ## CI
 
-Every push and every PR to `main` runs the `CI` workflow ([.github/workflows/ci.yml](.github/workflows/ci.yml)) with two jobs, on the Node version in `.nvmrc`:
+Every PR starts as a draft and becomes ready for review when the owner approves it (see [git-workflow.md](.claude/rules/git-workflow.md#draft-and-ready)). Quick checks run on every push; the slow ones only on a ready PR. Pushes to a branch without a PR run nothing.
 
-- `CI`: `npm ci`, lint, format check, unit tests, build, bundle size budget and licence notices check. It is a required check: a PR cannot merge into `main` while it fails.
+| Check | Draft PR | Ready PR | After merge |
+| --- | --- | --- | --- |
+| `CI` (required) | every push | every push | on `main` |
+| `Integration` (required) | every push | every push | on `main` |
+| `Screenshots and accessibility` (only when app code changed) | - | yes, and on every push | - |
+| `Migrate`, dry run (only when `supabase/` or its workflows changed) | - | yes, and on every push | - |
+| `Deploy`; `Migrate` and `Deploy functions` when their files changed | - | - | yes |
+| `Drift check` | - | - | after `Migrate`, and daily |
+
+Dependabot's PRs are never drafts, so all their checks start at once. "Required" is set in the repo's branch rules (Settings → Rules, ruleset `protect main`): a PR cannot merge into `main` without them.
+
+The `CI` workflow ([.github/workflows/ci.yml](.github/workflows/ci.yml)) has two jobs, on the Node version in `.nvmrc`:
+
+- `CI`: `npm ci`, lint, format check, unit tests, build, bundle size budget and licence notices check.
 - `Integration`: starts local Supabase in Docker with every migration applied, and runs `npm run test:integration`.
 - On a PR, `CI` fails when `supabase/migrations/` changed but `docs/DATABASE.md` did not.
  Run the same commands locally before pushing.
 
-The `Screenshots` workflow takes pictures of the screens a PR changes (see [Screenshots](#screenshots)).
+The `Screenshots` workflow shows which screens a PR changes (see [Screenshots](#screenshots)).
 
 Dependabot opens weekly update PRs for npm packages and GitHub Actions ([.github/dependabot.yml](.github/dependabot.yml)), minor and patch grouped. Secret scanning with push protection blocks pushes that contain known secret formats.
 
 ## Screenshots
 
-A PR that changes app code gets screenshots of the screens it touches: the `Screenshots` workflow ([.github/workflows/screenshots.yml](.github/workflows/screenshots.yml)) takes them on an iPhone 17 Pro (WebKit, Safari's engine) and a Samsung Galaxy S26 Ultra (Chromium) as installed apps, in Ukrainian and English. The pictures show right in the PR: one comment, grouped by screen, with both phones in both languages side by side, updated on every push. They use made-up data only: a fake backend answers every Supabase call, so the real database is never touched.
+When a PR that changes app code is ready for review, it gets screenshots of what it changes on screen: the `Screenshots` workflow ([.github/workflows/screenshots.yml](.github/workflows/screenshots.yml)) takes them on an iPhone 17 Pro (WebKit, Safari's engine) and a Samsung Galaxy S26 Ultra (Chromium) as installed apps, in Ukrainian and English. The pictures show right in the PR, in one comment updated on every push:
 
-The JPEGs are kept in the separate public repo [fueleuf-screenshots](https://github.com/is4kov/fueleuf-screenshots): on its branch `pr-<number>` while the PR is open (replaced on every run), then, once the PR is merged, for good in the folder `pr-<number>/` of its `main` branch, as a record of what each merged PR looked like; the comment keeps working. A PR closed without merging has its pictures deleted. Dependabot's PRs are not shown in the PR (their runs get no Actions secrets); their pictures are only in the run's files for 14 days.
+- a changed screen: OLD (the picture on `main`, with the issue and PR that last changed it) next to NEW;
+- a screen `main` does not have yet: the new picture, labelled "New page";
+- everything else is only counted. When nothing looks different, the comment says so in one line.
+
+Only the phones and languages that changed are shown. They use made-up data only: a fake backend answers every Supabase call, so the real database is never touched.
+
+The JPEGs are kept in the separate public repo [fueleuf-screenshots](https://github.com/is4kov/fueleuf-screenshots):
+
+- `current/` on its `main` branch: the latest picture of every screen, and `index.json`, which says who last changed each one. New pictures are compared with these.
+- Branch `pr-<number>` while the PR is open, replaced on every run: its `old/` and `new/` pictures.
+- `pr-<number>/` on `main` once the PR is merged: the same two folders, kept for good, so the comment keeps working. The new pictures also move into `current/`. (`pr-84/` to `pr-91/` are from before and hold every picture taken.)
+
+A PR closed without merging has its pictures deleted and changes nothing in `current/`. Dependabot's PRs are not shown in the PR (their runs get no Actions secrets); their pictures are only in the run's files for 14 days.
 
 Each screen is also checked for accessibility on both phones (axe with colour contrast and target size, touch targets under 44 px, keyboard and focus, and the screen reader view compared with `main`), with the results at the top of the same comment; a serious problem fails the run. The screen reader views of merged PRs are kept in `aria/` on the archive's `main`. Details in [.claude/rules/a11y.md](.claude/rules/a11y.md).
 
-Setup (once): a fine-grained personal access token with **Contents: Read and write** on `fueleuf-screenshots` only, saved in this repo as the Actions secret `SCREENSHOTS_ARCHIVE_TOKEN`. When it is missing or expired, the run fails with a message that says so; make a new token and replace the secret. It is not a required check unless the owner makes it one in the branch rules (Settings → Rules), which makes accessibility problems block the merge. **Actions → Screenshots → Run workflow** takes every scenario by hand.
+Setup (once): a fine-grained personal access token with **Contents: Read and write** on `fueleuf-screenshots` only, saved in this repo as the Actions secret `SCREENSHOTS_ARCHIVE_TOKEN`. When it is missing or expired, the run fails with a message that says so; make a new token and replace the secret. It is not a required check, and should not become one as it is: it does not run on every PR, and GitHub would wait forever for a required check that never starts. **Actions → Screenshots → Run workflow** takes every scenario by hand.
+
+When to trust the pictures, and how to renew them:
+
+- **Merged while the pictures are still being taken:** the run finishes first, then its pictures are kept.
+- **Another PR merged meanwhile:** update the branch from `main` before relying on its pictures. Pictures taken before that merge don't show it, and on merge they would replace the newer ones. Re-running an old run compares old code with today's `current/`, so push or update the branch instead.
+- **A Dependabot merge that touches what the app shows** (`@playwright/test`, `react`, `leaflet`, `lucide-react`...) does not reach `current/`, because its runs get no secrets. The same goes for new fonts on GitHub's machines. After such a merge, or when a PR shows changes it did not make, run the workflow by hand on `main` with **replace the pictures in the archive** ticked: it renews `current/` and keeps who last changed each screen. Don't merge while it runs: it then stops without replacing anything.
+- If a later push takes back every change to the app, the outdated pictures are removed. Only when the PR no longer touches any file the workflow watches does it not start, and the old comment stays.
 
 - The app runs against a fake backend inside the test (`tests/screenshots/support/fakeSupabase.js`) with made-up data (`tests/screenshots/support/fixtures.js`): no Supabase project, account or secret. The clock is frozen at 15 June 2026 and map tiles are plain grey.
+- The same code always gives the same picture: each one is taken only when nothing is loading any more, and again until two in a row are identical. What still differs from `main` is taken a second time before it counts as changed (`scripts/screenshotChanges.js`).
 - Each scenario in [tests/screenshots/scenarios.js](tests/screenshots/scenarios.js) is a page plus a state (an error, a pop-up, the result of a tap) and lists the code it shows. A PR runs only the scenarios covering its changed files, or all of them when it changes shared code, translations or the screenshot setup (`scripts/pick-screenshots.js`).
 - A new page, state, error or pop-up adds its scenario in the same PR.
 - Run locally: `npx playwright install webkit chromium` once, then `npm run screenshots` (pictures in `screenshots/output/`, git-ignored). `SCREENSHOT_SCENARIOS=home,cars npm run screenshots` takes only those; `--project 'galaxy*'` only one phone. Without Playwright's browsers, `SCREENSHOTS_CHROME_CHANNEL=chrome` uses an installed Google Chrome for the Samsung.

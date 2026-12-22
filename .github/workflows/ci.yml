@@ -1,10 +1,13 @@
-# Quality gate on every push and PR: lint, format check, unit tests and build (`CI`),
+# Quality gate on every push to a PR (drafts too) and to `main`: lint, format check, unit tests and build (`CI`),
 # and integration tests against local Supabase with every migration applied (`Integration`).
-# The job name `CI` is the required status check on `main`; rename it there too if it changes.
+# Pushes to other branches run nothing until they have a PR, so no commit is checked twice.
+# The job names `CI` and `Integration` are required status checks on `main` (Settings -> Rules):
+# rename them there too if they change.
 name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
     branches: [main]
 

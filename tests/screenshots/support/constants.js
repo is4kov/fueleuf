@@ -16,6 +16,18 @@ export const FROZEN_NOW = '2026-06-15T09:00:00.000Z';
 /** Where the pictures are written, as `<phone>-<language>-<scenario>.jpg`. */
 export const SCREENSHOTS_DIR = 'screenshots/output';
 
+/**
+ * A second take of the scenarios that look different from `main` (#92), to tell a real change from
+ * a picture that came out differently: pictures only, in their own folder.
+ */
+export const IS_RETAKE = process.env.SCREENSHOTS_RETAKE === 'true';
+
+/** Where the second take's pictures are written, named as in {@link SCREENSHOTS_DIR}. */
+export const RETAKE_DIR = 'screenshots/retake';
+
+/** What changed against `main` (#92), written by scripts/screenshot-changes.js. */
+export const CHANGES_DIR = 'screenshots/changes';
+
 /** Where the accessibility results are written, one JSON file per picture (#88). */
 export const A11Y_DIR = 'screenshots/a11y';
 

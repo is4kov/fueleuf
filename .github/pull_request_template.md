@@ -33,4 +33,4 @@ Only if (delete the ones that don't apply):
 
 ## Screenshots
 
-<!-- Delete if no UI change. The Screenshots workflow posts the pictures in a comment. -->
+<!-- Delete if no UI change. The Screenshots workflow posts what changed in a comment, once the PR is ready for review. -->

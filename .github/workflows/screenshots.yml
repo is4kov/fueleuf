@@ -1,22 +1,29 @@
-# Screenshots of the screens a PR touches (#83), shown in the PR itself: one comment (or a few, for
-# a long set) with the iPhone 17 Pro (WebKit) and Samsung Galaxy S26 Ultra (Chromium) pictures side
-# by side in every UI language, updated on every push. The app runs against a fake backend with
-# made-up data inside the test: no Supabase project, account or secret is used.
+# Screenshots of what a PR changes on screen (#83, #92), shown in the PR itself: one comment (or a
+# few, for a long set) with the iPhone 17 Pro (WebKit) and Samsung Galaxy S26 Ultra (Chromium)
+# pictures in every UI language. It runs once the PR is ready for review, then on every push; a
+# draft PR skips it. The app runs against a fake backend with made-up data inside the test: no
+# Supabase project, account or secret is used.
+# Each picture is compared with the latest one from `main`: a changed screen shows OLD next to NEW
+# and says which issue last changed it, a new one is labelled, the rest are only counted.
 # The pictures live in the separate public repo `<this repo>-screenshots` (written with the secret
-# SCREENSHOTS_ARCHIVE_TOKEN): on its branch `pr-<number>` while the PR is open, replaced on every
-# run; when the PR is merged they are kept for good in the folder `pr-<number>/` of its `main`
-# branch, and the comment points there; a PR closed without merging has them deleted.
+# SCREENSHOTS_ARCHIVE_TOKEN):
+# - `main`, folder `current/`: the latest picture of every screen, with `index.json` saying which
+#   issue and PR last changed each one. Updated when a PR merges.
+# - branch `pr-<number>`: the PR's `old/` and `new/` pictures while it is open, replaced every run.
+# - `main`, folder `pr-<number>/`: the same two folders, kept for good once the PR is merged. A PR
+#   closed without merging has them deleted.
 # Each scenario is also checked for accessibility (#88): axe, touch target size, keyboard and focus,
 # and the screen reader view, compared with the one kept from `main` in the archive's `aria/`.
 # Results are in the comment; a blocking problem fails the check.
-# Not a required check unless the owner makes it one in the branch rules (then a blocking
-# accessibility problem stops the merge).
+# Not a required check: it does not run on every PR, and a required check that never runs would
+# hold the PR up.
 name: Screenshots
 
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, closed]
+    # `ready_for_review`: the run a draft skipped starts when the PR is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review, closed]
     # Only PRs that can change what the app shows; scripts/pick-screenshots.js then narrows it down.
     paths:
       - 'src/**'
@@ -34,13 +41,21 @@ on:
       - '.github/workflows/screenshots.yml'
   # By hand: every scenario; the pictures are a zip attached to the run.
   workflow_dispatch:
+    inputs:
+      refresh:
+        description: 'Only on main: replace the pictures in the archive (current/) with these. For when the browsers draw the same app differently, e.g. after a Playwright update. Who last changed each screen stays as it is.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+# One group per PR: a new push, or closing it without merging, stops that PR's own run. A merge waits
+# for it instead, so `archive` keeps the final pictures. Not `github.ref`: for a merged PR it is
+# `main`, so two merges close together would stop each other's `archive` job.
 concurrency:
-  group: screenshots-${{ github.ref }}
-  cancel-in-progress: true
+  group: screenshots-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ !github.event.pull_request.merged }}
 
 env:
   PR: ${{ github.event.pull_request.number }}
@@ -57,8 +72,9 @@ env:
 jobs:
   # Runs the PR's code, so it gets a read-only token.
   screenshots:
-    name: Screenshots
-    if: github.event.action != 'closed'
+    name: Screenshots and accessibility
+    # Never on a draft PR. Run by hand there is no PR, so `draft` is empty.
+    if: github.event.action != 'closed' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
@@ -88,6 +104,33 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # What `main` looks like: the latest pictures (`current/`, #92) and screen reader views
+      # (`aria/`, #88) kept in the archive when PRs merge. The archive is public: no token needed.
+      # Read before the pictures are taken: a PR merged meanwhile is not in the code checked out above,
+      # so its new pictures would count as changes of this PR.
+      - name: Get the pictures and screen reader views of main
+        id: kept
+        if: steps.pick.outputs.run == 'true' && github.event_name == 'pull_request'
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          kept="$RUNNER_TEMP/kept"
+          for attempt in 1 2 3; do
+            rm -rf "$kept"
+            git clone -q --depth 1 --filter=blob:none --sparse "https://github.com/${ARCHIVE}.git" "$kept" \
+              && git -C "$kept" sparse-checkout set aria current && break
+            if [ "$attempt" = 3 ]; then
+              echo "::error::Could not read $ARCHIVE, so there is nothing to compare the pictures with. Run the job again."
+              exit 1
+            fi
+            sleep $((attempt * 5))
+          done
+          if [ -d "$kept/aria" ]; then
+            mkdir -p screenshots && cp -r "$kept/aria" screenshots/aria-main
+          fi
+          echo "CURRENT_DIR=$kept/current" >> "$GITHUB_ENV"
+          echo "Kept from main: $(ls "$kept/current" 2>/dev/null | grep -c '\.jpg$' || true) pictures, $(ls "$kept/aria" 2>/dev/null | wc -l) screen reader views."
+
       - name: Install browsers
         if: steps.pick.outputs.run == 'true'
         run: npx playwright install --with-deps webkit chromium
@@ -99,21 +142,24 @@ jobs:
           SCREENSHOT_SCENARIOS: ${{ steps.pick.outputs.scenarios }}
         run: npm run screenshots
 
-      # The screen reader views of `main` (#88): the archive keeps them in `aria/` when a PR merges,
-      # so the comment can show what this PR changes. None kept yet: every view counts as new.
-      - name: Get the screen reader views kept from main
-        if: ${{ !cancelled() && steps.pick.outputs.run == 'true' && github.event_name == 'pull_request' }}
+      - name: Compare the pictures with main
+        id: compare
+        if: ${{ !cancelled() && steps.kept.outcome == 'success' }}
+        run: node scripts/screenshot-changes.js
+
+      # A picture can still come out differently by chance: what differs is taken a second time, and
+      # a second picture that looks like `main` means nothing changed.
+      - name: Take the different ones again
+        if: ${{ !cancelled() && steps.compare.outputs.again != '' }}
+        continue-on-error: true
         env:
-          GIT_TERMINAL_PROMPT: '0'
-          KEPT: ${{ runner.temp }}/kept
-        run: |
-          if git clone -q --depth 1 --filter=blob:none --sparse "https://github.com/${ARCHIVE}.git" "$KEPT" \
-            && git -C "$KEPT" sparse-checkout set aria && [ -d "$KEPT/aria" ]; then
-            mkdir -p screenshots && cp -r "$KEPT/aria" screenshots/aria-main
-            echo "$(ls screenshots/aria-main | wc -l) screen reader views kept from main."
-          else
-            echo 'No screen reader views kept from main yet.'
-          fi
+          SCREENSHOT_SCENARIOS: ${{ steps.compare.outputs.again }}
+          SCREENSHOTS_RETAKE: 'true'
+        run: npm run screenshots -- --output screenshots/test-results-retake
+
+      - name: Compare again
+        if: ${{ !cancelled() && steps.compare.outputs.again != '' }}
+        run: node scripts/screenshot-changes.js
 
       - name: Say why Dependabot PRs get no pictures in the PR
         if: steps.pick.outputs.run == 'true' && github.event.pull_request.user.login == 'dependabot[bot]'
@@ -127,8 +173,7 @@ jobs:
           BASE_URL: https://raw.githubusercontent.com/${{ env.ARCHIVE }}/refs/heads/${{ env.BRANCH }}
           VERSION: ${{ github.run_id }}-${{ github.run_attempt }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PICKED: ${{ steps.pick.outputs.scenarios != '' }}
-          FAILED: ${{ steps.take.outcome != 'success' }}
+          FAILED: ${{ steps.take.outcome != 'success' || steps.compare.outcome != 'success' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/screenshot-comment.js
 
@@ -173,34 +218,31 @@ jobs:
           name: screenshots
           path: shots
 
-      # The PR's branch in the archive holds one commit with only this run's pictures, replaced each
-      # run: no history piles up. A run that took no picture (e.g. the build failed) keeps the old
-      # ones; its comment says it failed.
+      # The PR's branch in the archive holds one commit with only this run's OLD and NEW pictures,
+      # replaced each run: no history piles up. A run that compared nothing (e.g. the build failed)
+      # keeps the old ones; its comment says it failed.
       - name: Push the pictures to the archive
         working-directory: shots
         run: |
-          if ! compgen -G 'output/*.jpg' > /dev/null; then
-            echo 'No pictures taken; the comment shows the failure.'
+          if [ ! -f changes/changes.json ]; then
+            echo 'No pictures compared; the comment shows the failure.'
             exit 0
           fi
           url="https://x-access-token:${ARCHIVE_TOKEN}@github.com/${ARCHIVE}.git"
-          if ! git ls-remote --exit-code --heads "$url" main > /dev/null; then
-            # A new, empty archive: start `main` first so it stays the default branch.
-            git init -q -b main start && cd start
-            printf '# Screenshots\n\nPictures of merged PRs, one folder per PR (pr-<number>/). Written by the Screenshots workflow; made-up data only.\n' > README.md
-            git add README.md && git commit -q -m 'Start the screenshots archive'
-            git push -q "$url" HEAD:refs/heads/main && cd ..
-          fi
-          git clone -q --depth 1 --branch main "$url" archive && cd archive
-          git checkout -q --orphan "$BRANCH" && git rm -rqf .
-          cp ../output/*.jpg .
-          git add -- *.jpg
+          git init -q -b "$BRANCH" archive && cd archive
+          cp ../changes/changes.json .
+          for folder in old new; do
+            if compgen -G "../changes/$folder/*.jpg" > /dev/null; then
+              mkdir "$folder" && cp "../changes/$folder/"*.jpg "$folder/"
+            fi
+          done
           # Screen reader views (#88), kept on `main` when the PR merges.
           if compgen -G '../aria/*.yml' > /dev/null; then
-            mkdir aria && cp ../aria/*.yml aria/ && git add -- aria
+            mkdir aria && cp ../aria/*.yml aria/
           fi
+          git add -A
           git commit -q -m "Screenshots of ${REPO}#${PR} at ${HEAD_SHA}"
-          git push -q -f origin "HEAD:refs/heads/$BRANCH"
+          git push -q -f "$url" "HEAD:refs/heads/$BRANCH"
 
       # Updates this workflow's comments in place (reading every page of comments), adds any extra
       # part and deletes leftover ones.
@@ -221,8 +263,61 @@ jobs:
           done
           echo "Screenshots shown in the PR: ${#parts[@]} comment(s)." >> "$GITHUB_STEP_SUMMARY"
 
-  # Merged: the pictures are kept for good in `pr-<number>/` on the archive's `main` (one commit per
-  # merged PR) and the comment points there. Closed without merging: they are deleted.
+  # A later push took every change of the app's screens back: the pictures of the run before it must
+  # not stay in the PR, or reach `current/` when it merges.
+  clear:
+    name: Remove outdated pictures
+    needs: screenshots
+    if: >-
+      github.event_name == 'pull_request' && needs.screenshots.outputs.run == 'false' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARCHIVE_TOKEN: ${{ secrets.SCREENSHOTS_ARCHIVE_TOKEN }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Delete the pictures of an earlier run
+        run: |
+          if [ -z "$ARCHIVE_TOKEN" ]; then
+            echo "::error::Secret SCREENSHOTS_ARCHIVE_TOKEN is missing or expired: outdated pictures in $ARCHIVE were not removed. See README, Screenshots."
+            exit 1
+          fi
+          url="https://x-access-token:${ARCHIVE_TOKEN}@github.com/${ARCHIVE}.git"
+          # Code 2 means the branch is not there; anything else is a refused token or no connection.
+          found=0
+          git ls-remote --exit-code --heads "$url" "$BRANCH" > /dev/null || found=$?
+          if [ "$found" != 0 ] && [ "$found" != 2 ]; then
+            echo "::error::Could not read $ARCHIVE, so the outdated pictures were not removed. Check that SCREENSHOTS_ARCHIVE_TOKEN is still valid, then run the job again."
+            exit 1
+          fi
+          if [ "$found" = 0 ]; then
+            # The runner has no repo here (nothing is checked out): push from an empty one.
+            git init -q delete && git -C delete push -q "$url" --delete "$BRANCH"
+          else
+            echo 'No pictures of an earlier run.'
+          fi
+
+      - name: Say so in the comment, if there is one
+        run: |
+          mapfile -t existing < <(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id")
+          printf '%s 1/1 -->\n## Screenshots\n\n**Nothing on screen changes any more:** the latest push changes no file that shows on a screen.\n' "$MARKER" > body.md
+          for i in "${!existing[@]}"; do
+            if [ "$i" = 0 ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/${existing[$i]}" -F "body=@body.md" --silent
+            else
+              gh api -X DELETE "repos/$REPO/issues/comments/${existing[$i]}" --silent
+            fi
+          done
+
+  # Merged: the OLD and NEW pictures are kept for good in `pr-<number>/` on the archive's `main` (one
+  # commit per merged PR) and the comment points there; the NEW ones become the latest pictures in
+  # `current/`, credited to this PR. Closed without merging: they are deleted, `current/` stays.
   archive:
     name: Keep or remove the pictures
     if: >-
@@ -238,6 +333,7 @@ jobs:
       ARCHIVE_TOKEN: ${{ secrets.SCREENSHOTS_ARCHIVE_TOKEN }}
       REPO: ${{ github.repository }}
       MERGED: ${{ github.event.pull_request.merged }}
+      TITLE: ${{ github.event.pull_request.title }}
     steps:
       - name: Keep or delete the pictures in the archive
         run: |
@@ -246,29 +342,61 @@ jobs:
             exit 1
           fi
           url="https://x-access-token:${ARCHIVE_TOKEN}@github.com/${ARCHIVE}.git"
-          if ! git ls-remote --exit-code --heads "$url" "$BRANCH" > /dev/null; then
+          # Code 2 means the branch is not there; anything else is a refused token or no connection.
+          found=0
+          git ls-remote --exit-code --heads "$url" "$BRANCH" > /dev/null || found=$?
+          if [ "$found" != 0 ] && [ "$found" != 2 ]; then
+            echo "::error::Could not read $ARCHIVE, so the pictures were not kept or removed. Check that SCREENSHOTS_ARCHIVE_TOKEN is still valid, then run the job again."
+            exit 1
+          fi
+          if [ "$found" = 2 ]; then
             echo "No pictures for this PR in $ARCHIVE."
             exit 0
           fi
           if [ "$MERGED" = 'true' ]; then
             git clone -q --depth 1 --branch main "$url" archive && cd archive
             git fetch -q --depth 1 origin "$BRANCH"
-            rm -rf "$BRANCH" && mkdir "$BRANCH"
-            git archive FETCH_HEAD | tar -x -C "$BRANCH"
-            git add -A -- "$BRANCH"
-            # Its screen reader views become what later PRs are compared with (#88).
-            if [ -d "$BRANCH/aria" ]; then
-              mkdir -p aria && cp "$BRANCH"/aria/*.yml aria/ && git add -A -- aria
-            fi
-            # A re-run after the copy already reached `main` has nothing new to commit or push.
-            if ! git diff --cached --quiet; then
-              git commit -q -m "Screenshots of merged ${REPO}#${PR}"
-            fi
+            mkdir ../pr && git archive FETCH_HEAD | tar -x -C ../pr
+
+            # Puts this PR's pictures and views on top of the latest `main`.
+            apply() {
+              rm -rf "$BRANCH"
+              if [ -d ../pr/new ]; then
+                mkdir "$BRANCH" && cp -r ../pr/new "$BRANCH/"
+                if [ -d ../pr/old ]; then cp -r ../pr/old "$BRANCH/"; fi
+              fi
+              # Its screen reader views become what later PRs are compared with (#88).
+              if [ -d ../pr/aria ]; then
+                mkdir -p aria && cp ../pr/aria/*.yml aria/
+              fi
+              # So do its new pictures (#92). `index.json` says who last changed each one: the issue
+              # number comes from the PR title, `[FUE-<issue>] <title>`.
+              if [ -f ../pr/changes.json ]; then
+                mkdir -p current
+                [ -f current/index.json ] || echo '{}' > current/index.json
+                if [ -d ../pr/new ]; then cp ../pr/new/*.jpg current/; fi
+                while IFS= read -r file; do rm -f -- "current/$(basename -- "$file")"; done \
+                  < <(jq -r '.removed[]' ../pr/changes.json)
+                jq --sort-keys --slurpfile changes ../pr/changes.json --arg title "$TITLE" --argjson pr "$PR" '
+                  ($title | capture("^\\[FUE-(?<issue>[0-9]+)\\]\\s*(?<title>.*)$") // { issue: null, title: . }) as $work
+                  | { issue: ($work.issue | if . then tonumber else null end), pr: $pr, title: $work.title } as $credit
+                  | reduce ($changes[0].added + $changes[0].changed)[] as $file (.; .[$file] = $credit)
+                  | reduce $changes[0].removed[] as $file (.; del(.[$file]))
+                ' current/index.json > ../index.json
+                mv ../index.json current/index.json
+              fi
+              git add -A
+            }
+
             for attempt in 1 2 3 4; do
+              apply
+              # A re-run after the copy already reached `main` has nothing new to commit or push.
+              git diff --cached --quiet && break
+              git commit -q -m "Screenshots of merged ${REPO}#${PR}"
               git push -q origin HEAD:main && break
               [ "$attempt" = 4 ] && exit 1
-              # Another merge may have changed the same views in `aria/`: this PR's win.
-              sleep $((attempt * 5)) && git pull -q --rebase -X theirs origin main
+              # Another merge got there first: start again from the new `main`.
+              sleep $((attempt * 5)) && git fetch -q --depth 1 origin main && git reset -q --hard FETCH_HEAD
             done
             cd ..
           fi
@@ -287,4 +415,50 @@ jobs:
               printf '%s -->\n## Screenshots\n\nThe pictures were removed when this PR was closed without merging.\n' "$MARKER" > body.md
             fi
             gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@body.md" --silent
+          done
+
+  # Run by hand on `main` with `refresh`: this run's pictures replace the ones in `current/`, so a browser
+  # update does not make every screen look changed in the next PR. Credits stay; a screen `main`
+  # does not have yet is left for the PR that adds it.
+  refresh:
+    name: Refresh the pictures of main
+    needs: screenshots
+    if: github.event_name == 'workflow_dispatch' && inputs.refresh && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ARCHIVE_TOKEN: ${{ secrets.SCREENSHOTS_ARCHIVE_TOKEN }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: screenshots
+          path: shots
+
+      - name: Replace the pictures in the archive
+        run: |
+          if [ -z "$ARCHIVE_TOKEN" ]; then
+            echo "::error::Secret SCREENSHOTS_ARCHIVE_TOKEN is missing or expired: the pictures in $ARCHIVE were not replaced. See README, Screenshots."
+            exit 1
+          fi
+          git clone -q --depth 1 --branch main "https://x-access-token:${ARCHIVE_TOKEN}@github.com/${ARCHIVE}.git" archive && cd archive
+          for attempt in 1 2 3 4; do
+            # A PR merged since these pictures were taken has newer ones: never put the older ones back.
+            # Checked on every try, because a failed push means that a merge got there first.
+            latest="$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | cut -f1)"
+            if [ "$latest" != "$GITHUB_SHA" ]; then
+              echo "::error::main has changed since these pictures were taken, so nothing was replaced. Run the refresh again, and don't merge while it runs."
+              exit 1
+            fi
+            while IFS= read -r file; do
+              if [ -f "../shots/output/$file" ]; then cp "../shots/output/$file" current/; fi
+            done < <(jq -r 'keys[]' current/index.json)
+            git add -A -- current
+            if git diff --cached --quiet; then
+              echo 'Every picture is the same already.' && break
+            fi
+            git diff --cached --stat | tail -1
+            git commit -q -m "Refresh the current pictures from ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
+            git push -q origin HEAD:main && break
+            [ "$attempt" = 4 ] && exit 1
+            sleep $((attempt * 5)) && git fetch -q --depth 1 origin main && git reset -q --hard FETCH_HEAD
           done
