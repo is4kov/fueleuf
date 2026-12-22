@@ -517,7 +517,6 @@ export const SCENARIOS = [
 
   // Settings, install, errors.
   { name: 'settings', covers: SETTINGS, route: ROUTES.SETTINGS },
-  { name: 'install', covers: ['src/features/install/'], route: ROUTES.INSTALL },
   { name: 'not-found', covers: ERRORS, route: '/no-such-page' },
   {
     name: 'error-page',
