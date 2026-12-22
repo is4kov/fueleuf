@@ -25,6 +25,9 @@ export const IS_RETAKE = process.env.SCREENSHOTS_RETAKE === 'true';
 /** Where the second take's pictures are written, named as in {@link SCREENSHOTS_DIR}. */
 export const RETAKE_DIR = 'screenshots/retake';
 
+/** What changed against `main` (#92), written by scripts/screenshot-changes.js. */
+export const CHANGES_DIR = 'screenshots/changes';
+
 /** Where the accessibility results are written, one JSON file per picture (#88). */
 export const A11Y_DIR = 'screenshots/a11y';
 
