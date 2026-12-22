@@ -123,7 +123,12 @@ Each screen is also checked for accessibility on both phones (axe with colour co
 
 Setup (once): a fine-grained personal access token with **Contents: Read and write** on `fueleuf-screenshots` only, saved in this repo as the Actions secret `SCREENSHOTS_ARCHIVE_TOKEN`. When it is missing or expired, the run fails with a message that says so; make a new token and replace the secret. It is not a required check, and should not become one as it is: it does not run on every PR, and GitHub would wait forever for a required check that never starts. **Actions → Screenshots → Run workflow** takes every scenario by hand.
 
-After a browser update (a merged Dependabot PR for `@playwright/test`), the same app can be drawn slightly differently, and the next PR would show every screen as changed. Run the workflow by hand on `main` with **Replace the pictures in the archive** ticked: it renews `current/` and keeps who last changed each screen.
+When to trust the pictures, and how to renew them:
+
+- **Merged while the pictures are still being taken:** the run finishes first, then its pictures are kept.
+- **Another PR merged meanwhile:** update the branch from `main` before relying on its pictures. Pictures taken before that merge don't show it, and on merge they would replace the newer ones. Re-running an old run compares old code with today's `current/`, so push or update the branch instead.
+- **A Dependabot merge that touches what the app shows** (`@playwright/test`, `react`, `leaflet`, `lucide-react`...) does not reach `current/`, because its runs get no secrets. The same goes for new fonts on GitHub's machines. After such a merge, or when a PR shows changes it did not make, run the workflow by hand on `main` with **replace the pictures in the archive** ticked: it renews `current/` and keeps who last changed each screen.
+- If a later push takes back every change to the app, the outdated pictures are removed. Only when the PR no longer touches any file the workflow watches does it not start, and the old comment stays.
 
 - The app runs against a fake backend inside the test (`tests/screenshots/support/fakeSupabase.js`) with made-up data (`tests/screenshots/support/fixtures.js`): no Supabase project, account or secret. The clock is frozen at 15 June 2026 and map tiles are plain grey.
 - The same code always gives the same picture: each one is taken only when nothing is loading any more, and again until two in a row are identical. What still differs from `main` is taken a second time before it counts as changed (`scripts/screenshotChanges.js`).

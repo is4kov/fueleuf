@@ -43,16 +43,19 @@ on:
   workflow_dispatch:
     inputs:
       refresh:
-        description: 'Replace the pictures in the archive (current/) with these. For when the browsers draw the same app differently, e.g. after a Playwright update. Who last changed each screen stays as it is.'
+        description: 'Only on main: replace the pictures in the archive (current/) with these. For when the browsers draw the same app differently, e.g. after a Playwright update. Who last changed each screen stays as it is.'
         type: boolean
         default: false
 
 permissions:
   contents: read
 
+# One group per PR: a new push, or closing it without merging, stops that PR's own run. A merge waits
+# for it instead, so `archive` keeps the final pictures. Not `github.ref`: for a merged PR it is
+# `main`, so two merges close together would stop each other's `archive` job.
 concurrency:
-  group: screenshots-${{ github.ref }}
-  cancel-in-progress: true
+  group: screenshots-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ !github.event.pull_request.merged }}
 
 env:
   PR: ${{ github.event.pull_request.number }}
@@ -101,22 +104,13 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Install browsers
-        if: steps.pick.outputs.run == 'true'
-        run: npx playwright install --with-deps webkit chromium
-
-      - name: Take screenshots
-        id: take
-        if: steps.pick.outputs.run == 'true'
-        env:
-          SCREENSHOT_SCENARIOS: ${{ steps.pick.outputs.scenarios }}
-        run: npm run screenshots
-
       # What `main` looks like: the latest pictures (`current/`, #92) and screen reader views
       # (`aria/`, #88) kept in the archive when PRs merge. The archive is public: no token needed.
+      # Read before the pictures are taken: a PR merged meanwhile is not in the code checked out above,
+      # so its new pictures would count as changes of this PR.
       - name: Get the pictures and screen reader views of main
         id: kept
-        if: ${{ !cancelled() && steps.pick.outputs.run == 'true' && github.event_name == 'pull_request' }}
+        if: steps.pick.outputs.run == 'true' && github.event_name == 'pull_request'
         env:
           GIT_TERMINAL_PROMPT: '0'
         run: |
@@ -136,6 +130,17 @@ jobs:
           fi
           echo "CURRENT_DIR=$kept/current" >> "$GITHUB_ENV"
           echo "Kept from main: $(ls "$kept/current" 2>/dev/null | grep -c '\.jpg$' || true) pictures, $(ls "$kept/aria" 2>/dev/null | wc -l) screen reader views."
+
+      - name: Install browsers
+        if: steps.pick.outputs.run == 'true'
+        run: npx playwright install --with-deps webkit chromium
+
+      - name: Take screenshots
+        id: take
+        if: steps.pick.outputs.run == 'true'
+        env:
+          SCREENSHOT_SCENARIOS: ${{ steps.pick.outputs.scenarios }}
+        run: npm run screenshots
 
       - name: Compare the pictures with main
         id: compare
@@ -258,6 +263,51 @@ jobs:
           done
           echo "Screenshots shown in the PR: ${#parts[@]} comment(s)." >> "$GITHUB_STEP_SUMMARY"
 
+  # A later push took every change of the app's screens back: the pictures of the run before it must
+  # not stay in the PR, or reach `current/` when it merges.
+  clear:
+    name: Remove outdated pictures
+    needs: screenshots
+    if: >-
+      github.event_name == 'pull_request' && needs.screenshots.outputs.run == 'false' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARCHIVE_TOKEN: ${{ secrets.SCREENSHOTS_ARCHIVE_TOKEN }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Delete the pictures of an earlier run
+        run: |
+          if [ -z "$ARCHIVE_TOKEN" ]; then
+            echo "::error::Secret SCREENSHOTS_ARCHIVE_TOKEN is missing or expired: outdated pictures in $ARCHIVE were not removed. See README, Screenshots."
+            exit 1
+          fi
+          url="https://x-access-token:${ARCHIVE_TOKEN}@github.com/${ARCHIVE}.git"
+          if git ls-remote --exit-code --heads "$url" "$BRANCH" > /dev/null; then
+            # The runner has no repo here (nothing is checked out): push from an empty one.
+            git init -q delete && git -C delete push -q "$url" --delete "$BRANCH"
+          else
+            echo 'No pictures of an earlier run.'
+          fi
+
+      - name: Say so in the comment, if there is one
+        run: |
+          mapfile -t existing < <(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id")
+          printf '%s 1/1 -->\n## Screenshots\n\n**Nothing on screen changes any more:** the latest push changes no file that shows on a screen.\n' "$MARKER" > body.md
+          for i in "${!existing[@]}"; do
+            if [ "$i" = 0 ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/${existing[$i]}" -F "body=@body.md" --silent
+            else
+              gh api -X DELETE "repos/$REPO/issues/comments/${existing[$i]}" --silent
+            fi
+          done
+
   # Merged: the OLD and NEW pictures are kept for good in `pr-<number>/` on the archive's `main` (one
   # commit per merged PR) and the comment points there; the NEW ones become the latest pictures in
   # `current/`, credited to this PR. Closed without merging: they are deleted, `current/` stays.
@@ -353,13 +403,13 @@ jobs:
             gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@body.md" --silent
           done
 
-  # Run by hand with `refresh`: this run's pictures replace the ones in `current/`, so a browser
+  # Run by hand on `main` with `refresh`: this run's pictures replace the ones in `current/`, so a browser
   # update does not make every screen look changed in the next PR. Credits stay; a screen `main`
   # does not have yet is left for the PR that adds it.
   refresh:
     name: Refresh the pictures of main
     needs: screenshots
-    if: github.event_name == 'workflow_dispatch' && inputs.refresh
+    if: github.event_name == 'workflow_dispatch' && inputs.refresh && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
