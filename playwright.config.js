@@ -42,6 +42,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
+  // GitHub's machines do nothing else meanwhile (the default is half the processors).
+  workers: process.env.CI ? '100%' : undefined,
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
   timeout: 30_000,
   use: {
