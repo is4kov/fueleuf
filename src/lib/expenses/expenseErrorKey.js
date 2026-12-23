@@ -4,7 +4,8 @@ const HINT_KEYS = Object.freeze({
   vehicle_archived: 'expenses:errors.carArchived',
   // Trigger expenses_date_not_future: the date is after today in Kyiv (e.g. the phone's clock is off).
   expense_date_in_future: 'expenses:errors.dateInFuture',
-  // Trigger expenses_change_allowed: not the admin, and not the author within 24 hours (#39).
+  // Triggers expenses_change_allowed and expense_photos_delete_allowed: not the admin, and not the
+  // author (of the entry and the photo) within 24 hours (#39, #60).
   expense_change_closed: 'expenses:errors.changeClosed',
   // Trigger expenses_driver_on_car: the driver does not drive the car (e.g. unticked meanwhile, #57).
   driver_not_on_car: 'expenses:errors.driverNotOnCar',
@@ -26,4 +27,14 @@ const MESSAGE_KEYS = Object.freeze({
 export function expenseErrorKey(error) {
   const { code, hint } = /** @type {{ code?: string, hint?: string }} */ (error ?? {});
   return HINT_KEYS[hint] ?? MESSAGE_KEYS[code] ?? 'common:errors.saveFailed';
+}
+
+/**
+ * Picks the message for a photo that could not be deleted.
+ * @param {unknown} error - error from supabase-js
+ * @returns {string} locale key with its namespace
+ */
+export function photoDeleteErrorKey(error) {
+  const { hint } = /** @type {{ hint?: string }} */ (error ?? {});
+  return HINT_KEYS[hint] ?? 'expenses:photos.errors.deleteFailed';
 }

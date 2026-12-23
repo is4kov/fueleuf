@@ -108,6 +108,7 @@ const SHRUNK = { blob: new Blob(['jpeg'], { type: 'image/jpeg' }), width: 20, he
 const STORED_PHOTO = {
   id: 'photo-1',
   storagePath: 'family-1/expense-1/photo-1.jpg',
+  createdBy: 'user-1',
   width: 20,
   height: 10,
   url: 'https://example.com/photo-1.jpg',
@@ -618,6 +619,55 @@ describe('EditExpensePage', () => {
     await renderAt('/expenses/expense-1/edit');
 
     expect(await screen.findByLabelText(tt('expenses:photos.add'))).toBeDisabled();
+  });
+
+  it('offers a member to delete only the photos they added', async () => {
+    fetchExpensePhotos.mockResolvedValue([
+      { ...STORED_PHOTO, createdBy: 'user-2' },
+      { ...STORED_PHOTO, id: 'photo-2' },
+    ]);
+    const { container } = await renderAt('/expenses/expense-1/edit');
+
+    expect(
+      await screen.findByRole('button', { name: tt('expenses:photos.remove', { number: 2 }) }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: tt('expenses:photos.open', { number: 1 }) }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: tt('expenses:photos.remove', { number: 1 }) }),
+    ).not.toBeInTheDocument();
+    expect(await getA11yViolations(container)).toEqual([]);
+  });
+
+  it('offers the admin to delete any photo', async () => {
+    fetchExpensePhotos.mockResolvedValue([{ ...STORED_PHOTO, createdBy: 'user-2' }]);
+    await renderAt('/expenses/expense-1/edit', { role: 'admin' });
+
+    expect(
+      await screen.findByRole('button', { name: tt('expenses:photos.remove', { number: 1 }) }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'the database refuses it',
+      { code: '42501', hint: 'expense_change_closed' },
+      'errors.changeClosed',
+    ],
+    ['the request fails', new Error('offline'), 'photos.errors.deleteFailed'],
+  ])('says why a photo was not deleted when %s', async (_, error, key) => {
+    fetchExpensePhotos.mockResolvedValue([STORED_PHOTO]);
+    deleteExpensePhoto.mockRejectedValue(error);
+    const user = userEvent.setup();
+    await renderAt('/expenses/expense-1/edit');
+
+    await user.click(
+      await screen.findByRole('button', { name: tt('expenses:photos.remove', { number: 1 }) }),
+    );
+    await user.click(screen.getByRole('button', { name: tt('expenses:photos.deleteConfirm') }));
+
+    expect(await screen.findByText(tt(`expenses:${key}`))).toBeInTheDocument();
   });
 
   it('counts stored photos toward the limit', async () => {

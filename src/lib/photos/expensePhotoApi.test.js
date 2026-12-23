@@ -52,8 +52,8 @@ describe('fetchExpensePhotos', () => {
   it('lists the photos oldest first with links; a missing file has no link', async () => {
     const [query] = mockTables({
       data: [
-        { id: 'photo-1', storage_path: path, width: 20, height: 10 },
-        { id: 'photo-2', storage_path: 'gone.jpg', width: 5, height: 5 },
+        { id: 'photo-1', storage_path: path, created_by: 'user-1', width: 20, height: 10 },
+        { id: 'photo-2', storage_path: 'gone.jpg', created_by: null, width: 5, height: 5 },
       ],
       error: null,
     });
@@ -68,8 +68,15 @@ describe('fetchExpensePhotos', () => {
     });
 
     await expect(fetchExpensePhotos('expense-1')).resolves.toEqual([
-      { id: 'photo-1', storagePath: path, width: 20, height: 10, url: 'url-1' },
-      { id: 'photo-2', storagePath: 'gone.jpg', width: 5, height: 5, url: null },
+      {
+        id: 'photo-1',
+        storagePath: path,
+        createdBy: 'user-1',
+        width: 20,
+        height: 10,
+        url: 'url-1',
+      },
+      { id: 'photo-2', storagePath: 'gone.jpg', createdBy: null, width: 5, height: 5, url: null },
     ]);
     expect(query.eq).toHaveBeenCalledWith('expense_id', 'expense-1');
     expect(supabase.storage.from).toHaveBeenCalledWith(EXPENSE_PHOTOS_BUCKET);
@@ -182,6 +189,14 @@ describe('deleteExpensePhoto', () => {
     expect(bucket.remove).toHaveBeenCalledWith([path]);
     expect(query.delete).toHaveBeenCalled();
     expect(query.eq).toHaveBeenCalledWith('id', 'photo-1');
+  });
+
+  it('rejects with the reason when the database refuses', async () => {
+    const refused = { code: '42501', hint: 'expense_change_closed' };
+    mockTables({ data: null, error: refused });
+    mockBucket();
+
+    await expect(deleteExpensePhoto({ id: 'photo-1', storagePath: path })).rejects.toBe(refused);
   });
 
   it('keeps the listing when the file could not be deleted', async () => {
