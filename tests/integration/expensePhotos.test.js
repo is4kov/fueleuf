@@ -226,6 +226,20 @@ describe('expense photos', () => {
       await expectRefused(a.as.member, await addStored(entry, a.userIds.member));
     });
 
+    it('a member clears only their own photo without a file after 24 hours', async () => {
+      const entry = await addEntry(a.userIds.member, 25);
+      const own = must(await addPhoto(admin, { expense_id: entry, created_by: a.userIds.member }));
+      const others = must(
+        await addPhoto(admin, { expense_id: entry, created_by: a.userIds.admin }),
+      );
+      const remove = (row) =>
+        a.as.member.from('expense_photos').delete().eq('id', row.id).select('id');
+
+      expect(must(await remove(own))).toEqual([{ id: own.id }]);
+      expect((await remove(others)).error?.hint).toBe('expense_change_closed');
+      expect(await rowExists(others.id)).toBe(true);
+    });
+
     it('the admin deletes any photo at any time', async () => {
       const entry = await addEntry(a.userIds.member, 24 * 400);
       await expectDeleted(a.as.admin, await addStored(entry, a.userIds.member));

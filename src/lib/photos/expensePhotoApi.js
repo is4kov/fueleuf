@@ -6,7 +6,7 @@ import { photoFileUrls, removePhotoFiles, uploadPhotoFile } from './photoStorage
  * @typedef {object} ExpensePhoto - a stored photo of an expense
  * @property {string} id
  * @property {string} storagePath - relative path of the file
- * @property {string | null} createdBy - user id of who added it; null once their account is gone
+ * @property {string | null} createdBy - user id of who added it; null when a script added it
  * @property {number} width - in pixels
  * @property {number} height - in pixels
  * @property {string | null} url - link that shows it, null when the file is missing
@@ -72,7 +72,7 @@ export async function addExpensePhoto(familyId, expenseId, photoId, { blob, widt
 /**
  * Removes photos whose upload the user gave up on: their files (if any reached the storage) and
  * their listings. Best effort: what cannot be removed now shows as "not available" on the edit
- * page, where whoever may delete it can remove it by hand.
+ * page, where whoever may delete it (after 24 hours only the admin) can remove it by hand.
  * @param {string[]} photoIds - the photos' ids
  * @returns {Promise<void>}
  */
@@ -94,7 +94,9 @@ export async function discardExpensePhotos(photoIds) {
 /**
  * Deletes a photo for good: the file first (its access rule needs the listing), then the listing.
  * When the user may not delete it (#60), the storage quietly keeps the file and the database refuses
- * the listing (42501, hint `expense_change_closed`), so this rejects and nothing is lost.
+ * the listing (42501, hint `expense_change_closed`), so this rejects and the photo stays. If the
+ * connection drops between the two steps, the listing stays as "not available" and can be removed
+ * on the edit page.
  * @param {Pick<ExpensePhoto, 'id' | 'storagePath'>} photo - the photo
  * @returns {Promise<void>}
  */

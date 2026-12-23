@@ -15,8 +15,8 @@ stable
 security invoker
 set search_path = ''
 as $$
-  -- Always true or false, never null: a photo with no author (added by a script, or its account
-  -- was deleted) is the admin's alone.
+  -- Always true or false, never null: a photo with no author (added by a script) is the admin's
+  -- alone.
   select public.is_family_admin(p_family_id)
     or (
       p_created_by is not null
@@ -41,6 +41,9 @@ grant execute on function public.can_delete_expense_photo(uuid, uuid, uuid)
 -- The row: a trigger next to the family policy (expense_photos_delete_member), as for expenses, so
 -- the app gets a clear reason (42501, hint expense_change_closed) instead of a delete that quietly
 -- removes nothing. Scripts (no signed-in user) are not checked.
+-- A member may always clear their own listing that has no file: the app deletes the file first, so
+-- the 24 hours may run out before the row goes, and a failed upload never had a file. Only the
+-- trigger looks at the files: the file policy below calls the function, so it cannot do it there.
 create or replace function public.check_expense_photo_delete_allowed()
 returns trigger
 language plpgsql
@@ -49,7 +52,15 @@ set search_path = ''
 as $$
 begin
   if (select auth.uid()) is not null
-    and not public.can_delete_expense_photo(old.family_id, old.expense_id, old.created_by) then
+    and not public.can_delete_expense_photo(old.family_id, old.expense_id, old.created_by)
+    and not (
+      old.created_by is not distinct from (select auth.uid())
+      -- The file is visible to whoever sees the row, so a file that exists is always found.
+      and not exists (
+        select 1 from storage.objects o
+        where o.bucket_id = 'expense-photos' and o.name = old.storage_path
+      )
+    ) then
     raise exception 'This photo cannot be deleted by this user'
       using errcode = '42501', hint = 'expense_change_closed';
   end if;
@@ -58,8 +69,8 @@ end;
 $$;
 
 comment on function public.check_expense_photo_delete_allowed() is
-  'Trigger: refuses deleting a photo unless can_delete_expense_photo() allows it (42501, hint '
-  'expense_change_closed); scripts are not checked.';
+  'Trigger: refuses deleting a photo unless can_delete_expense_photo() allows it or it is the '
+  'user''s own and has no file (42501, hint expense_change_closed); scripts are not checked.';
 
 revoke execute on function public.check_expense_photo_delete_allowed() from public;
 
