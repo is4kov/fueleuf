@@ -147,6 +147,101 @@ describe('expense photos', () => {
     expect(left).toEqual([]);
   });
 
+  describe('who may delete a photo (#60)', () => {
+    const HOUR_MS = 60 * 60 * 1000;
+    const admin = createAdminClient();
+
+    /** Adds an entry as if `author` had added it `hours` ago; returns its id. */
+    const addEntry = async (author, hours = 0) =>
+      must(
+        await admin
+          .from('expenses')
+          .insert({
+            family_id: a.family.id,
+            vehicle_id: a.vehicle.id,
+            category_key: 'repair',
+            amount_minor: 10_000,
+            driver_member_id: a.members.member,
+            created_by: author,
+            created_at: new Date(Date.now() - hours * HOUR_MS).toISOString(),
+          })
+          .select('id')
+          .single(),
+      ).id;
+
+    /** Adds a stored photo (row and file) as if `author` had added it. */
+    const addStored = async (expenseId, author) => {
+      const row = must(await addPhoto(admin, { expense_id: expenseId, created_by: author }));
+      expect(row.created_by).toBe(author);
+      must(await upload(admin, row.storage_path));
+      return row;
+    };
+
+    const fileExists = async (path) =>
+      (await admin.storage.from(EXPENSE_PHOTOS_BUCKET).download(path)).error === null;
+    const rowExists = async (id) =>
+      must(await admin.from('expense_photos').select('id').eq('id', id)).length === 1;
+
+    /** Deletes the file, then the row, past any error; returns the answer for the row. */
+    const removeStored = async (client, row) => {
+      await client.storage.from(EXPENSE_PHOTOS_BUCKET).remove([row.storage_path]);
+      return client.from('expense_photos').delete().eq('id', row.id).select('id');
+    };
+    const expectDeleted = async (client, row) => {
+      expect(must(await removeStored(client, row))).toEqual([{ id: row.id }]);
+      expect(await fileExists(row.storage_path)).toBe(false);
+      expect(await rowExists(row.id)).toBe(false);
+    };
+    const expectKept = async (row) => {
+      expect(await fileExists(row.storage_path)).toBe(true);
+      expect(await rowExists(row.id)).toBe(true);
+    };
+    const expectRefused = async (client, row) => {
+      const { error } = await removeStored(client, row);
+      expect(error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
+      expect(error?.hint).toBe('expense_change_closed');
+      await expectKept(row);
+    };
+
+    it('a member deletes their own photo while they may change the entry', async () => {
+      const entry = await addEntry(a.userIds.member, 23);
+      await expectDeleted(a.as.member, await addStored(entry, a.userIds.member));
+    });
+
+    it('after 24 hours a member can no longer delete their own photo', async () => {
+      const entry = await addEntry(a.userIds.member, 25);
+      await expectRefused(a.as.member, await addStored(entry, a.userIds.member));
+    });
+
+    it("a member cannot delete someone else's photo, not even on their own entry", async () => {
+      const own = await addEntry(a.userIds.member);
+      const others = await addEntry(a.userIds.admin);
+      await expectRefused(a.as.member, await addStored(own, a.userIds.admin));
+      await expectRefused(a.as.member, await addStored(own, null));
+      await expectRefused(a.as.member, await addStored(others, a.userIds.admin));
+    });
+
+    it("a member cannot delete their own photo on someone else's entry", async () => {
+      const entry = await addEntry(a.userIds.admin);
+      await expectRefused(a.as.member, await addStored(entry, a.userIds.member));
+    });
+
+    it('the admin deletes any photo at any time', async () => {
+      const entry = await addEntry(a.userIds.member, 24 * 400);
+      await expectDeleted(a.as.admin, await addStored(entry, a.userIds.member));
+      await expectDeleted(a.as.admin, await addStored(entry, null));
+    });
+
+    it('a deactivated member and another family delete nothing', async () => {
+      const row = await addStored(await addEntry(a.userIds.inactive), a.userIds.inactive);
+
+      // They do not see the photo, so there is nothing to refuse.
+      expect(must(await removeStored(a.as.inactive, row))).toEqual([]);
+      expect(must(await removeStored(b.as.admin, row))).toEqual([]);
+      await expectKept(row);
+    });
+  });
+
   it(`an expense takes at most ${EXPENSE_PHOTOS_MAX} photos`, async () => {
     const expense = must(
       await a.as.member
