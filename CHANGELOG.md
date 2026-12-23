@@ -11,6 +11,7 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ### Changed
 
+- Deleting a photo: a member can delete only the photos they added, within the 24 hours in which they can change the entry; the family admin can delete any photo at any time. The remove button shows only on photos you may delete, and the database refuses anything else, for the photo and its file (#60).
 - Checks on PRs run in stages: every PR starts as a draft, where only the quick checks run (`CI` and `Integration`, now once per push instead of twice). Screenshots with accessibility checks and the migration dry run start when the owner approves marking the PR ready (#92).
 - Screenshots on PRs show only what the PR changes: a changed screen as OLD next to NEW, with the issue that last changed it, a new screen as "New page", and the rest only counted. Pictures are taken once the page stands still, so the same code always gives the same picture (#92).
 - PR review process: an independent fresh Claude session reviews each PR with high/medium/low findings, the author fixes or explains each and replies on GitHub, and anything above low gets a re-review before the PR is ready to merge (#71).
