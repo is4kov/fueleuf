@@ -218,13 +218,17 @@ Changing the keys later makes every phone's subscription stop working: people tu
 
 ## Resuming a paused Supabase project
 
-Supabase pauses free projects after about 7 days without activity. There is no keep-alive yet; the daily backup planned after the MVP (#18) will keep the project active. If it gets paused:
+Supabase pauses free projects after about 7 days without activity. The daily backup (below) connects to it every day, which should keep it active, though Supabase does not promise it. If it gets paused:
 
 1. Open the [Supabase dashboard](https://supabase.com/dashboard) and sign in with the FueLeuf account.
 2. Open the FueLeuf project and click **Restore project** (or **Resume**).
 3. Wait a few minutes until the status is healthy, then reload the app.
 
 Data is kept while the project is paused.
+
+## Backups
+
+A daily workflow in the private repo [fueleuf-backups](https://github.com/is4kov/fueleuf-backups) keeps encrypted copies of the database (60 days) and the photos (60 days after a photo is removed), and fails when a Supabase free limit is 80% full. Its README has the setup and the restore steps. Resetting the database password means updating the secrets in both repos.
 
 ## Docs
 
