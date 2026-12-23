@@ -10,10 +10,12 @@ import { NAMESPACES } from '../../constants/i18n.js';
 import { NOTICES } from '../../constants/notices.js';
 import { QUERY_KEYS } from '../../constants/queryKeys.js';
 import { ROUTES } from '../../constants/routes.js';
+import { useAuth } from '../../lib/auth/useAuth.js';
 import { deleteExpense, updateExpense } from '../../lib/expenses/expenseApi.js';
-import { expenseErrorKey } from '../../lib/expenses/expenseErrorKey.js';
+import { expenseErrorKey, photoDeleteErrorKey } from '../../lib/expenses/expenseErrorKey.js';
 import { useCanChangeExpense } from '../../lib/expenses/useCanChangeExpense.js';
 import { useExpense } from '../../lib/expenses/useExpenses.js';
+import { canDeleteExpensePhoto } from '../../lib/photos/canDeleteExpensePhoto.js';
 import { deleteExpensePhoto, discardExpensePhotos } from '../../lib/photos/expensePhotoApi.js';
 import { useExpensePhotos } from '../../lib/photos/useExpensePhotos.js';
 import { usePageTitle } from '../../lib/routing/usePageTitle.js';
@@ -33,8 +35,8 @@ import { uploadPendingPhotos, usePendingPhotos } from './usePendingPhotos.js';
  * the page opens, so it does not vanish at the deadline: a late save is refused by the database
  * with a message. An entry of an archived car can still be fixed; it cannot be moved onto another
  * archived car. After saving or deleting, the page goes to `state.returnTo`, or to the expense's
- * car. Stored photos are deleted at once (for good, after a question); new ones upload after the
- * expense is saved, with a retry when some fail.
+ * car. Stored photos are deleted at once (for good, after a question), by a member only their own
+ * ones (#60); new ones upload after the expense is saved, with a retry when some fail.
  * @returns {JSX.Element} the edit expense page
  */
 export default function EditExpensePage() {
@@ -48,6 +50,7 @@ export default function EditExpensePage() {
   const familyId = data.membership?.family.id;
   const expense = useExpense(familyId, expenseId);
   const canChange = useCanChangeExpense();
+  const { user } = useAuth();
   const [openedAt] = useState(() => new Date());
 
   const returnTo =
@@ -186,6 +189,14 @@ export default function EditExpensePage() {
           onAdd={photos.add}
           onRemovePending={photos.remove}
           onDeleteStored={(photo) => removePhoto.mutate(photo)}
+          canDeleteStored={(photo) =>
+            canDeleteExpensePhoto(
+              photo,
+              entry,
+              { userId: user?.id, role: data.membership.role },
+              openedAt,
+            )
+          }
           onOpenStored={setOpenPhotoIndex}
           isBusy={isBusy}
           isAddBlocked={!storedPhotos.isSuccess}
@@ -193,7 +204,7 @@ export default function EditExpensePage() {
             storedPhotos.error
               ? t('photos.errors.loadFailed')
               : removePhoto.error
-                ? t('photos.errors.deleteFailed')
+                ? t(photoDeleteErrorKey(removePhoto.error))
                 : undefined
           }
         />

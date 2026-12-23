@@ -23,6 +23,8 @@ import styles from './PhotoField.module.css';
  * @param {(key: string) => void} props.onRemovePending - removes a picked photo
  * @param {(photo: import('../../lib/photos/expensePhotoApi.js').ExpensePhoto) => void} [props.onDeleteStored]
  *   - deletes a stored photo for good, once the user confirms
+ * @param {(photo: import('../../lib/photos/expensePhotoApi.js').ExpensePhoto) => boolean} [props.canDeleteStored]
+ *   - whether the user may delete this stored photo; the others get no remove button
  * @param {(index: number) => void} [props.onOpenStored] - opens a stored photo full size
  * @param {boolean} [props.isBusy] - something is being saved: buttons wait
  * @param {boolean} [props.isAddBlocked] - adding waits (e.g. until the stored photos are counted)
@@ -38,6 +40,7 @@ export default function PhotoField({
   onAdd,
   onRemovePending,
   onDeleteStored,
+  canDeleteStored = () => true,
   onOpenStored,
   isBusy = false,
   isAddBlocked = false,
@@ -105,7 +108,7 @@ export default function PhotoField({
                 ) : (
                   image
                 )}
-                {onDeleteStored && (
+                {onDeleteStored && canDeleteStored(photo) && (
                   <button
                     type="button"
                     className={styles.remove}
