@@ -410,6 +410,34 @@ export const SCENARIOS = [
     },
   },
   {
+    // A member on their own fresh entry: only the photo they added has a remove button (#60).
+    name: 'expense-edit-photos-member',
+    covers: EXPENSE_FORM,
+    route: route(ROUTES.EXPENSE_EDIT, { expenseId: FIRST_EXPENSE }),
+    prepare: asMember,
+    act: async ({ page, tt }) => {
+      await page
+        .getByRole('button', { name: tt('expenses:photos.remove', { number: 1 }) })
+        .waitFor();
+    },
+  },
+  {
+    // The 24 hours ran out while the page was open: the database refuses the delete.
+    name: 'expense-edit-photo-delete-refused',
+    covers: EXPENSE_FORM,
+    route: route(ROUTES.EXPENSE_EDIT, { expenseId: FIRST_EXPENSE }),
+    prepare: (fake) => {
+      asMember(fake);
+      // 20261224000000_expense_photos_delete_limit.sql
+      fake.respond('DELETE expense_photos', dbError('42501', 'expense_change_closed', 403));
+    },
+    act: async ({ page, tt }) => {
+      await page.getByRole('button', { name: tt('expenses:photos.remove', { number: 1 }) }).click();
+      await page.getByRole('button', { name: tt('expenses:photos.deleteConfirm') }).click();
+      await page.getByText(tt('expenses:errors.changeClosed')).waitFor();
+    },
+  },
+  {
     name: 'expense-edit-map',
     covers: EXPENSE_FORM,
     route: route(ROUTES.EXPENSE_EDIT, { expenseId: FIRST_EXPENSE }),

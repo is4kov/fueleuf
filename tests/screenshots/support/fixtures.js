@@ -282,11 +282,13 @@ export function createFakeData() {
         odometer_km: 121_000,
       }),
     ],
-    // The two photos of the newest expense (`photo_count: 2` above).
+    // The two photos of the newest expense (`photo_count: 2` above): one added by its author, one
+    // by the other person.
     expense_photos: ['p1', 'p2'].map((name, index) => ({
       id: uuid(`d${index + 1}`),
       expense_id: uuid('e001'),
       storage_path: `${IDS.FAMILY}/${uuid('e001')}/${name}.jpg`,
+      created_by: index === 0 ? IDS.USER_A : IDS.USER_B,
       width: 1200,
       height: 900,
       created_at: `2026-06-14T16:2${index}:00.000Z`,
