@@ -33,7 +33,7 @@ Access: **public** = anyone; **signed in** = any signed-in user; **no family** =
 | `/cars/:carId/edit` | Edit or archive a car | admin | #9 |
 | `/family` | Members; the admin hands over the admin role (#7) and deactivates members (#8) | member | #7, #8 |
 | `/family/invite` | Create, share (share sheet or copy) and revoke single-use invite links | admin | #8 |
-| `/settings` | Account, link to the family, how early reminders show (the admin changes it), language, sign out | member | #7, #34 |
+| `/settings` | Account (everyone changes their own name), the family's name (the admin changes it) with a link to the family, how early reminders show (the admin changes it), language, sign out | member | #7, #34, #106 |
 
 ## Always
 

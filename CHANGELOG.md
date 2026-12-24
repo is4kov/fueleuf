@@ -20,6 +20,7 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ### Added
 
+- Changing your own name and, for the family admin, the family name in Settings. Names follow the same rules everywhere they are typed (new family, invite, Settings) and in the database: 2 to 16 characters for a person, 2 to 20 for a family, at least one letter or digit, any symbols but no emoji; invisible characters and extra spaces are removed. Nobody can rename another member, the admin included (#106).
 - Fuel consumption on the car page, for every fuel type: the average and the last tank per 100 km for each fuel, counted from one full tank to the next, with ≈ when a value that went into it is approximate and always for a car with two or more fuels. Electricity has its own words: full charge and last charge, also in the expense form and details (#102).
 - Daily encrypted backup of the database and the photos, with a check of the free limits, in the private `fueleuf-backups` repo (#18).
 - Home screen: an "Add expense" button, due reminders, what each active car cost in the last 30 days (a tap opens its expenses) and the three newest entries, which open in place. A family without cars sees how to add the first one (#37).

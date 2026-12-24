@@ -69,6 +69,25 @@ const asMember = (fake) => {
   }
 };
 
+/** A name the rules refuse. */
+const EMOJI_NAME = 'a\u{1F697}';
+
+/** Opens the field of a name in Settings; `label` is the translation key of the name's label. */
+const openName = async ({ page, tt }, label) => {
+  await page
+    .getByRole('button', { name: tt('settings:name.changeLabel', { name: tt(label) }) })
+    .click();
+  await page.getByRole('textbox', { name: tt(label), exact: true }).waitFor();
+};
+
+/** Types a name in Settings and presses Save. */
+const saveName = async (context, label, name) => {
+  const { page, tt } = context;
+  await openName(context, label);
+  await page.getByRole('textbox', { name: tt(label), exact: true }).fill(name);
+  await page.getByRole('button', { name: tt('settings:name.save'), exact: true }).click();
+};
+
 /**
  * Gives a car another full tank, so its fuel consumption can be counted.
  * @param {object} fake - the fake backend
@@ -232,6 +251,18 @@ export const SCENARIOS = [
     act: async ({ page, tt }) => {
       await page.getByRole('button', { name: tt('onboarding:form.submit') }).click();
       await page.locator('[aria-invalid="true"]').first().waitFor();
+    },
+  },
+  {
+    name: 'onboarding-name-rules',
+    covers: ONBOARDING,
+    route: ROUTES.ONBOARDING,
+    prepare: withoutFamily,
+    act: async ({ page, tt }) => {
+      await page.getByLabel(tt('onboarding:form.displayName')).fill('a');
+      await page.getByLabel(tt('onboarding:form.familyName')).fill('...');
+      await page.getByRole('button', { name: tt('onboarding:form.submit') }).click();
+      await page.getByText(tt('common:names.onlySymbols')).waitFor();
     },
   },
   {
@@ -616,6 +647,17 @@ export const SCENARIOS = [
     prepare: withoutFamily,
   },
   {
+    name: 'invite-join-name-emoji',
+    covers: JOIN,
+    route: route(ROUTES.INVITE, { token: 'invite-token-a' }),
+    prepare: withoutFamily,
+    act: async ({ page, tt }) => {
+      await page.getByLabel(tt('invite:form.displayName')).fill(EMOJI_NAME);
+      await page.getByRole('button', { name: tt('invite:form.submit') }).click();
+      await page.getByText(tt('common:names.emoji')).waitFor();
+    },
+  },
+  {
     name: 'invite-expired',
     covers: JOIN,
     route: route(ROUTES.INVITE, { token: 'invite-token-a' }),
@@ -635,6 +677,41 @@ export const SCENARIOS = [
 
   // Settings, install, errors.
   { name: 'settings', covers: SETTINGS, route: ROUTES.SETTINGS },
+  { name: 'settings-member', covers: SETTINGS, route: ROUTES.SETTINGS, prepare: asMember },
+  {
+    name: 'settings-name-edit',
+    covers: SETTINGS,
+    route: ROUTES.SETTINGS,
+    act: (context) => openName(context, 'settings:account.name'),
+  },
+  {
+    name: 'settings-name-emoji',
+    covers: SETTINGS,
+    route: ROUTES.SETTINGS,
+    act: async (context) => {
+      await saveName(context, 'settings:account.name', EMOJI_NAME);
+      await context.page.getByText(context.tt('common:names.emoji')).waitFor();
+    },
+  },
+  {
+    name: 'settings-name-saved',
+    covers: SETTINGS,
+    route: ROUTES.SETTINGS,
+    act: async (context) => {
+      await saveName(context, 'settings:account.name', 'member-c');
+      await context.page.getByText(context.tt('settings:name.saved')).waitFor();
+    },
+  },
+  {
+    name: 'settings-family-name-failed',
+    covers: SETTINGS,
+    route: ROUTES.SETTINGS,
+    prepare: (fake) => fake.respond('PATCH families', dbError('fake', null, 500)),
+    act: async (context) => {
+      await saveName(context, 'settings:family.name', 'family-b');
+      await context.page.getByRole('alert').waitFor();
+    },
+  },
   { name: 'install', covers: ['src/features/install/'], route: ROUTES.INSTALL },
   { name: 'not-found', covers: ERRORS, route: '/no-such-page' },
   {

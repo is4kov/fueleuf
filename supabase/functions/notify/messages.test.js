@@ -44,6 +44,12 @@ describe('pickLanguage', () => {
 });
 
 describe('newExpenseMessage', () => {
+  it('puts a name that looks like code into the text as it is', () => {
+    const name = '<b>a</b> $& {{car}}';
+    const { body } = newExpenseMessage(row({ author_name: name }), 'expense-a', TEXTS);
+    expect(body).toContain(name);
+  });
+
   it('names the car, the author, the category and the money, in the phone’s language', () => {
     const lng = 'en-US';
     const message = newExpenseMessage(row(), 'expense-a', TEXTS);
