@@ -77,14 +77,14 @@ describe('JoinFamilyPage', () => {
     expect(acceptInvite).not.toHaveBeenCalled();
   });
 
-  it('refuses an emoji in the name', async () => {
+  it('refuses a name of symbols only', async () => {
     const user = userEvent.setup();
     renderJoin();
 
-    await user.type(await screen.findByLabelText(tt('invite:form.displayName')), 'a\u{1F697}');
+    await user.type(await screen.findByLabelText(tt('invite:form.displayName')), '...');
     await user.click(screen.getByRole('button', { name: tt('invite:form.submit') }));
 
-    expect(await screen.findByText(tt('common:names.emoji'))).toBeInTheDocument();
+    expect(await screen.findByText(tt('common:names.onlySymbols'))).toBeInTheDocument();
     expect(acceptInvite).not.toHaveBeenCalled();
   });
 

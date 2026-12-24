@@ -56,9 +56,10 @@ Every table except the lookups, `vehicle_fuel_types`, `vehicle_drivers`, `push_s
 ### Names
 
 - Rules for `families.name` and `family_members.display_name` (#106), for every writer. The app checks the same ones first (`src/lib/family/nameRules.js`); change both together.
-- Before saving, the trigger `clean_name` on both tables runs `clean_name()`: invisible characters are removed, repeated spaces become one, the ends are trimmed.
-- Then the checks: a family name has 2 to 20 characters (`families_name_length`), a member's name 2 to 16 (`family_members_display_name_length`); both have at least one letter or digit and no emoji (`families_name_allowed`, `family_members_display_name_allowed`, through `is_allowed_name()`). A bad name fails with `23514`.
-- Other symbols are allowed, so a name can look like code: whoever shows it treats it as plain text.
+- Before saving, the trigger `clean_name` on both tables runs `clean_name()`: invisible characters are removed (except the ones inside an emoji), repeated spaces become one, the ends are trimmed.
+- Then the checks: a family name has at most 20 characters (`families_name_length`), a member's name at most 16 (`family_members_display_name_length`); both have an emoji, or a letter or digit and at least 2 characters (`families_name_allowed`, `family_members_display_name_allowed`, through `is_allowed_name()`). A bad name fails with `23514`.
+- Length: the app counts a simple emoji as 2 characters, like the input field, and a combined one (a flag, a family) as more; Postgres counts a simple one as 1, so it never refuses for length what the app let through.
+- Symbols and emoji are allowed, so a name can look like code: whoever shows it treats it as plain text.
 
 ### Car drivers
 
@@ -151,8 +152,8 @@ Every foreign key, including the audit columns to `auth.users`, has an index. Gr
 | `is_family_admin(family_id)` | SQL, `security definer` | RLS: is the current user the family's admin? | `authenticated`, `service_role` |
 | `can_change_expense(family_id, created_by, created_at)` | SQL, invoker | May the current user change an expense of the family added by `created_by` at `created_at`? The family admin always; its author, still an active member, within 24 hours. Used by `expenses_change_allowed`, the photo insert policy and `can_delete_expense_photo()` | `authenticated`, `service_role` |
 | `can_delete_expense_photo(family_id, expense_id, created_by)` | SQL, invoker | May the current user delete a photo of the expense added by `created_by`? The family admin always; a member only their own photo, while `can_change_expense()` allows them to change the expense. Used by `expense_photos_delete_allowed` and the file delete policy | `authenticated`, `service_role` |
-| `clean_name(name)` | SQL helper, invoker | A typed name without invisible characters, repeated spaces and spaces at the ends; used by the trigger `clean_name` | `authenticated`, `service_role` (harmless: it only looks at its argument) |
-| `is_allowed_name(name)` | SQL helper, invoker | Does a name have a letter or a digit and no emoji? Used by the name checks | `authenticated`, `service_role` (harmless: it only looks at its argument) |
+| `clean_name(name)` | SQL helper, invoker | A typed name without invisible characters (kept inside an emoji), repeated spaces and spaces at the ends; used by the trigger `clean_name` | `authenticated`, `service_role` (harmless: it only looks at its argument) |
+| `is_allowed_name(name)` | SQL helper, invoker | Does a name have an emoji, or a letter or digit and at least 2 characters? Used by the name checks | `authenticated`, `service_role` (harmless: it only looks at its argument) |
 | `create_family(family_name, display_name)` | PL/pgSQL, `security definer` | Creates a family and makes the caller its admin; returns the family id. Refused (`23505`) if the caller is already an active member of a family; names that break the [name rules](#names) fail the table checks (`23514`) | `authenticated`, `service_role` |
 | `transfer_family_admin(member_id)` | PL/pgSQL, `security definer` | The admin hands the role to another active member with an account; locks the caller's admin row first, so two handovers at once cannot both go through; both rows change in one transaction. Not the admin (or another family's member): `42501`; target inactive, without an account or the admin: `22023` | `authenticated`, `service_role` |
 | `create_invite(family_id)` | PL/pgSQL, `security definer` | The admin creates a link that works for 1 day and for `max_uses` people (default 1); returns the invite `id`, the token (43 URL-safe characters, from `pgcrypto`) and `expires_at`. The token is returned once and only its SHA-256 is stored. Not the admin: `42501` | `authenticated`, `service_role` |

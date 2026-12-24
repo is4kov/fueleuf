@@ -70,7 +70,7 @@ const asMember = (fake) => {
 };
 
 /** A name the rules refuse. */
-const EMOJI_NAME = 'a\u{1F697}';
+const REFUSED_NAME = '...';
 
 /** Opens the field of a name in Settings; `label` is the translation key of the name's label. */
 const openName = async ({ page, tt }, label) => {
@@ -647,14 +647,14 @@ export const SCENARIOS = [
     prepare: withoutFamily,
   },
   {
-    name: 'invite-join-name-emoji',
+    name: 'invite-join-name-refused',
     covers: JOIN,
     route: route(ROUTES.INVITE, { token: 'invite-token-a' }),
     prepare: withoutFamily,
     act: async ({ page, tt }) => {
-      await page.getByLabel(tt('invite:form.displayName')).fill(EMOJI_NAME);
+      await page.getByLabel(tt('invite:form.displayName')).fill(REFUSED_NAME);
       await page.getByRole('button', { name: tt('invite:form.submit') }).click();
-      await page.getByText(tt('common:names.emoji')).waitFor();
+      await page.getByText(tt('common:names.onlySymbols')).waitFor();
     },
   },
   {
@@ -685,12 +685,13 @@ export const SCENARIOS = [
     act: (context) => openName(context, 'settings:account.name'),
   },
   {
-    name: 'settings-name-emoji',
+    name: 'settings-name-refused',
     covers: SETTINGS,
     route: ROUTES.SETTINGS,
     act: async (context) => {
-      await saveName(context, 'settings:account.name', EMOJI_NAME);
-      await context.page.getByText(context.tt('common:names.emoji')).waitFor();
+      await saveName(context, 'settings:account.name', REFUSED_NAME);
+      const { page, tt } = context;
+      await page.getByText(tt('common:names.onlySymbols')).waitFor();
     },
   },
   {

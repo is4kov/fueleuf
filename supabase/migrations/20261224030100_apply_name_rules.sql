@@ -1,6 +1,6 @@
 -- Applies the name rules (#106) to every family and member, whoever writes the row: names are
--- cleaned before they are saved, then checked. A family name has 2 to 20 characters, a member's
--- name 2 to 16; both need a letter or a digit and take no emoji.
+-- cleaned before they are saved, then checked. A family name has at most 20 characters, a member's
+-- name at most 16; is_allowed_name() checks the rest.
 
 create or replace function public.clean_name_column()
 returns trigger
@@ -35,14 +35,14 @@ create trigger clean_name
 
 alter table public.families drop constraint if exists families_name_length;
 alter table public.families
-  add constraint families_name_length check (char_length(name) between 2 and 20);
+  add constraint families_name_length check (char_length(name) <= 20);
 alter table public.families drop constraint if exists families_name_allowed;
 alter table public.families
   add constraint families_name_allowed check (public.is_allowed_name(name));
 
 alter table public.family_members drop constraint if exists family_members_display_name_length;
 alter table public.family_members
-  add constraint family_members_display_name_length check (char_length(display_name) between 2 and 16);
+  add constraint family_members_display_name_length check (char_length(display_name) <= 16);
 alter table public.family_members drop constraint if exists family_members_display_name_allowed;
 alter table public.family_members
   add constraint family_members_display_name_allowed check (public.is_allowed_name(display_name));

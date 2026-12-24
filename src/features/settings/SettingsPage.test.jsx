@@ -207,11 +207,11 @@ describe('SettingsPage', () => {
       await user.click(changeButton('settings:account.name'));
       const field = screen.getByLabelText(tt('settings:account.name'));
       await user.clear(field);
-      await user.type(field, 'a\u{1F697}');
+      await user.type(field, '...');
       await user.click(saveButton());
 
-      expect(field).toHaveAccessibleDescription(tt('common:names.emoji'));
-      expect(field).toHaveValue('a\u{1F697}');
+      expect(field).toHaveAccessibleDescription(tt('common:names.onlySymbols'));
+      expect(field).toHaveValue('...');
       expect(updateDisplayName).not.toHaveBeenCalled();
     });
 

@@ -41,11 +41,27 @@ describe('name rules (#106)', () => {
     }
   });
 
+  it('emoji are saved unchanged, joined ones too', async () => {
+    const names = [
+      CAR_EMOJI,
+      '\u26FD',
+      `a${CAR_EMOJI}`,
+      'a\u2764\uFE0F',
+      '1\uFE0F\u20E3',
+      'a\u{1F1FA}\u{1F1E6}',
+      'a\u{1F468}\u200D\u{1F469}\u200D\u{1F467}',
+      'a\u2764\uFE0F\u200D\u{1F525}',
+    ];
+    for (const name of names) {
+      expect((await renameSelf(name)).data).toEqual([{ display_name: name }]);
+      expect((await renameFamily(name)).data).toEqual([{ name }]);
+    }
+  });
+
   it.each([
     ['blank', ' \u200B '],
     ['one character', 'x'],
     ['only symbols', '...'],
-    ['an emoji', `a${CAR_EMOJI}`],
   ])('refuses a bad name: %s', async (_what, name) => {
     expect((await renameSelf(name)).error?.code).toBe(PG.CHECK_VIOLATION);
     expect((await renameFamily(name)).error?.code).toBe(PG.CHECK_VIOLATION);
@@ -63,13 +79,16 @@ describe('name rules (#106)', () => {
   });
 
   it('holds for scripts with the secret key too', async () => {
-    const { error } = await admin
-      .from('families')
-      .update({ name: CAR_EMOJI })
-      .eq('id', a.family.id);
+    const { error } = await admin.from('families').update({ name: '...' }).eq('id', a.family.id);
 
     expect(error?.code).toBe(PG.CHECK_VIOLATION);
   });
+
+  /** The app's answer, leaving out the length limit, which the database counts more loosely. */
+  const isAllowedByApp = (name) => {
+    const { error } = familyNameField.safeParse(name);
+    return !error || error.issues[0].message === 'tooLong';
+  };
 
   /** The names the app and the database do not clean and judge the same way. */
   const disagreements = async (names) => {
@@ -79,8 +98,7 @@ describe('name rules (#106)', () => {
         names.slice(start, start + 25).map(async (name) => {
           const cleaned = must(await admin.rpc('clean_name', { p_name: name }));
           const isAllowed = must(await admin.rpc('is_allowed_name', { p_name: cleaned }));
-          const isSame =
-            cleaned === cleanName(name) && isAllowed === familyNameField.safeParse(cleaned).success;
+          const isSame = cleaned === cleanName(name) && isAllowed === isAllowedByApp(cleaned);
           if (!isSame) wrong.push([...name].map((char) => char.codePointAt(0).toString(16)));
         }),
       );
@@ -88,12 +106,10 @@ describe('name rules (#106)', () => {
     return wrong;
   };
 
-  it('the app and the database agree on both sides of every emoji and invisible range', async () => {
+  it('the app and the database agree on both sides of every range they clean', async () => {
     // Where the app's answer changes from one character to the next, both are asked about.
-    const appAnswer = (char) => {
-      const cleaned = cleanName(`a${char}b`);
-      return `${cleaned} ${familyNameField.safeParse(cleaned).success}`.replace(char, '?');
-    };
+    const appAnswer = (char) =>
+      [`a${char}b`, `a${char}\uFE0Fb`].map((name) => cleanName(name).replace(char, '?')).join();
     const chars = new Set();
     let previous = null;
     let previousAnswer = null;
@@ -107,18 +123,25 @@ describe('name rules (#106)', () => {
     }
 
     expect(chars.size).toBeGreaterThan(100);
-    expect(await disagreements([...chars].map((char) => `a${char}b`))).toEqual([]);
+    // Alone between letters, and with the invisible parts of an emoji around it.
+    const names = [...chars].flatMap((char) => [`a${char}b`, `a${char}\uFE0F\u200D${char}\u200Db`]);
+    expect(await disagreements(names)).toEqual([]);
   }, 60_000);
 
-  it('the app and the database agree what a letter or digit is in common alphabets', async () => {
+  it('the app and the database agree what is a letter, digit, emoji or only a symbol', async () => {
     // Names with nothing else in them: Latin, Greek, Cyrillic, punctuation, currency and math
-    // signs. Rare letters added to Unicode lately may differ (the database's list is older).
+    // signs, symbols around the emoji ranges. Rare letters added to Unicode lately may differ (the database's list is older).
     const names = [
       [0x20, 0x17f],
       [0x370, 0x4ff],
       [0x2010, 0x2027],
       [0x20a0, 0x20bf],
       [0x2200, 0x222b],
+      [0x2310, 0x23ff],
+      [0x25f0, 0x27cf],
+      [0x2b10, 0x2b5f],
+      [0x1eff0, 0x1f00f],
+      [0x1faf0, 0x1fb0f],
     ].flatMap(([first, last]) =>
       Array.from({ length: last - first + 1 }, (_, i) => `.${String.fromCodePoint(first + i)}.`),
     );

@@ -39,18 +39,42 @@ describe('name fields', () => {
 
   it.each([
     ['a car', 'a\u{1F697}'],
-    ['a heart', 'a\u2764\uFE0F'],
+    ['a heart in colour', 'a\u2764\uFE0F'],
     ['a flag', 'a\u{1F1FA}\u{1F1E6}'],
-    ['a keycap', 'a1\uFE0F\u20E3'],
-    ['a family joined with zero-width joiners', 'a\u{1F468}\u200D\u{1F469}'],
-    ['only an emoji', '\u{1F697}'],
-  ])('refuse emoji: %s', (_what, name) => {
-    expect(broken(displayNameField, name)).toBe('emoji');
+    ['a keycap', '1\uFE0F\u20E3'],
+    ['a skin tone', 'a\u{1F44D}\u{1F3FD}'],
+    ['a family joined into one', 'a\u{1F468}\u200D\u{1F469}\u200D\u{1F467}'],
+    ['a joined emoji with a colour mark inside', 'a\u2764\uFE0F\u200D\u{1F525}'],
+  ])('take emoji unchanged: %s', (_what, name) => {
+    expect(displayNameField.parse(name)).toBe(name);
   });
 
-  it.each(['...', '<>', '- -'])('refuse only symbols: %s', (name) => {
-    expect(broken(displayNameField, name)).toBe('onlySymbols');
+  it('remove the invisible parts of an emoji anywhere else', () => {
+    expect(displayNameField.parse('a\u200Db\uFE0F c1\uFE0F')).toBe('ab c1');
+    expect(displayNameField.parse('a\u{1F697}\u200D')).toBe('a\u{1F697}');
   });
+
+  it('count a simple emoji as two characters, like the input does', () => {
+    const emoji = '\u{1F697}';
+    const letters = 'x'.repeat(DISPLAY_NAME_MAX_LENGTH - 2);
+    expect(broken(displayNameField, `${letters}${emoji}`)).toBeNull();
+    expect(broken(displayNameField, `x${letters}${emoji}`)).toBe('tooLong');
+  });
+
+  it.each(['...', '<>', '- -', '\u2192\u2192', '\u00A9\u00A9'])(
+    'refuse only symbols: %s',
+    (name) => {
+      expect(broken(displayNameField, name)).toBe('onlySymbols');
+    },
+  );
+
+  it.each(['\u{1F697}', '\u26FD', '\u2764\uFE0F', '\u00A9\uFE0F', '\u{1F1FA}\u{1F1E6}'])(
+    'take one emoji as the whole name: %s',
+    (name) => {
+      expect(displayNameField.parse(name)).toBe(name);
+      expect(familyNameField.parse(name)).toBe(name);
+    },
+  );
 
   it('ask for a name when it is empty, blank or invisible', () => {
     for (const name of ['', '   ', '\u200B']) {
