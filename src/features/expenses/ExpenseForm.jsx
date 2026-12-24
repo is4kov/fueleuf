@@ -15,6 +15,7 @@ import {
   DEFAULT_CURRENCY,
   DEFAULT_FUEL_UNIT,
   EXPENSE_CATEGORY_KEYS,
+  FUEL_TYPE_KEYS,
 } from '../../constants/expenses.js';
 import { NAMESPACES } from '../../constants/i18n.js';
 import {
@@ -192,8 +193,9 @@ export default function ExpenseForm({
   const isPickingOther = canPickOther && isOtherDriver;
   const showDriverSelect = !driverChoice.canBeSelf || isPickingOther;
   const otherDriversKey = driverChoice.others.map((option) => option.value).join(',');
-  const unitKey =
-    fuelTypes.find((fuel) => fuel.key === (fuelType || carFuels[0]))?.unit ?? DEFAULT_FUEL_UNIT;
+  const shownFuel = fuelType || carFuels[0];
+  const isElectric = shownFuel === FUEL_TYPE_KEYS.ELECTRIC;
+  const unitKey = fuelTypes.find((fuel) => fuel.key === shownFuel)?.unit ?? DEFAULT_FUEL_UNIT;
   const unit = t(`common:fuelUnits.${unitKey}`);
   // The fuel's price counts the bonuses too, so a fill-up paid with bonuses is not "cheaper".
   const paidMinor = paidPerUnitMinor(
@@ -524,8 +526,8 @@ export default function ExpenseForm({
             />
           )}
           <CheckboxField
-            label={t('form.fullTank')}
-            hint={t('form.fullTankHint')}
+            label={t(isElectric ? 'form.fullCharge' : 'form.fullTank')}
+            hint={t(isElectric ? 'form.fullChargeHint' : 'form.fullTankHint')}
             {...register('isFullTank')}
           />
         </>

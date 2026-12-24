@@ -19,7 +19,7 @@
 import { HISTORY_PERIODS } from '../../src/constants/expenses.js';
 import { ROUTES } from '../../src/constants/routes.js';
 import { authError, dbError } from './support/fakeSupabase.js';
-import { IDS, SIGNED_IN } from './support/fixtures.js';
+import { expense, IDS, SIGNED_IN } from './support/fixtures.js';
 
 const route = (path, params) =>
   Object.entries(params).reduce((result, [key, value]) => result.replace(`:${key}`, value), path);
@@ -67,6 +67,34 @@ const asMember = (fake) => {
   for (const member of fake.data.family_members) {
     member.role = member.user_id === SIGNED_IN.userId ? 'member' : 'admin';
   }
+};
+
+/**
+ * Gives a car another full tank, so its fuel consumption can be counted.
+ * @param {object} fake - the fake backend
+ * @param {object} values - car, fuel, date, odometer and quantity
+ */
+const addFullTank = (fake, values) =>
+  fake.data.expenses.push(
+    expense({ category_key: 'fuel', amount_minor: 170_000, is_full_tank: true, ...values }),
+  );
+
+/** Three full tanks (or charges) of a car, the middle one with a rough quantity. */
+const addFullTanks = (fake, values) => {
+  addFullTank(fake, {
+    ...values,
+    expense_date: '2026-05-20',
+    odometer_km: 80_000,
+    quantity: 50,
+  });
+  addFullTank(fake, {
+    ...values,
+    expense_date: '2026-05-30',
+    odometer_km: 80_700,
+    quantity: 48,
+    quantity_is_approx: true,
+  });
+  addFullTank(fake, { ...values, expense_date: '2026-06-09', odometer_km: 81_300, quantity: 38 });
 };
 
 /** Signs out and passes the access password screen. */
@@ -288,6 +316,21 @@ export const SCENARIOS = [
     },
   },
   {
+    // A charge of an electric car: its details speak of a full charge, not a full tank.
+    name: 'expenses-entry-charge-open',
+    covers: HISTORY,
+    route: `${ROUTES.EXPENSES}?car=${IDS.CAR_B}`,
+    prepare: (fake) =>
+      addFullTank(fake, {
+        vehicle_id: IDS.CAR_B,
+        fuel_type: 'electric',
+        expense_date: '2026-06-09',
+        odometer_km: 81_300,
+        quantity: 38,
+      }),
+    act: openFirstEntry,
+  },
+  {
     name: 'expenses-by-category',
     covers: HISTORY,
     route: `${ROUTES.EXPENSES}?period=${HISTORY_PERIODS.ALL}`,
@@ -345,6 +388,16 @@ export const SCENARIOS = [
 
   // New and edit expense.
   { name: 'expense-new', covers: EXPENSE_FORM, route: NEW_EXPENSE_FOR_CAR_A },
+  {
+    // Charging an electric car: the unit and the tick box have their own words.
+    name: 'expense-new-charge',
+    covers: EXPENSE_FORM,
+    route: `${ROUTES.EXPENSE_NEW}?car=${IDS.CAR_B}`,
+    act: async ({ page, tt }) => {
+      await page.getByLabel(tt('expenses:form.category')).selectOption('fuel');
+      await page.getByRole('checkbox', { name: tt('expenses:form.fullCharge') }).waitFor();
+    },
+  },
   {
     name: 'expense-new-errors',
     covers: EXPENSE_FORM,
@@ -462,7 +515,45 @@ export const SCENARIOS = [
       await page.locator('main details > summary').first().click();
     },
   },
-  { name: 'car', covers: CARS, route: route(ROUTES.CAR, { carId: IDS.CAR_A }) },
+  {
+    // Petrol and LPG: LPG has its figures, petrol has no full tank yet.
+    name: 'car',
+    covers: CARS,
+    route: route(ROUTES.CAR, { carId: IDS.CAR_A }),
+    prepare: (fake) =>
+      addFullTank(fake, {
+        fuel_type: 'lpg',
+        expense_date: '2026-06-05',
+        odometer_km: 130_800,
+        quantity: 112,
+      }),
+  },
+  {
+    name: 'car-one-fuel',
+    covers: CARS,
+    route: route(ROUTES.CAR, { carId: IDS.CAR_C }),
+    prepare: (fake) => {
+      fake.data.vehicles.find((car) => car.id === IDS.CAR_C).is_archived = false;
+      addFullTanks(fake, { vehicle_id: IDS.CAR_C, fuel_type: 'diesel' });
+    },
+  },
+  {
+    name: 'car-electric',
+    covers: CARS,
+    route: route(ROUTES.CAR, { carId: IDS.CAR_B }),
+    prepare: (fake) => addFullTanks(fake, { vehicle_id: IDS.CAR_B, fuel_type: 'electric' }),
+  },
+  {
+    // A plug-in hybrid: petrol has its figures, electricity has no full charge yet.
+    name: 'car-petrol-electric',
+    covers: CARS,
+    route: route(ROUTES.CAR, { carId: IDS.CAR_B }),
+    prepare: (fake) => {
+      const car = fake.data.vehicles.find((vehicle) => vehicle.id === IDS.CAR_B);
+      car.vehicle_fuel_types.push({ fuel_type: 'petrol', fuel_types: { sort_order: 10 } });
+      addFullTanks(fake, { vehicle_id: IDS.CAR_B, fuel_type: 'petrol' });
+    },
+  },
   { name: 'car-archived', covers: CARS, route: route(ROUTES.CAR, { carId: IDS.CAR_C }) },
   { name: 'car-new', covers: CARS, route: ROUTES.CAR_NEW },
   {

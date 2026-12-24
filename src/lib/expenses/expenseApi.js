@@ -1,3 +1,4 @@
+import { EXPENSE_CATEGORY_KEYS } from '../../constants/expenses.js';
 import { EXPENSE_HISTORY_PAGE_SIZE } from '../../constants/limits.js';
 import { supabase } from '../supabase/client.js';
 import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
@@ -59,6 +60,17 @@ import { unwrap, unwrapChanged } from '../supabase/unwrap.js';
  * @property {number | null} bonusMinor - bonuses spent (fuel only), null when none
  * @property {boolean} isFree - the expense cost nothing
  * @property {string} currency
+ */
+
+/**
+ * @typedef {object} FuelFill - a fill-up, for the consumption maths
+ * @property {string} expenseDate - ISO date
+ * @property {number} odometerKm - odometer, in km
+ * @property {boolean} odometerIsApprox - the odometer is a rough number
+ * @property {string} fuelType - fuel key
+ * @property {number} quantity - fuel bought, in the fuel's unit
+ * @property {boolean} quantityIsApprox - the quantity is a rough number
+ * @property {boolean} isFullTank - filled until the pump clicked off
  */
 
 const EXPENSE_COLUMNS =
@@ -270,6 +282,37 @@ export async function fetchLatestExpenses(vehicleId) {
     bonusMinor: row.bonus_minor,
     isFree: row.is_free,
     currency: row.currency,
+  }));
+}
+
+/**
+ * The fill-ups of a car, every fuel, newest first. The API returns at most 1,000 rows, so of a
+ * longer history the newest ones count.
+ * @param {string} vehicleId - the car
+ * @returns {Promise<FuelFill[]>}
+ */
+export async function fetchFuelFills(vehicleId) {
+  const rows = unwrap(
+    await supabase
+      .from('expenses')
+      .select(
+        'expense_date, odometer_km, odometer_is_approx, fuel_type, quantity, quantity_is_approx, is_full_tank',
+      )
+      .eq('vehicle_id', vehicleId)
+      .eq('category_key', EXPENSE_CATEGORY_KEYS.FUEL)
+      .is('deleted_at', null)
+      .order('expense_date', { ascending: false })
+      .order('odometer_km', { ascending: false }),
+  );
+  return rows.map((row) => ({
+    expenseDate: row.expense_date,
+    odometerKm: row.odometer_km,
+    odometerIsApprox: row.odometer_is_approx,
+    fuelType: row.fuel_type,
+    quantity: Number(row.quantity),
+    // The form always asks for the quantity; the database allows none, so such a gap is rough.
+    quantityIsApprox: row.quantity_is_approx || row.quantity === null,
+    isFullTank: row.is_full_tank === true,
   }));
 }
 

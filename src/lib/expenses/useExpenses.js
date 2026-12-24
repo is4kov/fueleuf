@@ -6,6 +6,7 @@ import {
   fetchExpenseCategories,
   fetchExpenseHistory,
   fetchExpenseTotals,
+  fetchFuelFills,
   fetchLatestExpenses,
   fetchOdometerNeighbors,
 } from './expenseApi.js';
@@ -80,6 +81,20 @@ export function useLatestExpenses(familyId, vehicleId) {
   return useQuery({
     queryKey: QUERY_KEYS.latestExpenses(familyId, vehicleId),
     queryFn: () => fetchLatestExpenses(vehicleId),
+    enabled: Boolean(familyId && vehicleId),
+  });
+}
+
+/**
+ * The fill-ups of a car (cached), for its fuel consumption.
+ * @param {string | undefined} familyId - the family
+ * @param {string} vehicleId - the car
+ * @returns {import('@tanstack/react-query').UseQueryResult<import('./expenseApi.js').FuelFill[]>}
+ */
+export function useFuelFills(familyId, vehicleId) {
+  return useQuery({
+    queryKey: QUERY_KEYS.fuelFills(familyId, vehicleId),
+    queryFn: () => fetchFuelFills(vehicleId),
     enabled: Boolean(familyId && vehicleId),
   });
 }

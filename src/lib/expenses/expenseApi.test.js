@@ -8,6 +8,7 @@ import {
   fetchExpenseCategories,
   fetchExpenseHistory,
   fetchExpenseTotals,
+  fetchFuelFills,
   fetchLatestExpenses,
   fetchOdometerNeighbors,
   updateExpense,
@@ -345,5 +346,40 @@ describe('fetchExpenseTotals', () => {
       p_from: '2026-01-01',
       p_to: '2026-12-11',
     });
+  });
+});
+
+describe('fetchFuelFills', () => {
+  it('reads the fill-ups of the car, deleted ones left out, and maps the rows', async () => {
+    const row = {
+      expense_date: '2026-12-05',
+      odometer_km: 120_500,
+      odometer_is_approx: true,
+      fuel_type: 'lpg',
+      quantity: '45.50',
+      quantity_is_approx: false,
+      is_full_tank: true,
+    };
+    const [query] = mockQueries({
+      data: [row, { ...row, quantity: null, is_full_tank: null }],
+      error: null,
+    });
+
+    const fill = {
+      expenseDate: '2026-12-05',
+      odometerKm: 120_500,
+      odometerIsApprox: true,
+      fuelType: 'lpg',
+      quantity: 45.5,
+      quantityIsApprox: false,
+      isFullTank: true,
+    };
+    await expect(fetchFuelFills('car-1')).resolves.toEqual([
+      fill,
+      { ...fill, quantity: 0, quantityIsApprox: true, isFullTank: false },
+    ]);
+    expect(query.eq).toHaveBeenCalledWith('vehicle_id', 'car-1');
+    expect(query.eq).toHaveBeenCalledWith('category_key', 'fuel');
+    expect(query.is).toHaveBeenCalledWith('deleted_at', null);
   });
 });

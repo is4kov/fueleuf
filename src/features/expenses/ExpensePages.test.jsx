@@ -52,6 +52,7 @@ vi.mock('../../lib/expenses/expenseApi.js', () => ({
   fetchExpense: vi.fn(),
   fetchExpenseCategories: vi.fn(),
   fetchLatestExpenses: vi.fn(),
+  fetchFuelFills: vi.fn(async () => []),
   fetchOdometerNeighbors: vi.fn(),
   updateExpense: vi.fn(),
 }));

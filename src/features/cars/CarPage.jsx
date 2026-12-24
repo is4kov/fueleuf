@@ -13,12 +13,13 @@ import { usePageTitle } from '../../lib/routing/usePageTitle.js';
 import { useVehicle } from '../../lib/vehicles/useVehicles.js';
 import CarNotFound from './CarNotFound.jsx';
 import styles from './CarsPage.module.css';
+import FuelConsumption from './FuelConsumption.jsx';
 import FuelList from './FuelList.jsx';
 import LatestExpenses from './LatestExpenses.jsx';
 
 /**
  * One car: its due reminders, the newest expense of each category (each opens for editing), an add-expense link,
- * its fuels and details. The admin gets an edit link. Empty optional fields are left out.
+ * its fuel consumption, fuels and details. The admin gets an edit link. Empty optional fields are left out.
  * @returns {JSX.Element} the car page
  */
 export default function CarPage() {
@@ -56,6 +57,8 @@ export default function CarPage() {
         categories={categories.data}
         returnTo={generatePath(ROUTES.CAR, { carId })}
       />
+
+      <FuelConsumption familyId={membership.family.id} vehicle={car} />
 
       <section className={styles.section} aria-labelledby="car-fuels">
         <h2 className={styles.sectionTitle} id="car-fuels">

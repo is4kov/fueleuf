@@ -503,6 +503,30 @@ describe('ExpensesPage', () => {
     expect(router.state.location.state).toEqual({ returnTo: '/expenses?car=car-1' });
   });
 
+  it('speaks of a full charge in the details of a charge', async () => {
+    fetchExpenseHistory.mockResolvedValue({
+      expenses: [
+        expense('e-1', {
+          categoryKey: 'fuel',
+          fuelType: 'electric',
+          quantity: 45,
+          isFullTank: true,
+        }),
+      ],
+      hasMore: false,
+    });
+    await renderAt('/expenses?car=car-1');
+    const [charge] = within(
+      await screen.findByRole('region', { name: tt('expenses:history.list.title') }),
+    ).getAllByRole('listitem');
+
+    const text = shown(charge.textContent);
+    expect(text).toContain(
+      tt('expenses:history.item.fullCharge') + tt('expenses:history.item.yes'),
+    );
+    expect(text).not.toContain(tt('expenses:history.item.fullTank'));
+  });
+
   it('shows a saved location in the details, on the map or in the maps app', async () => {
     HTMLDialogElement.prototype.showModal = function () {
       this.setAttribute('open', '');

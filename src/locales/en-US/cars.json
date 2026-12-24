@@ -24,6 +24,17 @@
     "empty": "No expenses yet.",
     "add": "Add expense"
   },
+  "consumption": {
+    "title": "Fuel consumption",
+    "titleEnergy": "Energy consumption",
+    "average": "Average",
+    "lastTank": "Last tank",
+    "lastCharge": "Last charge",
+    "value": "{{amount}} {{unit}} / 100 km",
+    "notEnough": "To count consumption, we need two fill-ups marked \"Full tank\".",
+    "notEnoughCharge": "To count consumption, we need two charges marked \"Fully charged\".",
+    "severalFuels": "Approximate: the car runs on more than one fuel or energy source."
+  },
   "new": {
     "title": "Add car",
     "submit": "Add car",
