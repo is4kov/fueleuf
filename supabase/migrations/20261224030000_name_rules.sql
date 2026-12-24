@@ -2,8 +2,9 @@
 -- the same rules first (src/lib/family/nameRules.js); these make them hold for every writer.
 
 -- Removes invisible characters (control and zero-width characters, text direction marks, blank
--- letters; not those inside an emoji), composes letters written as letter + accent, turns any run
--- of white space into one space and trims the ends.
+-- letters; not those inside an emoji), composes letters written as letter + accent (before and after
+-- the removal, so that cleaning a clean name changes nothing), turns any run of white space into one
+-- space and trims the ends.
 create or replace function public.clean_name(p_name text)
 returns text
 language sql
@@ -15,7 +16,7 @@ as $$
     regexp_replace(
       normalize(
         regexp_replace(
-          p_name,
+          normalize(p_name, nfc),
           -- Group 1, kept: a whole emoji. It may need two invisible characters, FE0F (shown in
           -- colour) and 200D (joins several into one); anywhere else they are removed too.
           '('

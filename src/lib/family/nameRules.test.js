@@ -20,6 +20,13 @@ describe('cleanName', () => {
   ])('%s', (_what, typed, cleaned) => {
     expect(cleanName(typed)).toBe(cleaned);
   });
+
+  it.each(['\u2329\uFE0F', '\u2ADC\uFE0F', 'e\u200B\u0301', 'a\u{1F697}\u200D'])(
+    'changes nothing the second time: %s',
+    (typed) => {
+      expect(cleanName(cleanName(typed))).toBe(cleanName(typed));
+    },
+  );
 });
 
 describe('name fields', () => {
@@ -54,7 +61,7 @@ describe('name fields', () => {
     expect(displayNameField.parse('a\u{1F697}\u200D')).toBe('a\u{1F697}');
   });
 
-  it('count a simple emoji as two characters, like the input does', () => {
+  it('count a simple emoji as two characters', () => {
     const emoji = '\u{1F697}';
     const letters = 'x'.repeat(DISPLAY_NAME_MAX_LENGTH - 2);
     expect(broken(displayNameField, `${letters}${emoji}`)).toBeNull();
@@ -81,6 +88,11 @@ describe('name fields', () => {
       expect(broken(displayNameField, name)).toBe('displayNameRequired');
       expect(broken(familyNameField, name)).toBe('familyNameRequired');
     }
+  });
+
+  it('refuse one letter that JavaScript stores as two units', () => {
+    expect(broken(displayNameField, '\u{20BB7}')).toBe('tooShort');
+    expect(broken(displayNameField, '\u{20BB7}\u{20BB7}')).toBeNull();
   });
 
   it('keep the lengths', () => {

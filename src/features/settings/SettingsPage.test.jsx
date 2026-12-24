@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../../app/routes.jsx';
 import { signOut } from '../../lib/auth/authApi.js';
 import { fetchMembership, renameFamily, updateDisplayName } from '../../lib/family/familyApi.js';
-import { REMINDER_LEAD_DAYS_OPTIONS, REMINDER_LEAD_KM_OPTIONS } from '../../constants/limits.js';
+import {
+  DISPLAY_NAME_MAX_LENGTH,
+  REMINDER_LEAD_DAYS_OPTIONS,
+  REMINDER_LEAD_KM_OPTIONS,
+} from '../../constants/limits.js';
 import { QUERY_KEYS } from '../../constants/queryKeys.js';
 import { DEFAULT_LANGUAGE } from '../../constants/i18n.js';
 import { formatKm } from '../../lib/format/formatKm.js';
@@ -212,6 +216,24 @@ describe('SettingsPage', () => {
 
       expect(field).toHaveAccessibleDescription(tt('common:names.onlySymbols'));
       expect(field).toHaveValue('...');
+      expect(updateDisplayName).not.toHaveBeenCalled();
+    });
+
+    it('keeps a name that is too long whole and says so', async () => {
+      const user = userEvent.setup();
+      await renderSettings();
+      const typed = `${'x'.repeat(DISPLAY_NAME_MAX_LENGTH - 3)}\u{1F1FA}\u{1F1E6}`;
+
+      await user.click(changeButton('settings:account.name'));
+      const field = screen.getByLabelText(tt('settings:account.name'));
+      await user.clear(field);
+      await user.type(field, typed);
+      await user.click(saveButton());
+
+      expect(field).toHaveValue(typed);
+      expect(field).toHaveAccessibleDescription(
+        tt('common:names.tooLong', { max: DISPLAY_NAME_MAX_LENGTH }),
+      );
       expect(updateDisplayName).not.toHaveBeenCalled();
     });
 

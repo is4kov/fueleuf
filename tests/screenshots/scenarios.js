@@ -17,6 +17,7 @@
  * the same PR.
  */
 import { HISTORY_PERIODS } from '../../src/constants/expenses.js';
+import { DISPLAY_NAME_MAX_LENGTH } from '../../src/constants/limits.js';
 import { ROUTES } from '../../src/constants/routes.js';
 import { authError, dbError } from './support/fakeSupabase.js';
 import { expense, IDS, SIGNED_IN } from './support/fixtures.js';
@@ -692,6 +693,16 @@ export const SCENARIOS = [
       await saveName(context, 'settings:account.name', REFUSED_NAME);
       const { page, tt } = context;
       await page.getByText(tt('common:names.onlySymbols')).waitFor();
+    },
+  },
+  {
+    name: 'settings-name-too-long',
+    covers: SETTINGS,
+    route: ROUTES.SETTINGS,
+    act: async (context) => {
+      await saveName(context, 'settings:account.name', 'x'.repeat(DISPLAY_NAME_MAX_LENGTH + 1));
+      const { page, tt } = context;
+      await page.getByText(tt('common:names.tooLong', { max: DISPLAY_NAME_MAX_LENGTH })).waitFor();
     },
   },
   {

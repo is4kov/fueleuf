@@ -47,7 +47,11 @@ const LETTER_OR_DIGIT = /[\p{Alphabetic}0-9]/u;
  * @returns {string} the cleaned name
  */
 export function cleanName(name) {
+  // Letters are composed on both sides of the removal: composing turns a few symbols of the emoji
+  // blocks into others, and removing a character can bring a letter and its accent together.
+  // Cleaning a clean name changes nothing, so the database keeps what passed here.
   return name
+    .normalize('NFC')
     .replace(EMOJI_OR_INVISIBLE, (_match, emoji) => emoji ?? '')
     .normalize('NFC')
     .replace(/\s+/g, ' ')
@@ -55,9 +59,10 @@ export function cleanName(name) {
 }
 
 /**
- * The first rule a cleaned name breaks. Length is counted like the input's `maxlength` counts it: a
- * simple emoji is 2, a combined one more. Postgres counts a simple emoji as 1, so the database never
- * refuses a name that passed here for being too long.
+ * The first rule a cleaned name breaks. For the longest length a simple emoji counts as 2, a
+ * combined one as more. Postgres counts a simple emoji as 1, so the database never refuses a name
+ * that passed here for being too long. The shortest length is counted in whole characters, like in
+ * Postgres: a rare letter that JavaScript stores as two units is still one.
  * @param {string} name - a cleaned name
  * @param {number} maxLength - most characters allowed
  * @returns {string | null} key under `common:names`, or null for a good name
@@ -66,7 +71,7 @@ function brokenRule(name, maxLength) {
   // One emoji is enough for a name, also the few that count as one character.
   if (!EMOJI.test(name)) {
     if (!LETTER_OR_DIGIT.test(name)) return 'onlySymbols';
-    if (name.length < NAME_MIN_LENGTH) return 'tooShort';
+    if (Array.from(name).length < NAME_MIN_LENGTH) return 'tooShort';
   }
   if (name.length > maxLength) return 'tooLong';
   return null;

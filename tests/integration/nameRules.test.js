@@ -128,6 +128,20 @@ describe('name rules (#106)', () => {
     expect(await disagreements(names)).toEqual([]);
   }, 60_000);
 
+  it('the app and the database agree on rare letters and on symbols that composing changes', async () => {
+    const names = [
+      '\u{20BB7}',
+      '\u{20BB7}\u{20BB7}',
+      ...['\u2329', '\u232A', '\u2ADC'].flatMap((char) => [
+        char,
+        `${char}\uFE0F`,
+        `a${char}\uFE0F`,
+      ]),
+    ];
+
+    expect(await disagreements([...names, ...names.map(cleanName)])).toEqual([]);
+  });
+
   it('the app and the database agree what is a letter, digit, emoji or only a symbol', async () => {
     // Names with nothing else in them: Latin, Greek, Cyrillic, punctuation, currency and math
     // signs, symbols around the emoji ranges. Rare letters added to Unicode lately may differ (the database's list is older).

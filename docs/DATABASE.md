@@ -58,7 +58,7 @@ Every table except the lookups, `vehicle_fuel_types`, `vehicle_drivers`, `push_s
 - Rules for `families.name` and `family_members.display_name` (#106), for every writer. The app checks the same ones first (`src/lib/family/nameRules.js`); change both together.
 - Before saving, the trigger `clean_name` on both tables runs `clean_name()`: invisible characters are removed (except the ones inside an emoji), repeated spaces become one, the ends are trimmed.
 - Then the checks: a family name has at most 20 characters (`families_name_length`), a member's name at most 16 (`family_members_display_name_length`); both have an emoji, or a letter or digit and at least 2 characters (`families_name_allowed`, `family_members_display_name_allowed`, through `is_allowed_name()`). A bad name fails with `23514`.
-- Length: the app counts a simple emoji as 2 characters, like the input field, and a combined one (a flag, a family) as more; Postgres counts a simple one as 1, so it never refuses for length what the app let through.
+- Length: for the longest length the app counts a simple emoji as 2 characters and a combined one (a flag, a family) as more; Postgres counts a simple one as 1, so it never refuses as too long what the app let through. The shortest length is counted the same way on both sides.
 - Symbols and emoji are allowed, so a name can look like code: whoever shows it treats it as plain text.
 
 ### Car drivers
