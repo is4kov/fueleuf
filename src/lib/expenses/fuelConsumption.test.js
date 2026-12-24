@@ -112,4 +112,30 @@ describe('calculateConsumption', () => {
     expect(average.per100Km).toBe(8);
     expect(lastTank.per100Km).toBe(8);
   });
+
+  it.each([
+    ['too high', 3000],
+    ['too low', 500],
+  ])('takes the fuel but not the distance of a rough reading that is %s', (_name, odometerKm) => {
+    const { average, lastTank } = calculateConsumption([
+      fill('2026-01-01', 1000, 45),
+      fill('2026-01-05', odometerKm, 40, { odometerIsApprox: true }),
+      fill('2026-01-10', 2000, 40),
+      fill('2026-01-20', 2500, 40),
+    ]);
+
+    expect(average).toEqual({ per100Km: 8, isApprox: false });
+    expect(lastTank).toEqual({ per100Km: 8, isApprox: false });
+  });
+
+  it('does not start from a rough reading above the next exact one', () => {
+    const { average, lastTank } = calculateConsumption([
+      fill('2026-01-01', 5000, 45, { odometerIsApprox: true }),
+      fill('2026-01-10', 4500, 40),
+      fill('2026-01-20', 5000, 40),
+    ]);
+
+    expect(average).toEqual({ per100Km: 8, isApprox: false });
+    expect(lastTank).toEqual({ per100Km: 8, isApprox: false });
+  });
 });
