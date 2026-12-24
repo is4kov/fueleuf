@@ -407,6 +407,12 @@ describe('ExpenseForm', () => {
     expect(
       screen.getByLabelText(tt('expenses:form.quantity', { unit: tt('common:fuelUnits.kwh') })),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: tt('expenses:form.fullCharge') }),
+    ).toHaveAccessibleDescription(tt('expenses:form.fullChargeHint'));
+    expect(
+      screen.queryByRole('checkbox', { name: tt('expenses:form.fullTank') }),
+    ).not.toBeInTheDocument();
   });
 
   it('keeps fuel fields away from other categories and the odometer optional', async () => {

@@ -5,8 +5,7 @@ export const EXPENSE_CATEGORY_KEYS = Object.freeze({
 
 /** Fuel keys the app treats specially, as stored in `fuel_types.key`. */
 export const FUEL_TYPE_KEYS = Object.freeze({
-  PETROL: 'petrol',
-  LPG: 'lpg',
+  ELECTRIC: 'electric',
 });
 
 /** Fuel unit shown when the fuel's own unit is not known (yet), e.g. before a fuel is picked. */

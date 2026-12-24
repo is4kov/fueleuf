@@ -9,9 +9,9 @@ import { useFuelTypes } from '../../lib/vehicles/useFuelTypes.js';
 import styles from './CarsPage.module.css';
 
 /**
- * How much fuel a car uses per 100 km: the average over its whole history and the last tank, for
- * each of its fuels. With two fuels every figure is approximate: each fuel is divided by all the
- * km driven, because nobody knows which km used which fuel.
+ * How much a car uses per 100 km: the average over its whole history and the last tank (or
+ * charge), for each of its fuels on its own. With two or more fuels every figure is approximate:
+ * each fuel is divided by all the km driven, because nobody knows which km used which fuel.
  * @param {object} props
  * @param {string} props.familyId - the family
  * @param {import('../../lib/vehicles/vehicleApi.js').Vehicle} props.vehicle - the car
@@ -27,13 +27,11 @@ export default function FuelConsumption({ familyId, vehicle }) {
 
   const isPending = fills.isPending || fuelTypes.isPending;
   const hasSeveralFuels = vehicle.fuelTypes.length > 1;
-  const runsOnPetrolAndLpg = [FUEL_TYPE_KEYS.PETROL, FUEL_TYPE_KEYS.LPG].every((key) =>
-    vehicle.fuelTypes.includes(key),
-  );
   const fuels = isPending
     ? []
     : vehicle.fuelTypes.map((key) => ({
         key,
+        isElectric: key === FUEL_TYPE_KEYS.ELECTRIC,
         unit: fuelTypes.data.find((fuel) => fuel.key === key)?.unit ?? DEFAULT_FUEL_UNIT,
         consumption: calculateConsumption(fills.data.filter((fill) => fill.fuelType === key)),
       }));
@@ -51,34 +49,38 @@ export default function FuelConsumption({ familyId, vehicle }) {
   return (
     <section className={styles.section} aria-labelledby="car-consumption">
       <h2 className={styles.sectionTitle} id="car-consumption">
-        {t('consumption.title')}
+        {t(
+          vehicle.fuelTypes.includes(FUEL_TYPE_KEYS.ELECTRIC)
+            ? 'consumption.titleEnergy'
+            : 'consumption.title',
+        )}
       </h2>
       {isPending && <p className={styles.muted}>{t('common:loading')}</p>}
-      {!isPending && !hasFigures && <p className={styles.muted}>{t('consumption.notEnough')}</p>}
-      {hasFigures &&
-        fuels.map(({ key, unit, consumption }) => (
-          <div key={key} className={styles.consumption}>
-            {hasSeveralFuels && (
-              <h3 className={styles.consumptionFuel}>{t(`common:fuelTypes.${key}`)}</h3>
-            )}
-            {consumption ? (
-              <dl className={styles.details}>
-                <div className={styles.detailsRow}>
-                  <dt>{t('consumption.average')}</dt>
-                  <dd>{figure(consumption.average, unit)}</dd>
-                </div>
-                <div className={styles.detailsRow}>
-                  <dt>{t('consumption.lastTank')}</dt>
-                  <dd>{figure(consumption.lastTank, unit)}</dd>
-                </div>
-              </dl>
-            ) : (
-              <p className={styles.muted}>{t('consumption.notEnough')}</p>
-            )}
-          </div>
-        ))}
-      {hasFigures && runsOnPetrolAndLpg && (
-        <p className={styles.muted}>{t('consumption.petrolAndLpg')}</p>
+      {fuels.map(({ key, unit, isElectric, consumption }) => (
+        <div key={key} className={styles.consumption}>
+          {hasSeveralFuels && (
+            <h3 className={styles.consumptionFuel}>{t(`common:fuelTypes.${key}`)}</h3>
+          )}
+          {consumption ? (
+            <dl className={styles.details}>
+              <div className={styles.detailsRow}>
+                <dt>{t('consumption.average')}</dt>
+                <dd>{figure(consumption.average, unit)}</dd>
+              </div>
+              <div className={styles.detailsRow}>
+                <dt>{t(isElectric ? 'consumption.lastCharge' : 'consumption.lastTank')}</dt>
+                <dd>{figure(consumption.lastTank, unit)}</dd>
+              </div>
+            </dl>
+          ) : (
+            <p className={styles.muted}>
+              {t(isElectric ? 'consumption.notEnoughCharge' : 'consumption.notEnough')}
+            </p>
+          )}
+        </div>
+      ))}
+      {hasFigures && hasSeveralFuels && (
+        <p className={styles.muted}>{t('consumption.severalFuels')}</p>
       )}
     </section>
   );

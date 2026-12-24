@@ -277,7 +277,8 @@ describe('CarPage', () => {
         unit: tt(`common:fuelUnits.${unit}`),
       });
     const rough = (value) => tt('common:approx', { value });
-    const section = () => screen.findByRole('region', { name: tt('cars:consumption.title') });
+    const section = (titleKey = 'title') =>
+      screen.findByRole('region', { name: tt(`cars:consumption.${titleKey}`) });
     const figures = (element) =>
       within(element)
         .getAllByRole('definition')
@@ -296,23 +297,63 @@ describe('CarPage', () => {
       expect(figures(consumption)).toEqual([rough(figure(7)), figure(6)]);
       expect(within(consumption).queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
       expect(
-        within(consumption).queryByText(tt('cars:consumption.petrolAndLpg')),
+        within(consumption).queryByText(tt('cars:consumption.severalFuels')),
       ).not.toBeInTheDocument();
       expect(fetchFuelFills).toHaveBeenCalledWith('car-2');
       expect(await getA11yViolations(container)).toEqual([]);
     });
 
-    it('uses the unit of the fuel', async () => {
+    it.each([
+      ['petrol', 'l'],
+      ['lpg', 'l'],
+      ['cng', 'm3'],
+    ])('uses the unit of the fuel: %s', async (fuelType, unit) => {
+      fetchVehicles.mockResolvedValue([{ ...OLD, fuelTypes: [fuelType] }]);
+      fetchFuelFills.mockResolvedValue([
+        fill('2026-11-01', 1000, 45, fuelType),
+        fill('2026-11-10', 1500, 40, fuelType),
+      ]);
+      await renderAt('/cars/car-2');
+
+      const consumption = await section();
+      await within(consumption).findByText(tt('cars:consumption.lastTank'));
+      expect(figures(consumption)).toEqual([figure(8, unit), figure(8, unit)]);
+    });
+
+    it('speaks of charges and energy for an electric car', async () => {
       fetchVehicles.mockResolvedValue([{ ...OLD, fuelTypes: ['electric'] }]);
       fetchFuelFills.mockResolvedValue([
         fill('2026-11-01', 1000, 45, 'electric'),
         fill('2026-11-10', 1500, 90, 'electric'),
       ]);
+      const { container } = await renderAt('/cars/car-2');
+
+      const consumption = await section('titleEnergy');
+      await within(consumption).findByText(tt('cars:consumption.lastCharge'));
+      expect(
+        within(consumption).queryByText(tt('cars:consumption.lastTank')),
+      ).not.toBeInTheDocument();
+      expect(figures(consumption)).toEqual([figure(18, 'kwh'), figure(18, 'kwh')]);
+      expect(await getA11yViolations(container)).toEqual([]);
+    });
+
+    it('shows petrol and electricity separately, each with its own words', async () => {
+      fetchVehicles.mockResolvedValue([{ ...OLD, fuelTypes: ['petrol', 'electric'] }]);
+      fetchFuelFills.mockResolvedValue([
+        fill('2026-11-01', 1000, 30, 'petrol'),
+        fill('2026-11-10', 1500, 20, 'petrol'),
+      ]);
       await renderAt('/cars/car-2');
 
-      const consumption = await section();
-      await within(consumption).findByText(tt('cars:consumption.average'));
-      expect(figures(consumption)).toEqual([figure(18, 'kwh'), figure(18, 'kwh')]);
+      const consumption = await section('titleEnergy');
+      await within(consumption).findByText(tt('cars:consumption.lastTank'));
+      expect(figures(consumption)).toEqual([rough(figure(4)), rough(figure(4))]);
+      expect(
+        within(consumption).getByText(tt('cars:consumption.notEnoughCharge')),
+      ).toBeInTheDocument();
+      expect(
+        within(consumption).getByText(tt('cars:consumption.severalFuels')),
+      ).toBeInTheDocument();
     });
 
     it('shows each fuel of a petrol and LPG car as approximate, and says why', async () => {
@@ -333,18 +374,21 @@ describe('CarPage', () => {
       expect(figures(consumption)).toEqual([rough(figure(10)), rough(figure(10))]);
       expect(within(consumption).getAllByText(tt('cars:consumption.notEnough'))).toHaveLength(1);
       expect(
-        within(consumption).getByText(tt('cars:consumption.petrolAndLpg')),
+        within(consumption).getByText(tt('cars:consumption.severalFuels')),
       ).toBeInTheDocument();
       expect(await getA11yViolations(container)).toEqual([]);
     });
 
-    it('says once what is missing when no fuel has two full tanks', async () => {
+    it('says for each fuel what is missing, without the note on approximate figures', async () => {
       await renderAt('/cars/car-1');
 
       const consumption = await section();
       expect(
         await within(consumption).findAllByText(tt('cars:consumption.notEnough')),
-      ).toHaveLength(1);
+      ).toHaveLength(2);
+      expect(
+        within(consumption).queryByText(tt('cars:consumption.severalFuels')),
+      ).not.toBeInTheDocument();
       expect(within(consumption).queryByRole('definition')).not.toBeInTheDocument();
     });
   });

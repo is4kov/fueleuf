@@ -3,7 +3,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { generatePath, Link } from 'react-router';
 
-import { DEFAULT_FUEL_UNIT, EXPENSE_CATEGORY_KEYS } from '../../constants/expenses.js';
+import {
+  DEFAULT_FUEL_UNIT,
+  EXPENSE_CATEGORY_KEYS,
+  FUEL_TYPE_KEYS,
+} from '../../constants/expenses.js';
 import { NAMESPACES } from '../../constants/i18n.js';
 import { ROUTES } from '../../constants/routes.js';
 import { fuelValueMinor, paidPerUnitMinor } from '../../lib/expenses/fuelPrice.js';
@@ -79,7 +83,11 @@ export default function ExpenseItem({ familyId, expense, vehicle, members, fuelU
         money(expense.pricePerUnitMinor),
       ],
     isFuel && [
-      t('history.item.fullTank'),
+      t(
+        expense.fuelType === FUEL_TYPE_KEYS.ELECTRIC
+          ? 'history.item.fullCharge'
+          : 'history.item.fullTank',
+      ),
       t(expense.isFullTank ? 'history.item.yes' : 'history.item.no'),
     ],
     expense.odometerKm !== null && [
