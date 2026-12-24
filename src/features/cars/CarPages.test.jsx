@@ -3,9 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { routes } from '../../app/routes.jsx';
-import { fetchExpenseCategories, fetchLatestExpenses } from '../../lib/expenses/expenseApi.js';
+import {
+  fetchExpenseCategories,
+  fetchFuelFills,
+  fetchLatestExpenses,
+} from '../../lib/expenses/expenseApi.js';
 import { DEFAULT_LANGUAGE } from '../../constants/i18n.js';
 import { fetchFamilyMembers, fetchMembership } from '../../lib/family/familyApi.js';
+import { formatConsumption } from '../../lib/format/formatConsumption.js';
 import { formatDate } from '../../lib/format/formatDate.js';
 import { formatKm } from '../../lib/format/formatKm.js';
 import { formatMoney } from '../../lib/format/formatMoney.js';
@@ -38,6 +43,7 @@ vi.mock('../../lib/family/inviteApi.js', () => ({
 }));
 vi.mock('../../lib/expenses/expenseApi.js', () => ({
   fetchExpenseCategories: vi.fn(),
+  fetchFuelFills: vi.fn(),
   fetchLatestExpenses: vi.fn(),
 }));
 vi.mock('../../lib/vehicles/vehicleApi.js', () => ({
@@ -104,6 +110,7 @@ async function renderAt(path, { role = 'admin' } = {}) {
 beforeEach(() => {
   fetchExpenseCategories.mockResolvedValue(['fuel', 'repair', 'other']);
   fetchLatestExpenses.mockResolvedValue([]);
+  fetchFuelFills.mockResolvedValue([]);
   fetchFuelTypes.mockResolvedValue(FUEL_TYPES);
   fetchFamilyMembers.mockResolvedValue(MEMBERS);
   fetchVehicles.mockResolvedValue([GREY, OLD]);
@@ -173,7 +180,8 @@ describe('CarPage', () => {
     const { container } = await renderAt('/cars/car-1');
 
     expect(screen.getByRole('heading', { level: 1, name: 'car-a' })).toBeInTheDocument();
-    expect(screen.getByText(tt('common:fuelTypes.petrol'))).toBeInTheDocument();
+    const fuels = screen.getByRole('region', { name: tt('cars:details.fuelTypes') });
+    expect(within(fuels).getByText(tt('common:fuelTypes.petrol'))).toBeInTheDocument();
     expect(screen.getByText('2015')).toBeInTheDocument();
     expect(screen.getByText(shown(formatKm(120_000, DEFAULT_LANGUAGE)))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: tt('cars:details.edit') })).toHaveAttribute(
@@ -250,6 +258,95 @@ describe('CarPage', () => {
     ).toEqual(['/expenses/new?car=car-1']);
     expect(fetchLatestExpenses).toHaveBeenCalledWith('car-1');
     expect(await getA11yViolations(container)).toEqual([]);
+  });
+
+  describe('fuel consumption', () => {
+    const fill = (expenseDate, odometerKm, quantity, fuelType, overrides = {}) => ({
+      expenseDate,
+      odometerKm,
+      odometerIsApprox: false,
+      fuelType,
+      quantity,
+      quantityIsApprox: false,
+      isFullTank: true,
+      ...overrides,
+    });
+    const figure = (per100Km, unit = 'l') =>
+      tt('cars:consumption.value', {
+        amount: formatConsumption(per100Km, DEFAULT_LANGUAGE),
+        unit: tt(`common:fuelUnits.${unit}`),
+      });
+    const rough = (value) => tt('common:approx', { value });
+    const section = () => screen.findByRole('region', { name: tt('cars:consumption.title') });
+    const figures = (element) =>
+      within(element)
+        .getAllByRole('definition')
+        .map((item) => shown(item.textContent));
+
+    it('shows the average and the last tank of a car with one fuel', async () => {
+      fetchFuelFills.mockResolvedValue([
+        fill('2026-11-01', 1000, 45, 'diesel'),
+        fill('2026-11-10', 1500, 40, 'diesel', { quantityIsApprox: true }),
+        fill('2026-11-20', 2000, 30, 'diesel'),
+      ]);
+      const { container } = await renderAt('/cars/car-2');
+
+      const consumption = await section();
+      await within(consumption).findByText(tt('cars:consumption.average'));
+      expect(figures(consumption)).toEqual([rough(figure(7)), figure(6)]);
+      expect(within(consumption).queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+      expect(
+        within(consumption).queryByText(tt('cars:consumption.petrolAndLpg')),
+      ).not.toBeInTheDocument();
+      expect(fetchFuelFills).toHaveBeenCalledWith('car-2');
+      expect(await getA11yViolations(container)).toEqual([]);
+    });
+
+    it('uses the unit of the fuel', async () => {
+      fetchVehicles.mockResolvedValue([{ ...OLD, fuelTypes: ['electric'] }]);
+      fetchFuelFills.mockResolvedValue([
+        fill('2026-11-01', 1000, 45, 'electric'),
+        fill('2026-11-10', 1500, 90, 'electric'),
+      ]);
+      await renderAt('/cars/car-2');
+
+      const consumption = await section();
+      await within(consumption).findByText(tt('cars:consumption.average'));
+      expect(figures(consumption)).toEqual([figure(18, 'kwh'), figure(18, 'kwh')]);
+    });
+
+    it('shows each fuel of a petrol and LPG car as approximate, and says why', async () => {
+      fetchFuelFills.mockResolvedValue([
+        fill('2026-11-01', 121_000, 45, 'lpg'),
+        fill('2026-11-05', 121_200, 20, 'petrol'),
+        fill('2026-11-10', 121_500, 50, 'lpg'),
+      ]);
+      const { container } = await renderAt('/cars/car-1');
+
+      const consumption = await section();
+      await within(consumption).findByText(tt('cars:consumption.average'));
+      expect(
+        within(consumption)
+          .getAllByRole('heading', { level: 3 })
+          .map((heading) => heading.textContent),
+      ).toEqual([tt('common:fuelTypes.petrol'), tt('common:fuelTypes.lpg')]);
+      expect(figures(consumption)).toEqual([rough(figure(10)), rough(figure(10))]);
+      expect(within(consumption).getAllByText(tt('cars:consumption.notEnough'))).toHaveLength(1);
+      expect(
+        within(consumption).getByText(tt('cars:consumption.petrolAndLpg')),
+      ).toBeInTheDocument();
+      expect(await getA11yViolations(container)).toEqual([]);
+    });
+
+    it('says once what is missing when no fuel has two full tanks', async () => {
+      await renderAt('/cars/car-1');
+
+      const consumption = await section();
+      expect(
+        await within(consumption).findAllByText(tt('cars:consumption.notEnough')),
+      ).toHaveLength(1);
+      expect(within(consumption).queryByRole('definition')).not.toBeInTheDocument();
+    });
   });
 
   it('offers no new expense for an archived car', async () => {

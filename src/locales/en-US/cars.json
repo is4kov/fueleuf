@@ -24,6 +24,14 @@
     "empty": "No expenses yet.",
     "add": "Add expense"
   },
+  "consumption": {
+    "title": "Fuel consumption",
+    "average": "Average",
+    "lastTank": "Last tank",
+    "value": "{{amount}} {{unit}} / 100 km",
+    "notEnough": "To count consumption, we need two fill-ups marked \"Full tank\".",
+    "petrolAndLpg": "Approximate: the car runs on both petrol and LPG."
+  },
   "new": {
     "title": "Add car",
     "submit": "Add car",
