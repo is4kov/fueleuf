@@ -48,12 +48,15 @@ describe('create_family()', () => {
 
   it('refuses a second family for the same person', async () => {
     const { client } = await newUser('cf-twice');
-    const first = await client.rpc('create_family', { p_family_name: 'A', p_display_name: 'X' });
+    const first = await client.rpc('create_family', {
+      p_family_name: 'family-x',
+      p_display_name: 'member-x',
+    });
     familyIds.push(first.data);
 
     const { error } = await client.rpc('create_family', {
-      p_family_name: 'B',
-      p_display_name: 'X',
+      p_family_name: 'family-y',
+      p_display_name: 'member-x',
     });
 
     expect(error?.code).toBe(PG.UNIQUE_VIOLATION);
@@ -63,7 +66,7 @@ describe('create_family()', () => {
   it('refuses a member of an existing family', async () => {
     const { error } = await existing.as.member.rpc('create_family', {
       p_family_name: 'family-o',
-      p_display_name: 'X',
+      p_display_name: 'member-x',
     });
 
     expect(error?.code).toBe(PG.UNIQUE_VIOLATION);
@@ -73,14 +76,14 @@ describe('create_family()', () => {
     const { userId, client } = await newUser('cf-index');
     const { data: familyId } = await client.rpc('create_family', {
       p_family_name: 'family-f',
-      p_display_name: 'X',
+      p_display_name: 'member-x',
     });
     familyIds.push(familyId);
 
     const { error } = await admin.from('family_members').insert({
       family_id: existing.family.id,
       user_id: userId,
-      display_name: 'X',
+      display_name: 'member-x',
       role: 'member',
       is_active: true,
     });
@@ -92,7 +95,7 @@ describe('create_family()', () => {
     const { client } = await newUser('cf-race');
     const results = await Promise.all(
       ['name-1', 'name-2'].map((name) =>
-        client.rpc('create_family', { p_family_name: name, p_display_name: 'X' }),
+        client.rpc('create_family', { p_family_name: name, p_display_name: 'member-x' }),
       ),
     );
     results.filter(({ data }) => data).forEach(({ data }) => familyIds.push(data));

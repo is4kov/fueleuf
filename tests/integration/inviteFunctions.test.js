@@ -162,7 +162,9 @@ describe('invite functions', () => {
 
       const results = [];
       for (const { client } of users) {
-        results.push(await client.rpc('accept_invite', { p_token: token, p_display_name: 'X' }));
+        results.push(
+          await client.rpc('accept_invite', { p_token: token, p_display_name: 'member-x' }),
+        );
       }
 
       expect(results.map(({ error }) => error?.code ?? null)).toEqual([
@@ -181,7 +183,7 @@ describe('invite functions', () => {
 
       const results = await Promise.all(
         users.map(({ client }) =>
-          client.rpc('accept_invite', { p_token: token, p_display_name: 'X' }),
+          client.rpc('accept_invite', { p_token: token, p_display_name: 'member-x' }),
         ),
       );
 
@@ -213,7 +215,7 @@ describe('invite functions', () => {
       for (const token of [revoked.token, expiredToken, 'no-such-token']) {
         const { error } = await client.rpc('accept_invite', {
           p_token: token,
-          p_display_name: 'X',
+          p_display_name: 'member-x',
         });
         expect(error?.code).toBe(PG.INVALID_PARAMETER_VALUE);
       }
@@ -231,7 +233,7 @@ describe('invite functions', () => {
 
       const { error } = await b.as.member.rpc('accept_invite', {
         p_token: token,
-        p_display_name: 'X',
+        p_display_name: 'member-x',
       });
 
       expect(error?.code).toBe(PG.UNIQUE_VIOLATION);
@@ -280,7 +282,7 @@ describe('invite functions', () => {
 
       const { error } = await createPublicClient().rpc('accept_invite', {
         p_token: token,
-        p_display_name: 'X',
+        p_display_name: 'member-x',
       });
 
       expect(error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
