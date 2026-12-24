@@ -87,7 +87,7 @@ let expenseCount = 0;
  * @param {object} values - columns that differ from an everyday entry
  * @returns {object} the row
  */
-function expense(values) {
+export function expense(values) {
   expenseCount += 1;
   const driver = values.driver_member_id ?? IDS.MEMBER_A;
   const createdAt = values.created_at ?? `${values.expense_date}T08:00:00.000Z`;

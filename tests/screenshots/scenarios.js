@@ -19,7 +19,7 @@
 import { HISTORY_PERIODS } from '../../src/constants/expenses.js';
 import { ROUTES } from '../../src/constants/routes.js';
 import { authError, dbError } from './support/fakeSupabase.js';
-import { IDS, SIGNED_IN } from './support/fixtures.js';
+import { expense, IDS, SIGNED_IN } from './support/fixtures.js';
 
 const route = (path, params) =>
   Object.entries(params).reduce((result, [key, value]) => result.replace(`:${key}`, value), path);
@@ -68,6 +68,16 @@ const asMember = (fake) => {
     member.role = member.user_id === SIGNED_IN.userId ? 'member' : 'admin';
   }
 };
+
+/**
+ * Gives a car another full tank, so its fuel consumption can be counted.
+ * @param {object} fake - the fake backend
+ * @param {object} values - car, fuel, date, odometer and quantity
+ */
+const addFullTank = (fake, values) =>
+  fake.data.expenses.push(
+    expense({ category_key: 'fuel', amount_minor: 170_000, is_full_tank: true, ...values }),
+  );
 
 /** Signs out and passes the access password screen. */
 const toEmailStep = async ({ page, tt }) => {
@@ -462,7 +472,37 @@ export const SCENARIOS = [
       await page.locator('main details > summary').first().click();
     },
   },
-  { name: 'car', covers: CARS, route: route(ROUTES.CAR, { carId: IDS.CAR_A }) },
+  {
+    // Petrol and LPG: LPG has its figures, petrol has no full tank yet.
+    name: 'car',
+    covers: CARS,
+    route: route(ROUTES.CAR, { carId: IDS.CAR_A }),
+    prepare: (fake) =>
+      addFullTank(fake, {
+        fuel_type: 'lpg',
+        expense_date: '2026-06-05',
+        odometer_km: 130_800,
+        quantity: 112,
+      }),
+  },
+  {
+    name: 'car-one-fuel',
+    covers: CARS,
+    route: route(ROUTES.CAR, { carId: IDS.CAR_C }),
+    prepare: (fake) => {
+      fake.data.vehicles.find((car) => car.id === IDS.CAR_C).is_archived = false;
+      const tank = { vehicle_id: IDS.CAR_C, fuel_type: 'diesel' };
+      addFullTank(fake, { ...tank, expense_date: '2026-05-01', odometer_km: 80_000, quantity: 50 });
+      addFullTank(fake, {
+        ...tank,
+        expense_date: '2026-05-20',
+        odometer_km: 80_700,
+        quantity: 48,
+        quantity_is_approx: true,
+      });
+      addFullTank(fake, { ...tank, expense_date: '2026-06-09', odometer_km: 81_300, quantity: 38 });
+    },
+  },
   { name: 'car-archived', covers: CARS, route: route(ROUTES.CAR, { carId: IDS.CAR_C }) },
   { name: 'car-new', covers: CARS, route: ROUTES.CAR_NEW },
   {

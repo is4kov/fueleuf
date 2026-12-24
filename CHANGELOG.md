@@ -20,6 +20,7 @@ All notable changes to FueLeuf are listed here. The format follows [Keep a Chang
 
 ### Added
 
+- Fuel consumption on the car page: the average and the last tank per 100 km for each fuel, counted from one full tank to the next, with ≈ when a value that went into it is approximate and always for a car with two fuels (#102).
 - Daily encrypted backup of the database and the photos, with a check of the free limits, in the private `fueleuf-backups` repo (#18).
 - Home screen: an "Add expense" button, due reminders, what each active car cost in the last 30 days (a tap opens its expenses) and the three newest entries, which open in place. A family without cars sees how to add the first one (#37).
 - Accessibility checks on PRs: every screenshot scenario is also checked on both phones in both languages with axe (WCAG 2.1 AA, colour contrast, target size), for touch targets under 44 px, for keyboard use and focus (Galaxy), and for what a screen reader announces, compared with `main`. Results show in the screenshots comment; serious problems fail the run. The PR template now lists only the checks that apply to the PR (#88).

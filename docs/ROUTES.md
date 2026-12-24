@@ -26,10 +26,10 @@ Access: **public** = anyone; **signed in** = any signed-in user; **no family** =
 | `/expenses` | Expenses tab: car (`?car=`, all by default) and period (`?period=`: `last30` (default), `month`, `year`, `all`, `custom` with `?from=` and `?to=`); totals car by car (per year when the period spans years, per category on request) and the entries, 10 at a time, each opening in place with who added and edited it; CSV export action later | member | #11, #15 |
 | `/expenses/new` | Add an expense; `?car=<id>` preselects the car; `state.returnTo` is where saving goes (home by default); `state.draft` pre-fills known values; picked photos are read and fill empty fields (#13) | member | #10 |
 | `/expenses/:expenseId/edit` | Edit or delete (soft delete); goes back to `state.returnTo` or the expense's car | member | #10 |
-| `/insights` | Consumption and cost per car (`?car=`) | member | #14 |
+| `/insights` | Cost per car (`?car=`) | member | #14 |
 | `/cars` | Cars list (archived ones in a collapsed "Archived (N)" section) | member | #9 |
 | `/cars/new` | Add a car; also the skippable first-car step of onboarding (`state.fromOnboarding`) | admin | #9 |
-| `/cars/:carId` | Due reminders of the car; car details and fuel types; the newest expense of each category (display only) and "Add expense" | member | #9, #10, #11, #34 |
+| `/cars/:carId` | Due reminders of the car; car details and fuel types; the newest expense of each category (display only) and "Add expense"; fuel consumption (average and last tank per fuel) | member | #9, #10, #11, #34, #102 |
 | `/cars/:carId/edit` | Edit or archive a car | admin | #9 |
 | `/family` | Members; the admin hands over the admin role (#7) and deactivates members (#8) | member | #7, #8 |
 | `/family/invite` | Create, share (share sheet or copy) and revoke single-use invite links | admin | #8 |
