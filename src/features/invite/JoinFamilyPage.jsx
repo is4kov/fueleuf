@@ -7,7 +7,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import Button from '../../components/button/Button.jsx';
 import LoadingScreen from '../../components/feedback/LoadingScreen.jsx';
 import FormAlert from '../../components/form/FormAlert.jsx';
-import TextField from '../../components/form/TextField.jsx';
+import NameField from '../../components/form/NameField.jsx';
 import { INVITE_STATUS } from '../../constants/family.js';
 import { NAMESPACES } from '../../constants/i18n.js';
 import { DISPLAY_NAME_MAX_LENGTH } from '../../constants/limits.js';
@@ -111,14 +111,12 @@ function JoinForm({ token, familyName }) {
         noValidate
         onSubmit={handleSubmit((values) => join.mutate(values))}
       >
-        <TextField
+        <NameField
           label={t('form.displayName')}
           hint={t('form.displayNameHint')}
           autoComplete="given-name"
           maxLength={DISPLAY_NAME_MAX_LENGTH}
-          error={
-            errors.displayName && t(errors.displayName.message, { max: DISPLAY_NAME_MAX_LENGTH })
-          }
+          error={errors.displayName}
           {...register('displayName')}
         />
         <FormAlert>{join.error && t(`common:${inviteErrorKey(join.error)}`)}</FormAlert>

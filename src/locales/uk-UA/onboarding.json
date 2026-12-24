@@ -5,11 +5,8 @@
   "form": {
     "displayName": "Ваше ім'я",
     "displayNameHint": "Так вас бачитимуть інші в сім'ї.",
-    "displayNameRequired": "Введіть ваше ім'я.",
     "familyName": "Назва сім'ї",
     "familyNameHint": "Наприклад, прізвище.",
-    "familyNameRequired": "Введіть назву сім'ї.",
-    "tooLong": "Не довше {{max}} символів.",
     "submit": "Створити сім'ю",
     "creating": "Створюємо…"
   },

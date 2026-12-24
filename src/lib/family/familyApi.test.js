@@ -7,7 +7,9 @@ import {
   fetchFamilyMembers,
   fetchMemberDirectory,
   fetchMembership,
+  renameFamily,
   transferAdmin,
+  updateDisplayName,
 } from './familyApi.js';
 
 /** A chainable stand-in for a supabase-js query that ends in `maybeSingle()`. */
@@ -165,4 +167,44 @@ it('deactivateMember fails when RLS skipped the row', async () => {
   vi.spyOn(supabase, 'from').mockReturnValue(query);
 
   await expect(deactivateMember('member-2')).rejects.toMatchObject({ code: '42501' });
+});
+
+describe('renaming', () => {
+  /** A chainable stand-in for an update that ends in `select()`. */
+  const mockUpdate = (data) => {
+    const query = {
+      update: vi.fn(() => query),
+      eq: vi.fn(() => query),
+      select: vi.fn().mockResolvedValue({ data, error: null }),
+    };
+    vi.spyOn(supabase, 'from').mockReturnValue(query);
+    return query;
+  };
+
+  it('updateDisplayName changes one member row and returns the saved name', async () => {
+    const query = mockUpdate([{ display_name: 'member-b' }]);
+
+    await expect(updateDisplayName('member-1', 'member-b')).resolves.toBe('member-b');
+    expect(supabase.from).toHaveBeenCalledWith('family_members');
+    expect(query.update).toHaveBeenCalledWith({ display_name: 'member-b' });
+    expect(query.eq).toHaveBeenCalledWith('id', 'member-1');
+  });
+
+  it('renameFamily changes the family and returns the saved name', async () => {
+    const query = mockUpdate([{ name: 'family-b' }]);
+
+    await expect(renameFamily('family-1', 'family-b')).resolves.toBe('family-b');
+    expect(supabase.from).toHaveBeenCalledWith('families');
+    expect(query.update).toHaveBeenCalledWith({ name: 'family-b' });
+    expect(query.eq).toHaveBeenCalledWith('id', 'family-1');
+  });
+
+  it('both fail when RLS skipped the row', async () => {
+    mockUpdate([]);
+
+    await expect(updateDisplayName('member-1', 'member-b')).rejects.toMatchObject({
+      code: '42501',
+    });
+    await expect(renameFamily('family-1', 'family-b')).rejects.toMatchObject({ code: '42501' });
+  });
 });

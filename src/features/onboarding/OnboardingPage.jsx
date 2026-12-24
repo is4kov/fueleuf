@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router';
 
 import Button from '../../components/button/Button.jsx';
 import FormAlert from '../../components/form/FormAlert.jsx';
-import TextField from '../../components/form/TextField.jsx';
+import NameField from '../../components/form/NameField.jsx';
 import { APP_NAME } from '../../constants/app.js';
 import { NAMESPACES } from '../../constants/i18n.js';
 import { DISPLAY_NAME_MAX_LENGTH, FAMILY_NAME_MAX_LENGTH } from '../../constants/limits.js';
@@ -19,12 +19,6 @@ import { familyErrorKey } from '../../lib/family/familyErrorKey.js';
 import { usePageTitle } from '../../lib/routing/usePageTitle.js';
 import { onboardingSchema } from './onboardingSchema.js';
 import styles from './OnboardingPage.module.css';
-
-/** Max lengths per field, for the "too long" message. */
-const MAX_LENGTHS = Object.freeze({
-  displayName: DISPLAY_NAME_MAX_LENGTH,
-  familyName: FAMILY_NAME_MAX_LENGTH,
-});
 
 /**
  * First screen after sign-in for someone without a family: their own name and the family's name.
@@ -56,9 +50,6 @@ export default function OnboardingPage() {
     },
   });
 
-  /** Translated message of a field's error, with its limit. */
-  const fieldError = (name) => errors[name] && t(errors[name].message, { max: MAX_LENGTHS[name] });
-
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>{t('heading', { appName: APP_NAME })}</h1>
@@ -69,20 +60,20 @@ export default function OnboardingPage() {
         noValidate
         onSubmit={handleSubmit((values) => create.mutate(values))}
       >
-        <TextField
+        <NameField
           label={t('form.displayName')}
           hint={t('form.displayNameHint')}
           autoComplete="given-name"
           maxLength={DISPLAY_NAME_MAX_LENGTH}
-          error={fieldError('displayName')}
+          error={errors.displayName}
           {...register('displayName')}
         />
-        <TextField
+        <NameField
           label={t('form.familyName')}
           hint={t('form.familyNameHint')}
           autoComplete="off"
           maxLength={FAMILY_NAME_MAX_LENGTH}
-          error={fieldError('familyName')}
+          error={errors.familyName}
           {...register('familyName')}
         />
         <FormAlert>{create.error && t(`common:${familyErrorKey(create.error)}`)}</FormAlert>

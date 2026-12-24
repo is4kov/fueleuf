@@ -33,15 +33,35 @@ describe('family_members RLS', () => {
     expect(error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
   });
 
-  it('the admin renames and deactivates a member', async () => {
-    const { data, error } = await a.as.admin
+  it('the admin renames themselves but not another member, also together with deactivating', async () => {
+    const own = await a.as.admin
+      .from('family_members')
+      .update({ display_name: 'name-a' })
+      .eq('id', a.members.admin)
+      .select('display_name');
+    const other = await a.as.admin
+      .from('family_members')
+      .update({ display_name: 'name-b' })
+      .eq('id', a.members.member);
+    const both = await a.as.admin
       .from('family_members')
       .update({ display_name: 'name-b', is_active: false })
+      .eq('id', a.members.member);
+
+    expect(own.data).toEqual([{ display_name: 'name-a' }]);
+    expect(other.error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
+    expect(both.error?.code).toBe(PG.INSUFFICIENT_PRIVILEGE);
+  });
+
+  it('the admin deactivates a member', async () => {
+    const { data, error } = await a.as.admin
+      .from('family_members')
+      .update({ is_active: false })
       .eq('id', a.members.member)
-      .select('display_name, is_active');
+      .select('is_active');
 
     expect(error).toBeNull();
-    expect(data).toEqual([{ display_name: 'name-b', is_active: false }]);
+    expect(data).toEqual([{ is_active: false }]);
   });
 
   it('the admin cannot deactivate themselves', async () => {

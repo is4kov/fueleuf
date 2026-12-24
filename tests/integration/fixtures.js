@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { DISPLAY_NAME_MAX_LENGTH } from '../../src/constants/limits.js';
 import { createAdminClient, createPublicClient } from './supabaseClient.js';
 
 /** Postgres error codes the RLS tests expect. */
@@ -86,7 +87,8 @@ export async function createFamily(label) {
         ].map(({ userId, name, role, isActive }) => ({
           family_id: family.id,
           user_id: userId,
-          display_name: name,
+          // The longest name the database takes (#106); long labels are cut.
+          display_name: name.slice(0, DISPLAY_NAME_MAX_LENGTH),
           role,
           is_active: isActive,
         })),

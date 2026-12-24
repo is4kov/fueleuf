@@ -17,6 +17,7 @@
  * the same PR.
  */
 import { HISTORY_PERIODS } from '../../src/constants/expenses.js';
+import { DISPLAY_NAME_MAX_LENGTH } from '../../src/constants/limits.js';
 import { ROUTES } from '../../src/constants/routes.js';
 import { authError, dbError } from './support/fakeSupabase.js';
 import { expense, IDS, SIGNED_IN } from './support/fixtures.js';
@@ -67,6 +68,25 @@ const asMember = (fake) => {
   for (const member of fake.data.family_members) {
     member.role = member.user_id === SIGNED_IN.userId ? 'member' : 'admin';
   }
+};
+
+/** A name the rules refuse. */
+const REFUSED_NAME = '...';
+
+/** Opens the field of a name in Settings; `label` is the translation key of the name's label. */
+const openName = async ({ page, tt }, label) => {
+  await page
+    .getByRole('button', { name: tt('settings:name.changeLabel', { name: tt(label) }) })
+    .click();
+  await page.getByRole('textbox', { name: tt(label), exact: true }).waitFor();
+};
+
+/** Types a name in Settings and presses Save. */
+const saveName = async (context, label, name) => {
+  const { page, tt } = context;
+  await openName(context, label);
+  await page.getByRole('textbox', { name: tt(label), exact: true }).fill(name);
+  await page.getByRole('button', { name: tt('settings:name.save'), exact: true }).click();
 };
 
 /**
@@ -232,6 +252,18 @@ export const SCENARIOS = [
     act: async ({ page, tt }) => {
       await page.getByRole('button', { name: tt('onboarding:form.submit') }).click();
       await page.locator('[aria-invalid="true"]').first().waitFor();
+    },
+  },
+  {
+    name: 'onboarding-name-rules',
+    covers: ONBOARDING,
+    route: ROUTES.ONBOARDING,
+    prepare: withoutFamily,
+    act: async ({ page, tt }) => {
+      await page.getByLabel(tt('onboarding:form.displayName')).fill('a');
+      await page.getByLabel(tt('onboarding:form.familyName')).fill('...');
+      await page.getByRole('button', { name: tt('onboarding:form.submit') }).click();
+      await page.getByText(tt('common:names.onlySymbols')).waitFor();
     },
   },
   {
@@ -616,6 +648,17 @@ export const SCENARIOS = [
     prepare: withoutFamily,
   },
   {
+    name: 'invite-join-name-refused',
+    covers: JOIN,
+    route: route(ROUTES.INVITE, { token: 'invite-token-a' }),
+    prepare: withoutFamily,
+    act: async ({ page, tt }) => {
+      await page.getByLabel(tt('invite:form.displayName')).fill(REFUSED_NAME);
+      await page.getByRole('button', { name: tt('invite:form.submit') }).click();
+      await page.getByText(tt('common:names.onlySymbols')).waitFor();
+    },
+  },
+  {
     name: 'invite-expired',
     covers: JOIN,
     route: route(ROUTES.INVITE, { token: 'invite-token-a' }),
@@ -635,6 +678,52 @@ export const SCENARIOS = [
 
   // Settings, install, errors.
   { name: 'settings', covers: SETTINGS, route: ROUTES.SETTINGS },
+  { name: 'settings-member', covers: SETTINGS, route: ROUTES.SETTINGS, prepare: asMember },
+  {
+    name: 'settings-name-edit',
+    covers: SETTINGS,
+    route: ROUTES.SETTINGS,
+    act: (context) => openName(context, 'settings:account.name'),
+  },
+  {
+    name: 'settings-name-refused',
+    covers: SETTINGS,
+    route: ROUTES.SETTINGS,
+    act: async (context) => {
+      await saveName(context, 'settings:account.name', REFUSED_NAME);
+      const { page, tt } = context;
+      await page.getByText(tt('common:names.onlySymbols')).waitFor();
+    },
+  },
+  {
+    name: 'settings-name-too-long',
+    covers: SETTINGS,
+    route: ROUTES.SETTINGS,
+    act: async (context) => {
+      await saveName(context, 'settings:account.name', 'x'.repeat(DISPLAY_NAME_MAX_LENGTH + 1));
+      const { page, tt } = context;
+      await page.getByText(tt('common:names.tooLong', { max: DISPLAY_NAME_MAX_LENGTH })).waitFor();
+    },
+  },
+  {
+    name: 'settings-name-saved',
+    covers: SETTINGS,
+    route: ROUTES.SETTINGS,
+    act: async (context) => {
+      await saveName(context, 'settings:account.name', 'member-c');
+      await context.page.getByText(context.tt('settings:name.saved')).waitFor();
+    },
+  },
+  {
+    name: 'settings-family-name-failed',
+    covers: SETTINGS,
+    route: ROUTES.SETTINGS,
+    prepare: (fake) => fake.respond('PATCH families', dbError('fake', null, 500)),
+    act: async (context) => {
+      await saveName(context, 'settings:family.name', 'family-b');
+      await context.page.getByRole('alert').waitFor();
+    },
+  },
   { name: 'install', covers: ['src/features/install/'], route: ROUTES.INSTALL },
   { name: 'not-found', covers: ERRORS, route: '/no-such-page' },
   {

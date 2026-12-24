@@ -39,6 +39,36 @@ export async function createFamily({ familyName, displayName }) {
 }
 
 /**
+ * Changes the user's own name. The database refuses anyone else's row.
+ * @param {string} memberId - the user's member row id
+ * @param {string} displayName - the new name
+ * @returns {Promise<string>} the name as saved (the database cleans it)
+ */
+export async function updateDisplayName(memberId, displayName) {
+  const [row] = unwrapChanged(
+    await supabase
+      .from('family_members')
+      .update({ display_name: displayName })
+      .eq('id', memberId)
+      .select('display_name'),
+  );
+  return row.display_name;
+}
+
+/**
+ * The admin renames the family.
+ * @param {string} familyId - the family
+ * @param {string} name - the new name
+ * @returns {Promise<string>} the name as saved (the database cleans it)
+ */
+export async function renameFamily(familyId, name) {
+  const [row] = unwrapChanged(
+    await supabase.from('families').update({ name }).eq('id', familyId).select('name'),
+  );
+  return row.name;
+}
+
+/**
  * @typedef {object} FamilyMember
  * @property {string} id - member row id
  * @property {string | null} userId - the member's account, null if it was removed

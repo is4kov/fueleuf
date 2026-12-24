@@ -4,8 +4,6 @@
   "form": {
     "displayName": "Ваше ім'я",
     "displayNameHint": "Так вас бачитимуть інші в сім'ї.",
-    "displayNameRequired": "Введіть ім'я.",
-    "tooLong": "Не більше {{max}} символів.",
     "submit": "Приєднатися",
     "joining": "Приєднуємо…"
   },

@@ -65,6 +65,20 @@ describe('FamilyPage', () => {
     deactivateMember.mockResolvedValue(undefined);
   });
 
+  it('shows a name that looks like code as plain text, also inside a question', async () => {
+    const name = '<b>a</b> {{b}} $t(c)';
+    fetchFamilyMembers.mockResolvedValue([ADMIN, { ...MEMBER, displayName: name }]);
+    const user = userEvent.setup();
+    const { container } = await renderFamily('admin');
+
+    await user.click(
+      within(itemOf(name)).getByRole('button', { name: tt('family:deactivate.action') }),
+    );
+
+    expect(screen.getByText(tt('family:deactivate.question', { name }))).toHaveTextContent(name);
+    expect(container.querySelector('b')).toBeNull();
+  });
+
   it('lists the members, marking the admin and the signed-in user', async () => {
     await renderFamily('member');
 

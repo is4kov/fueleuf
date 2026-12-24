@@ -72,9 +72,31 @@ describe('JoinFamilyPage', () => {
     await user.click(await screen.findByRole('button', { name: tt('invite:form.submit') }));
 
     expect(screen.getByLabelText(tt('invite:form.displayName'))).toHaveAccessibleDescription(
-      `${tt('invite:form.displayNameHint')} ${tt('invite:form.displayNameRequired')}`,
+      `${tt('invite:form.displayNameHint')} ${tt('common:names.displayNameRequired')}`,
     );
     expect(acceptInvite).not.toHaveBeenCalled();
+  });
+
+  it('refuses a name of symbols only', async () => {
+    const user = userEvent.setup();
+    renderJoin();
+
+    await user.type(await screen.findByLabelText(tt('invite:form.displayName')), '...');
+    await user.click(screen.getByRole('button', { name: tt('invite:form.submit') }));
+
+    expect(await screen.findByText(tt('common:names.onlySymbols'))).toBeInTheDocument();
+    expect(acceptInvite).not.toHaveBeenCalled();
+  });
+
+  it('shows a family name that looks like code as plain text', async () => {
+    const familyName = '<b>a</b> {{b}} $t(c)';
+    fetchInvite.mockResolvedValue({ familyName, status: 'valid' });
+    const { container } = renderJoin();
+
+    expect(await screen.findByText(tt('invite:lead', { familyName }))).toHaveTextContent(
+      familyName,
+    );
+    expect(container.querySelector('b')).toBeNull();
   });
 
   it.each(['used', 'revoked', 'expired'])('explains a %s link', async (status) => {
