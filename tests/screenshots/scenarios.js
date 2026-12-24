@@ -79,6 +79,24 @@ const addFullTank = (fake, values) =>
     expense({ category_key: 'fuel', amount_minor: 170_000, is_full_tank: true, ...values }),
   );
 
+/** Three full tanks (or charges) of a car, the middle one with a rough quantity. */
+const addFullTanks = (fake, values) => {
+  addFullTank(fake, {
+    ...values,
+    expense_date: '2026-05-20',
+    odometer_km: 80_000,
+    quantity: 50,
+  });
+  addFullTank(fake, {
+    ...values,
+    expense_date: '2026-05-30',
+    odometer_km: 80_700,
+    quantity: 48,
+    quantity_is_approx: true,
+  });
+  addFullTank(fake, { ...values, expense_date: '2026-06-09', odometer_km: 81_300, quantity: 38 });
+};
+
 /** Signs out and passes the access password screen. */
 const toEmailStep = async ({ page, tt }) => {
   await page.getByLabel(tt('auth:form.accessPassword')).fill('password-a');
@@ -356,6 +374,16 @@ export const SCENARIOS = [
   // New and edit expense.
   { name: 'expense-new', covers: EXPENSE_FORM, route: NEW_EXPENSE_FOR_CAR_A },
   {
+    // Charging an electric car: the unit and the tick box have their own words.
+    name: 'expense-new-charge',
+    covers: EXPENSE_FORM,
+    route: `${ROUTES.EXPENSE_NEW}?car=${IDS.CAR_B}`,
+    act: async ({ page, tt }) => {
+      await page.getByLabel(tt('expenses:form.category')).selectOption('fuel');
+      await page.getByRole('checkbox', { name: tt('expenses:form.fullCharge') }).waitFor();
+    },
+  },
+  {
     name: 'expense-new-errors',
     covers: EXPENSE_FORM,
     route: NEW_EXPENSE_FOR_CAR_A,
@@ -491,16 +519,24 @@ export const SCENARIOS = [
     route: route(ROUTES.CAR, { carId: IDS.CAR_C }),
     prepare: (fake) => {
       fake.data.vehicles.find((car) => car.id === IDS.CAR_C).is_archived = false;
-      const tank = { vehicle_id: IDS.CAR_C, fuel_type: 'diesel' };
-      addFullTank(fake, { ...tank, expense_date: '2026-05-01', odometer_km: 80_000, quantity: 50 });
-      addFullTank(fake, {
-        ...tank,
-        expense_date: '2026-05-20',
-        odometer_km: 80_700,
-        quantity: 48,
-        quantity_is_approx: true,
-      });
-      addFullTank(fake, { ...tank, expense_date: '2026-06-09', odometer_km: 81_300, quantity: 38 });
+      addFullTanks(fake, { vehicle_id: IDS.CAR_C, fuel_type: 'diesel' });
+    },
+  },
+  {
+    name: 'car-electric',
+    covers: CARS,
+    route: route(ROUTES.CAR, { carId: IDS.CAR_B }),
+    prepare: (fake) => addFullTanks(fake, { vehicle_id: IDS.CAR_B, fuel_type: 'electric' }),
+  },
+  {
+    // A plug-in hybrid: petrol has its figures, electricity has no full charge yet.
+    name: 'car-petrol-electric',
+    covers: CARS,
+    route: route(ROUTES.CAR, { carId: IDS.CAR_B }),
+    prepare: (fake) => {
+      const car = fake.data.vehicles.find((vehicle) => vehicle.id === IDS.CAR_B);
+      car.vehicle_fuel_types.push({ fuel_type: 'petrol', fuel_types: { sort_order: 10 } });
+      addFullTanks(fake, { vehicle_id: IDS.CAR_B, fuel_type: 'petrol' });
     },
   },
   { name: 'car-archived', covers: CARS, route: route(ROUTES.CAR, { carId: IDS.CAR_C }) },
