@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { APP_NAME } from '../../constants/app.js';
+import { NAME_MIN_LENGTH } from '../../constants/limits.js';
 import { routes } from '../../app/routes.jsx';
 import { signOut } from '../../lib/auth/authApi.js';
 import { createFamily, fetchMembership } from '../../lib/family/familyApi.js';
@@ -66,10 +67,29 @@ describe('OnboardingPage', () => {
     await user.click(screen.getByRole('button', { name: tt('onboarding:form.submit') }));
 
     expect(screen.getByLabelText(tt('onboarding:form.displayName'))).toHaveAccessibleDescription(
-      `${tt('onboarding:form.displayNameHint')} ${tt('onboarding:form.displayNameRequired')}`,
+      `${tt('onboarding:form.displayNameHint')} ${tt('common:names.displayNameRequired')}`,
     );
     expect(screen.getByLabelText(tt('onboarding:form.familyName'))).toHaveAccessibleDescription(
-      `${tt('onboarding:form.familyNameHint')} ${tt('onboarding:form.familyNameRequired')}`,
+      `${tt('onboarding:form.familyNameHint')} ${tt('common:names.familyNameRequired')}`,
+    );
+    expect(createFamily).not.toHaveBeenCalled();
+  });
+
+  it('explains a name that breaks a rule, field by field', async () => {
+    const user = userEvent.setup();
+    await renderOnboarding();
+    const own = screen.getByLabelText(tt('onboarding:form.displayName'));
+    const family = screen.getByLabelText(tt('onboarding:form.familyName'));
+
+    await user.type(own, 'a');
+    await user.type(family, '...');
+    await user.click(screen.getByRole('button', { name: tt('onboarding:form.submit') }));
+
+    expect(own).toHaveAccessibleDescription(
+      `${tt('onboarding:form.displayNameHint')} ${tt('common:names.tooShort', { count: NAME_MIN_LENGTH })}`,
+    );
+    expect(family).toHaveAccessibleDescription(
+      `${tt('onboarding:form.familyNameHint')} ${tt('common:names.onlySymbols')}`,
     );
     expect(createFamily).not.toHaveBeenCalled();
   });

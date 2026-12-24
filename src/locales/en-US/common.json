@@ -81,5 +81,14 @@
     "tax": "Taxes and fees",
     "other": "Other"
   },
-  "approx": "≈ {{value}}"
+  "approx": "≈ {{value}}",
+  "names": {
+    "displayNameRequired": "Enter your name.",
+    "familyNameRequired": "Enter the family name.",
+    "emoji": "Emoji aren't allowed here.",
+    "onlySymbols": "Add at least one letter or digit.",
+    "tooShort_one": "At least {{count}} character.",
+    "tooShort_other": "At least {{count}} characters.",
+    "tooLong": "At most {{max}} characters."
+  }
 }

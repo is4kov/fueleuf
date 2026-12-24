@@ -5,11 +5,8 @@
   "form": {
     "displayName": "Your name",
     "displayNameHint": "This is how others in the family see you.",
-    "displayNameRequired": "Enter your name.",
     "familyName": "Family name",
     "familyNameHint": "For example, your last name.",
-    "familyNameRequired": "Enter the family name.",
-    "tooLong": "At most {{max}} characters.",
     "submit": "Create family",
     "creating": "Creating…"
   },

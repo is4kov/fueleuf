@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { DISPLAY_NAME_MAX_LENGTH, FAMILY_NAME_MAX_LENGTH } from '../../constants/limits.js';
 import { onboardingSchema } from './onboardingSchema.js';
 
 describe('onboardingSchema', () => {
@@ -13,17 +14,22 @@ describe('onboardingSchema', () => {
   });
 
   it('rejects blank and too long names', () => {
-    const result = onboardingSchema.safeParse({ displayName: '   ', familyName: 'x'.repeat(101) });
+    const result = onboardingSchema.safeParse({
+      displayName: '   ',
+      familyName: 'x'.repeat(FAMILY_NAME_MAX_LENGTH + 1),
+    });
     expect(result.error.issues.map(({ path, message }) => [path[0], message])).toEqual([
-      ['displayName', 'form.displayNameRequired'],
-      ['familyName', 'form.tooLong'],
+      ['displayName', 'displayNameRequired'],
+      ['familyName', 'tooLong'],
     ]);
   });
 
   it('accepts names at the limits', () => {
     expect(
-      onboardingSchema.safeParse({ displayName: 'x'.repeat(50), familyName: 'x'.repeat(100) })
-        .success,
+      onboardingSchema.safeParse({
+        displayName: 'x'.repeat(DISPLAY_NAME_MAX_LENGTH),
+        familyName: 'x'.repeat(FAMILY_NAME_MAX_LENGTH),
+      }).success,
     ).toBe(true);
   });
 });

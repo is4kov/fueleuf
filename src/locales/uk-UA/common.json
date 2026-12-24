@@ -81,5 +81,16 @@
     "tax": "Податки та збори",
     "other": "Інше"
   },
-  "approx": "≈ {{value}}"
+  "approx": "≈ {{value}}",
+  "names": {
+    "displayNameRequired": "Введіть ваше ім'я.",
+    "familyNameRequired": "Введіть назву сім'ї.",
+    "emoji": "Емодзі тут не можна.",
+    "onlySymbols": "Додайте хоча б одну літеру або цифру.",
+    "tooShort_one": "Щонайменше {{count}} символ.",
+    "tooShort_few": "Щонайменше {{count}} символи.",
+    "tooShort_many": "Щонайменше {{count}} символів.",
+    "tooShort_other": "Щонайменше {{count}} символу.",
+    "tooLong": "Не більше {{max}} символів."
+  }
 }
