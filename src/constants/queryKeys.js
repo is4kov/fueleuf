@@ -39,6 +39,8 @@ export const QUERY_KEYS = Object.freeze({
   expenseTotals: (familyId, filters) => ['expenses', familyId, 'totals', filters],
   /** The latest expense of each category of a car. */
   latestExpenses: (familyId, vehicleId) => ['expenses', familyId, 'latest', vehicleId],
+  /** The fill-ups of a car, for its fuel consumption. */
+  fuelFills: (familyId, vehicleId) => ['expenses', familyId, 'fuelFills', vehicleId],
   /** Open reminders of a family: under the expenses root, because every expense change can affect them. */
   openReminders: (familyId) => ['expenses', familyId, 'reminders'],
   /** How early a family's reminders show. */
