@@ -71,9 +71,25 @@ describe('name rules (#106)', () => {
     expect(error?.code).toBe(PG.CHECK_VIOLATION);
   });
 
-  it('the app and the database agree about every character', async () => {
-    // Both sides of every place where the app's answer changes, so a range that starts or ends
-    // elsewhere in the database shows up without asking about each of a million characters.
+  /** The names the app and the database do not clean and judge the same way. */
+  const disagreements = async (names) => {
+    const wrong = [];
+    for (let start = 0; start < names.length; start += 25) {
+      await Promise.all(
+        names.slice(start, start + 25).map(async (name) => {
+          const cleaned = must(await admin.rpc('clean_name', { p_name: name }));
+          const isAllowed = must(await admin.rpc('is_allowed_name', { p_name: cleaned }));
+          const isSame =
+            cleaned === cleanName(name) && isAllowed === familyNameField.safeParse(cleaned).success;
+          if (!isSame) wrong.push([...name].map((char) => char.codePointAt(0).toString(16)));
+        }),
+      );
+    }
+    return wrong;
+  };
+
+  it('the app and the database agree on both sides of every emoji and invisible range', async () => {
+    // Where the app's answer changes from one character to the next, both are asked about.
     const appAnswer = (char) => {
       const cleaned = cleanName(`a${char}b`);
       return `${cleaned} ${familyNameField.safeParse(cleaned).success}`.replace(char, '?');
@@ -90,22 +106,24 @@ describe('name rules (#106)', () => {
       previousAnswer = answer;
     }
 
-    const wrong = [];
-    const list = [...chars];
-    for (let start = 0; start < list.length; start += 25) {
-      await Promise.all(
-        list.slice(start, start + 25).map(async (char) => {
-          const cleaned = must(await admin.rpc('clean_name', { p_name: `a${char}b` }));
-          const isAllowed = must(await admin.rpc('is_allowed_name', { p_name: cleaned }));
-          const same =
-            cleaned === cleanName(`a${char}b`) &&
-            isAllowed === familyNameField.safeParse(cleaned).success;
-          if (!same) wrong.push(char.codePointAt(0).toString(16));
-        }),
-      );
-    }
-    expect(list.length).toBeGreaterThan(100);
-    expect(wrong).toEqual([]);
+    expect(chars.size).toBeGreaterThan(100);
+    expect(await disagreements([...chars].map((char) => `a${char}b`))).toEqual([]);
+  }, 60_000);
+
+  it('the app and the database agree what a letter or digit is in common alphabets', async () => {
+    // Names with nothing else in them: Latin, Greek, Cyrillic, punctuation, currency and math
+    // signs. Rare letters added to Unicode lately may differ (the database's list is older).
+    const names = [
+      [0x20, 0x17f],
+      [0x370, 0x4ff],
+      [0x2010, 0x2027],
+      [0x20a0, 0x20bf],
+      [0x2200, 0x222b],
+    ].flatMap(([first, last]) =>
+      Array.from({ length: last - first + 1 }, (_, i) => `.${String.fromCodePoint(first + i)}.`),
+    );
+
+    expect(await disagreements(names)).toEqual([]);
   }, 60_000);
 
   it('the rule functions are not callable signed out', async () => {

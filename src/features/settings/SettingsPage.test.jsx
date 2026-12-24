@@ -6,6 +6,7 @@ import { routes } from '../../app/routes.jsx';
 import { signOut } from '../../lib/auth/authApi.js';
 import { fetchMembership, renameFamily, updateDisplayName } from '../../lib/family/familyApi.js';
 import { REMINDER_LEAD_DAYS_OPTIONS, REMINDER_LEAD_KM_OPTIONS } from '../../constants/limits.js';
+import { QUERY_KEYS } from '../../constants/queryKeys.js';
 import { DEFAULT_LANGUAGE } from '../../constants/i18n.js';
 import { formatKm } from '../../lib/format/formatKm.js';
 import i18n from '../../lib/i18n/i18n.js';
@@ -155,6 +156,34 @@ describe('SettingsPage', () => {
       expect(await screen.findAllByText('family-b')).toHaveLength(2);
       expect(renameFamily).toHaveBeenCalledWith('family-1', 'family-b');
       expect(screen.queryByText('family-a')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['settings:account.name', updateDisplayName],
+      ['settings:family.name', renameFamily],
+    ])('a save that ends after signing out leaves the cache empty (%s)', async (label, call) => {
+      asAdmin();
+      let finish;
+      call.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      );
+      const user = userEvent.setup();
+      const { queryClient, unmount } = await renderSettings();
+      await user.click(changeButton(label));
+      await user.click(saveButton());
+      await waitFor(() => expect(call).toHaveBeenCalled());
+
+      unmount();
+      queryClient.clear();
+      finish('name-b');
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+
+      expect(queryClient.getQueryData(QUERY_KEYS.membership('user-1'))).toBeUndefined();
     });
 
     it('cancel keeps the old name and forgets what was typed', async () => {

@@ -35,9 +35,15 @@ export default function SettingsPage() {
   const signOut = useSignOut();
   const queryClient = useQueryClient();
 
-  /** Puts a saved name into the cached membership, which the header and this page show. */
+  /**
+   * Puts a saved name into the cached membership, which the header and this page show. A cache
+   * emptied by signing out while the name was being saved stays empty.
+   */
   const updateMembership = (change) =>
-    queryClient.setQueryData(QUERY_KEYS.membership(user.id), (current) => change(current));
+    queryClient.setQueryData(
+      QUERY_KEYS.membership(user.id),
+      (current) => current && change(current),
+    );
 
   const saveDisplayName = async (name) => {
     const displayName = await updateDisplayName(membership.id, name);
