@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { routes } from '../../app/routes.jsx';
 import { signOut } from '../../lib/auth/authApi.js';
-import { fetchMembership } from '../../lib/family/familyApi.js';
+import { fetchMembership, renameFamily, updateDisplayName } from '../../lib/family/familyApi.js';
 import { REMINDER_LEAD_DAYS_OPTIONS, REMINDER_LEAD_KM_OPTIONS } from '../../constants/limits.js';
 import { DEFAULT_LANGUAGE } from '../../constants/i18n.js';
 import { formatKm } from '../../lib/format/formatKm.js';
@@ -14,7 +14,11 @@ import { getA11yViolations } from '../../test/axe.js';
 import { renderWithProviders } from '../../test/renderWithProviders.jsx';
 import { shown, tt } from '../../test/i18n.js';
 
-vi.mock('../../lib/family/familyApi.js', () => ({ fetchMembership: vi.fn() }));
+vi.mock('../../lib/family/familyApi.js', () => ({
+  fetchMembership: vi.fn(),
+  renameFamily: vi.fn(),
+  updateDisplayName: vi.fn(),
+}));
 vi.mock('../../lib/reminders/reminderApi.js', () => ({
   fetchReminderSettings: vi.fn(),
   updateReminderSettings: vi.fn(),
@@ -39,6 +43,8 @@ describe('SettingsPage', () => {
       family: { id: 'family-1', name: 'family-a' },
     });
     signOut.mockResolvedValue(undefined);
+    updateDisplayName.mockImplementation(async (_id, name) => name);
+    renameFamily.mockImplementation(async (_id, name) => name);
     fetchReminderSettings.mockResolvedValue({ leadDays: 7, leadKm: 500 });
     updateReminderSettings.mockResolvedValue(undefined);
   });
@@ -94,6 +100,121 @@ describe('SettingsPage', () => {
   it('has no accessibility violations', async () => {
     const { container } = await renderSettings();
     expect(await getA11yViolations(container)).toEqual([]);
+  });
+
+  describe('names', () => {
+    const asAdmin = () =>
+      fetchMembership.mockResolvedValue({
+        id: 'member-1',
+        displayName: 'member-a',
+        role: 'admin',
+        family: { id: 'family-1', name: 'family-a' },
+      });
+    const changeButton = (key) =>
+      screen.queryByRole('button', { name: tt('settings:name.changeLabel', { name: tt(key) }) });
+    const saveButton = () => screen.getByRole('button', { name: tt('settings:name.save') });
+
+    it('changes the own name in place', async () => {
+      const user = userEvent.setup();
+      const { container } = await renderSettings();
+
+      await user.click(changeButton('settings:account.name'));
+      const field = screen.getByLabelText(tt('settings:account.name'));
+      expect(field).toHaveFocus();
+      expect(field).toHaveValue('member-a');
+      expect(await getA11yViolations(container)).toEqual([]);
+
+      await user.clear(field);
+      await user.type(field, '  member  b ');
+      await user.click(saveButton());
+
+      expect(await screen.findByText(tt('settings:name.saved'))).toBeInTheDocument();
+      expect(updateDisplayName).toHaveBeenCalledWith('member-1', 'member b');
+      expect(screen.getByText('member b')).toBeInTheDocument();
+      expect(changeButton('settings:account.name')).toHaveFocus();
+    });
+
+    it('a member cannot change the family name', async () => {
+      await renderSettings();
+
+      expect(changeButton('settings:account.name')).toBeInTheDocument();
+      expect(changeButton('settings:family.name')).not.toBeInTheDocument();
+    });
+
+    it('the admin changes the family name, here and in the header', async () => {
+      asAdmin();
+      const user = userEvent.setup();
+      await renderSettings();
+
+      await user.click(changeButton('settings:family.name'));
+      const field = screen.getByLabelText(tt('settings:family.name'));
+      await user.clear(field);
+      await user.type(field, 'family-b');
+      await user.click(saveButton());
+
+      expect(await screen.findAllByText('family-b')).toHaveLength(2);
+      expect(renameFamily).toHaveBeenCalledWith('family-1', 'family-b');
+      expect(screen.queryByText('family-a')).not.toBeInTheDocument();
+    });
+
+    it('cancel keeps the old name and forgets what was typed', async () => {
+      const user = userEvent.setup();
+      await renderSettings();
+
+      await user.click(changeButton('settings:account.name'));
+      await user.type(screen.getByLabelText(tt('settings:account.name')), 'x');
+      await user.click(screen.getByRole('button', { name: tt('common:actions.cancel') }));
+
+      expect(updateDisplayName).not.toHaveBeenCalled();
+      expect(screen.getByText('member-a')).toBeInTheDocument();
+      await user.click(changeButton('settings:account.name'));
+      expect(screen.getByLabelText(tt('settings:account.name'))).toHaveValue('member-a');
+    });
+
+    it('explains a refused name and keeps what was typed', async () => {
+      const user = userEvent.setup();
+      await renderSettings();
+
+      await user.click(changeButton('settings:account.name'));
+      const field = screen.getByLabelText(tt('settings:account.name'));
+      await user.clear(field);
+      await user.type(field, 'a\u{1F697}');
+      await user.click(saveButton());
+
+      expect(field).toHaveAccessibleDescription(tt('common:names.emoji'));
+      expect(field).toHaveValue('a\u{1F697}');
+      expect(updateDisplayName).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['42501', 'common:errors.notAllowed'],
+      ['offline', 'common:errors.saveFailed'],
+    ])('says why saving failed (%s)', async (code, key) => {
+      updateDisplayName.mockRejectedValue({ code });
+      const user = userEvent.setup();
+      await renderSettings();
+
+      await user.click(changeButton('settings:account.name'));
+      await user.click(saveButton());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(tt(key));
+      expect(screen.getByLabelText(tt('settings:account.name'))).toHaveValue('member-a');
+    });
+
+    it('shows a name that looks like code as plain text', async () => {
+      const code = '<b>a</b>';
+      const user = userEvent.setup();
+      const { container } = await renderSettings();
+
+      await user.click(changeButton('settings:account.name'));
+      const field = screen.getByLabelText(tt('settings:account.name'));
+      await user.clear(field);
+      await user.type(field, code);
+      await user.click(saveButton());
+
+      expect(await screen.findByText(code)).toBeInTheDocument();
+      expect(container.querySelector('b')).toBeNull();
+    });
   });
 
   describe('reminders', () => {

@@ -7,6 +7,7 @@
   },
   "family": {
     "title": "Family",
+    "name": "Family name",
     "open": "Family members"
   },
   "language": {
@@ -16,5 +17,12 @@
     "title": "Sign out",
     "text": "You sign out on this device only. To sign in again you will need a code from your email.",
     "failed": "Could not sign out. Check the internet and try again."
+  },
+  "name": {
+    "change": "Change",
+    "changeLabel": "Change: {{name}}",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved."
   }
 }
