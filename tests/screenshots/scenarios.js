@@ -316,6 +316,21 @@ export const SCENARIOS = [
     },
   },
   {
+    // A charge of an electric car: its details speak of a full charge, not a full tank.
+    name: 'expenses-entry-charge-open',
+    covers: HISTORY,
+    route: `${ROUTES.EXPENSES}?car=${IDS.CAR_B}`,
+    prepare: (fake) =>
+      addFullTank(fake, {
+        vehicle_id: IDS.CAR_B,
+        fuel_type: 'electric',
+        expense_date: '2026-06-09',
+        odometer_km: 81_300,
+        quantity: 38,
+      }),
+    act: openFirstEntry,
+  },
+  {
     name: 'expenses-by-category',
     covers: HISTORY,
     route: `${ROUTES.EXPENSES}?period=${HISTORY_PERIODS.ALL}`,
